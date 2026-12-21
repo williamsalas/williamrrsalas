@@ -60,9 +60,6 @@ export function renderCatch(
     el("p", { className: "weight" }, formatWeight(weight)),
     el("p", {}, rarityLabel(species)),
     el("p", { className: "tag" }, tag),
-    ...(isNew && storyOf(species)
-      ? [el("p", {}, "read its story in the compendium")]
-      : []),
     closeButton(dialog, "keep fishing"),
   );
 }
@@ -93,13 +90,6 @@ export function renderComplete(dialog: HTMLDialogElement, save: Save) {
   );
 }
 
-/** The stories are in fish/index.html. */
-function storyOf({ id }: Species) {
-  return document
-    .querySelector<HTMLTemplateElement>("#stories")!
-    .content.querySelector(`[data-species="${id}"]`);
-}
-
 function renderEntry(species: Species, save: Save): Child[] {
   const record = save.records[species.id];
   const frame = el(
@@ -112,13 +102,7 @@ function renderEntry(species: Species, save: Save): Child[] {
       frame,
       el("h3", {}, "???"),
       el("p", {}, rarityLabel(species)),
-      el(
-        "p",
-        { className: "note" },
-        storyOf(species)
-          ? "Not caught yet. It knows a part of my story."
-          : "Not caught yet.",
-      ),
+      el("p", { className: "note" }, "not caught yet"),
     ];
   }
   return [
@@ -131,12 +115,6 @@ function renderEntry(species: Species, save: Save): Child[] {
   ];
 }
 
-function renderStory(species: Species, save: Save): Child[] {
-  if (!save.records[species.id]) return [];
-  const story = storyOf(species)?.cloneNode(true);
-  return story ? [...story.childNodes] : [];
-}
-
 export function renderCompendium(
   dialog: HTMLDialogElement,
   save: Save,
@@ -145,14 +123,10 @@ export function renderCompendium(
 ) {
   const entry = el("section", { className: "entry" });
   entry.setAttribute("aria-live", "polite");
-  // Below the grid, so the grid stays put whatever the length of the story
-  const story = el("section", { className: "story" });
-  story.setAttribute("aria-live", "polite");
   const buttons = new Map<Species, HTMLButtonElement>();
 
   function select(species: Species) {
     entry.replaceChildren(...renderEntry(species, save));
-    story.replaceChildren(...renderStory(species, save));
     for (const [other, button] of buttons) {
       button.setAttribute("aria-pressed", String(other === species));
     }
@@ -228,7 +202,6 @@ export function renderCompendium(
           `${caughtCount(save)} of ${SPECIES.length} species${hasBonus ? " + 1" : ""}`,
         ),
         grid,
-        story,
       ),
     ),
     footer,

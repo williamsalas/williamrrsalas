@@ -12,10 +12,6 @@ _Avoid_: Fish type, item
 One individual fish that was landed, with its own weight.
 _Avoid_: Fish (when the species is meant)
 
-**Story**:
-A piece of William's resume that belongs to a species, such as a school or a job. The compendium shows it once that species is caught. The joke about a species is its **note**, not its story.
-_Avoid_: Description
-
 **Bonus species**:
 The one species that is hidden until it is caught. Completion does not need it.
 _Avoid_: Secret fish, ninth species

@@ -1,15 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import page from "../../../fish/index.html?raw";
 import { renderCompendium } from "../dialogs.ts";
 import { addCatch, emptySave } from "../save.ts";
 import { BONUS_SPECIES, SPECIES } from "../species.ts";
 
 // jsdom can't draw, and what is drawn doesn't matter here
 beforeEach(() => {
-  document.body.innerHTML = new DOMParser().parseFromString(
-    page,
-    "text/html",
-  ).body.innerHTML;
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
     fillRect() {},
   } as unknown as null);
@@ -19,8 +14,6 @@ afterEach(() => {
 });
 
 describe("the compendium", () => {
-  const goldfin = SPECIES.find(({ id }) => id === "goldfin-sacks")!;
-
   function open(caught: typeof SPECIES) {
     const dialog = document.createElement("dialog");
     const save = emptySave();
@@ -29,11 +22,6 @@ describe("the compendium", () => {
     return dialog;
   }
 
-  it("tells a story only once its fish is caught", () => {
-    expect(open([]).textContent).not.toContain("Goldman Sachs");
-    expect(open([goldfin]).textContent).toContain("Goldman Sachs");
-  });
-
   it("hides the bonus species until it is caught", () => {
     expect(open([]).querySelectorAll(".grid button")).toHaveLength(
       SPECIES.length,
@@ -41,17 +29,6 @@ describe("the compendium", () => {
     expect(open([BONUS_SPECIES]).querySelectorAll(".grid button")).toHaveLength(
       SPECIES.length + 1,
     );
-  });
-});
-
-describe("the stories", () => {
-  it("belong to species that exist", () => {
-    const { content } =
-      document.querySelector<HTMLTemplateElement>("#stories")!;
-    const stories = [...content.querySelectorAll<HTMLElement>("article")];
-    const ids = SPECIES.map(({ id }) => id);
-    expect(stories).not.toHaveLength(0);
-    for (const { dataset } of stories) expect(ids).toContain(dataset.species);
   });
 });
 
