@@ -920,3 +920,87 @@ export const FISHERMAN = fromRows(
     T: "#37372d",
   },
 );
+
+/** Worn by the collie in winter. The tip hangs over the back of the head. */
+export const SANTA_HAT = fromRows(
+  [
+    ".....RRR.....",
+    "...RrrrrRR...",
+    "..RrrrrrrrRR.",
+    "..rrrrrrRrrR.",
+    ".rrrrrrrRRrww",
+    ".rrrrrrrR.www",
+    "wwwwwwwwwWWw.",
+    "WwwwwwwwwW...",
+  ],
+  { r: "#d23b32", R: "#96231f", w: "#ffffff", W: "#cfdbe4" },
+);
+
+const ICON_COLORS = {
+  k: INK,
+  p: "#c9527f",
+  P: "#f7a8c0",
+  y: "#e8a835",
+  o: "#c9632a",
+  b: "#4f86a8",
+};
+
+/** One for each season, for the button that changes it. */
+export const SEASON_ICONS = {
+  spring: fromRows(
+    [
+      "...ppp...",
+      "..pPPPp..",
+      ".pppPppp.",
+      "pPPpypPPp",
+      "pPPyyyPPp",
+      ".ppPyPpp.",
+      ".pPPpPPp.",
+      ".pPPpPPp.",
+      "..pp.pp..",
+    ],
+    ICON_COLORS,
+  ),
+  summer: fromRows(
+    [
+      "y...y...y",
+      ".y.....y.",
+      "...yyy...",
+      "..yyyyy..",
+      "y.yyyyy.y",
+      "..yyyyy..",
+      "...yyy...",
+      ".y.....y.",
+      "y...y...y",
+    ],
+    ICON_COLORS,
+  ),
+  fall: fromRows(
+    [
+      "......ooo",
+      "...oooyo.",
+      "..ooyyoo.",
+      ".ooyoyoo.",
+      ".oyoyooo.",
+      ".ooyoooo.",
+      ".oyoooo..",
+      ".kooo....",
+      "k........",
+    ],
+    ICON_COLORS,
+  ),
+  winter: fromRows(
+    [
+      "..b.b.b..",
+      "...bbb...",
+      "b...b...b",
+      ".b..b..b.",
+      "bbbbbbbbb",
+      ".b..b..b.",
+      "b...b...b",
+      "...bbb...",
+      "..b.b.b..",
+    ],
+    ICON_COLORS,
+  ),
+};

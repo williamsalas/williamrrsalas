@@ -12,7 +12,9 @@ import {
   totalCatches,
 } from "./save.ts";
 import { Scene } from "./scene.ts";
+import { LOOKS, loadSeason, nextSeason, storeSeason } from "./seasons.ts";
 import { SPECIES } from "./species.ts";
+import { SEASON_ICONS } from "./sprites.ts";
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -27,9 +29,11 @@ const dialogs = [catchDialog, compendium, complete];
 
 let save = loadSave();
 const game = new Game(Object.keys(save.records));
+let season = loadSeason();
 const scene = new Scene(
   canvas,
   window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  season,
 );
 /** Only set once someone plays with the keyboard. */
 let aim: Point | null = null;
@@ -161,6 +165,31 @@ byId("open-compendium").addEventListener("click", () => {
   compendium.showModal();
 });
 
+const seasonButton = byId("season");
+function showSeason() {
+  const icon = SEASON_ICONS[season].toCanvas();
+  icon.setAttribute("aria-hidden", "true");
+  seasonButton.replaceChildren(icon);
+  seasonButton.setAttribute("aria-label", `Season: ${season}`);
+  seasonButton.title = `${season}, tap for ${nextSeason(season)}`;
+  document
+    .querySelector('meta[name="theme-color"]')!
+    .setAttribute("content", LOOKS[season].sky[0]);
+}
+
+seasonButton.addEventListener("click", (e) => {
+  season = nextSeason(season);
+  storeSeason(season);
+  scene.setSeason(season);
+  showSeason();
+  // Hints about the fish on the line matter more
+  if (game.phase.name === "idle" || game.phase.name === "waiting") {
+    say(season, 1.2);
+  }
+  // After a click, space should cast again. Keyboard users stay on the button.
+  if (e.detail > 0) canvas.focus({ preventScroll: true });
+});
+
 canvas.addEventListener("pointerdown", (e) => {
   if (!e.isPrimary || e.button !== 0) return;
   aim = null;
@@ -219,5 +248,6 @@ function frame(now: number) {
 }
 
 showProgress();
+showSeason();
 canvas.focus({ preventScroll: true });
 requestAnimationFrame(frame);

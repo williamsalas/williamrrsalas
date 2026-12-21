@@ -7,7 +7,10 @@ import {
   COLLIE_TAIL_LOW,
   FISHERMAN,
   FISH_SPRITES,
+  SANTA_HAT,
 } from "./sprites.ts";
+import { LOOKS } from "./seasons.ts";
+import type { Look, Season } from "./seasons.ts";
 
 /** The screen has to fit the fishing zone and the boat above it. */
 const MIN_WIDTH = ZONE.width;
@@ -34,6 +37,7 @@ const BODY = COLLIE_BODY.toCanvas();
 const TAIL = COLLIE_TAIL.toCanvas();
 const TAIL_LOW = COLLIE_TAIL_LOW.toCanvas();
 const MAN = FISHERMAN.toCanvas();
+const HAT = SANTA_HAT.toCanvas();
 
 type Rgb = [number, number, number];
 
@@ -104,7 +108,13 @@ function line(
   }
 }
 
-function mountains(paint: Paint, center: number, width: number, base: number) {
+function mountains(
+  paint: Paint,
+  center: number,
+  width: number,
+  base: number,
+  look: Look["mountain"],
+) {
   // Peaks as [offset from the middle of the screen, height, half width]
   const peaks: [number, number, number][] = [
     [-150, 44, 60],
@@ -135,36 +145,42 @@ function mountains(paint: Paint, center: number, width: number, base: number) {
     height = Math.round(height + jag[index >> 1]);
     if (height <= 0) continue;
     const lit = x - center > peak[0] + ((index * 7) % 5) - 2;
-    paint(x, base - height, 1, height, lit ? "#b08a72" : "#7f6a68");
+    paint(x, base - height, 1, height, lit ? look.lit : look.shade);
     // Snow, further down on some columns than others
     const drift = Math.sin(index * 0.9) * 3 + Math.sin(index * 0.37) * 5;
-    const snow = Math.round(height - peak[1] * 0.6 + drift);
+    const snow = Math.round(height - peak[1] * look.snowLine + drift);
     if (snow > 0) {
-      paint(x, base - height, 1, snow, lit ? "#fbe6c4" : "#c3ab9f");
+      paint(x, base - height, 1, snow, lit ? look.litSnow : look.shadeSnow);
     }
     const crack = jag[(index * 7) & 2047];
     if (crack < 0.8) {
-      const color = lit ? "#94735f" : "#6b5a5a";
+      const color = lit ? look.litCrack : look.shadeCrack;
       paint(x, base - height * (0.25 + crack * 0.4), 1, 5, color);
     }
   }
 }
 
-function pine(paint: Paint, x: number, base: number, height: number) {
+function pine(
+  paint: Paint,
+  x: number,
+  base: number,
+  height: number,
+  { pine: [dark, light], snow }: Look,
+) {
   for (let y = 0; y < height; y++) {
     const layer = (y % 5) / 5;
     const half = Math.round((y / height) * height * 0.22 + layer * 2);
-    paint(x - half, base - height + y, half * 2 + 1, 1, "#3b4634");
-    if (half > 0) paint(x + 1, base - height + y, half, 1, "#4d5a3d");
+    paint(x - half, base - height + y, half * 2 + 1, 1, dark);
+    if (half > 0) paint(x + 1, base - height + y, half, 1, light);
+    // Snow lies on the end of each layer of branches
+    if (snow && y % 5 > 2) {
+      const piled = Math.ceil(half * (y % 5 === 4 ? 0.45 : 0.7));
+      paint(x - half, base - height + y, piled, 1, "#c9d6e4");
+      paint(x + half - piled + 1, base - height + y, piled, 1, snow);
+    }
   }
   paint(x, base - 2, 1, 3, "#2f2a20");
 }
-
-const ASPENS = [
-  ["#8a4f1d", "#c47a24", "#e8a835", "#f8cf5e"],
-  ["#7d3f1c", "#b0601f", "#d98b2b", "#efb545"],
-  ["#6f3a1e", "#96502a", "#bd6d2f", "#d98f43"],
-];
 
 function aspen(
   paint: Paint,
@@ -172,11 +188,12 @@ function aspen(
   base: number,
   height: number,
   random: () => number,
+  { leaves, bark }: Look,
 ) {
-  const colors = ASPENS[Math.floor(random() * ASPENS.length)];
+  const colors = leaves[Math.floor(random() * leaves.length)];
   const trunk = Math.round(height * 0.45);
-  paint(x, base - trunk, 2, trunk, "#d9c4a0");
-  paint(x + 1, base - trunk, 1, trunk, "#a68c68");
+  paint(x, base - trunk, 2, trunk, bark[0]);
+  paint(x + 1, base - trunk, 1, trunk, bark[1]);
   const radius = height * 0.27;
   // Leaves are clumps, painted from dark at the bottom to light at the top
   colors.forEach((color, tone) => {
@@ -212,21 +229,60 @@ function aspen(
   }
 }
 
+/** A tree in winter, with snow along the top of its branches. */
+function bareTree(
+  paint: Paint,
+  x: number,
+  base: number,
+  height: number,
+  random: () => number,
+  { bark, snow }: Look,
+) {
+  function branch(fromX: number, fromY: number, angle: number, length: number) {
+    const steps = Math.round(length);
+    let toX = fromX;
+    let toY = fromY;
+    for (let i = 0; i < steps; i++) {
+      toX += Math.cos(angle);
+      toY += Math.sin(angle);
+      paint(toX, toY, 1, 1, bark[1]);
+      // Only the thicker branches hold snow
+      if (snow && length > 4) paint(toX, toY - 1, 1, 1, snow);
+    }
+    if (length < 3.6) return;
+    for (const side of [-1, 1]) {
+      const turn = side * (0.3 + random() * 0.45);
+      branch(toX, toY, angle + turn, length * (0.6 + random() * 0.18));
+    }
+  }
+  const trunk = Math.round(height * 0.38);
+  paint(x, base - trunk, 2, trunk, bark[0]);
+  paint(x + 1, base - trunk, 1, trunk, bark[1]);
+  branch(x, base - trunk, -Math.PI / 2 - 0.3, height * 0.22);
+  branch(x + 1, base - trunk, -Math.PI / 2 + 0.3, height * 0.24);
+}
+
 /** How high the shore is at this distance from the middle of the screen. */
 function shoreHeight(offset: number): number {
   const distance = Math.abs(offset);
   return 3 + Math.min(26, Math.max(0, distance - 30) * 0.22);
 }
 
-function shore(paint: Paint, center: number, width: number, base: number) {
+function shore(
+  paint: Paint,
+  center: number,
+  width: number,
+  base: number,
+  look: Look,
+) {
   // Hills in the haze
   for (let x = 0; x < width; x++) {
     const offset = x - center;
     const hill =
       10 + Math.sin(offset * 0.05) * 3 + Math.sin(offset * 0.13 + 2) * 2;
     const h = Math.round(hill + shoreHeight(offset) * 0.6);
-    paint(x, base - h, 1, h, "#a3764f");
-    paint(x, base - Math.round(h * 0.55), 1, h, "#8f6440");
+    paint(x, base - h, 1, h, look.hills[0]);
+    paint(x, base - Math.round(h * 0.55), 1, h, look.hills[1]);
   }
 
   // Trees get taller towards the sides, which leaves the mountains visible
@@ -243,29 +299,40 @@ function shore(paint: Paint, center: number, width: number, base: number) {
     if (x < -30 || x > width + 30) continue;
     const ground = base - Math.round(shoreHeight(offset) * back * 0.8);
     const treeRandom = seededRandom(Math.floor(seed * 1e6) + 1);
-    if (seed < 0.3) pine(paint, x, ground, Math.round(20 + 34 * size));
-    else aspen(paint, x, ground, Math.round(10 + 38 * size), treeRandom);
+    if (seed < 0.3) {
+      pine(paint, x, ground, Math.round(20 + 34 * size), look);
+    } else {
+      const tree = look.leaves.length > 0 ? aspen : bareTree;
+      tree(paint, x, ground, Math.round(10 + 38 * size), treeRandom, look);
+    }
   }
 
-  // Dry reeds along the water
+  // Reeds along the water
   const reeds = seededRandom(23);
   for (let offset = -440; offset < 440; offset++) {
     const roll = reeds();
     const x = Math.round(center + offset);
     if (x < 0 || x >= width) continue;
     const h = Math.round(2 + roll * 3 + Math.min(5, Math.abs(offset) / 28));
-    const color = roll < 0.4 ? "#7a5426" : roll < 0.75 ? "#a87732" : "#cf9d48";
+    const color = look.reeds[roll < 0.4 ? 0 : roll < 0.75 ? 1 : 2];
     paint(x, base - h, 1, h + 1, color);
+    if (look.snow && roll > 0.35) paint(x, base - h, 1, 2, look.snow);
+    if (look.flowers.length > 0 && roll > 0.82) {
+      const flower = Math.floor(roll * 1000) % look.flowers.length;
+      paint(x, base - h, 1, 2, look.flowers[flower]);
+    }
   }
 }
 
-function cabin(paint: Paint, x: number, base: number) {
+function cabin(paint: Paint, x: number, base: number, snow: string | null) {
   paint(x + 15, base - 18, 3, 7, "#4a3226");
   paint(x + 2, base - 9, 18, 9, "#6b4529");
   for (let y = 0; y < 9; y += 3) paint(x + 2, base - 9 + y, 18, 1, "#563620");
   for (let i = 0; i < 6; i++) {
     paint(x + 5 - i, base - 15 + i, 12 + i * 2, 1, i ? "#40291f" : "#5a3a29");
+    if (snow && i < 4) paint(x + 5 - i, base - 16 + i, 12 + i * 2, 1, snow);
   }
+  if (snow) paint(x + 15, base - 19, 3, 1, snow);
   paint(x + 5, base - 7, 4, 4, "#ffd873");
   paint(x + 7, base - 7, 1, 4, "#8a5a2a");
   paint(x + 13, base - 7, 4, 7, "#3a241a");
@@ -302,16 +369,11 @@ export function layout(width: number, height: number): View {
 function underwater(
   ctx: CanvasRenderingContext2D,
   { width, height, water, center }: View,
+  look: Look,
 ) {
   const paint = painter(ctx);
   const depth = height - water;
-  gradient(
-    ctx,
-    water,
-    depth,
-    ["#6f6a45", "#58603f", "#46533c", "#374637", "#2b3930", "#212d28"],
-    0.9,
-  );
+  gradient(ctx, water, depth, look.water, 0.9);
 
   // Light falling in at an angle
   const shafts: [number, number][] = [
@@ -324,7 +386,7 @@ function underwater(
   for (const [offset, size] of shafts) {
     for (let y = 0; y < Math.min(depth, 96); y++) {
       ctx.globalAlpha = 0.13 * (1 - y / 96);
-      paint(center + offset + y * 0.45, water + y, size, 1, "#ffd98a");
+      paint(center + offset + y * 0.45, water + y, size, 1, look.sunbeam);
     }
   }
   ctx.globalAlpha = 1;
@@ -349,9 +411,8 @@ function underwater(
   grounds.forEach((top, x) => {
     if (top >= height) return;
     // Layers follow the shape of the ground and get darker
-    const layers = ["#75653a", "#5a4d2f", "#463e29", "#383324", "#2d2a1f"];
     const depths = [0, 2, 9, 24, 46];
-    layers.forEach((color, i) => {
+    look.ground.forEach((color, i) => {
       const from = top + depths[i] + (i > 1 ? Math.round(random() * 2) : 0);
       if (from < height) paint(x, from, 1, height - from, color);
     });
@@ -363,9 +424,9 @@ function underwater(
     if (random() < 0.09) {
       const size = 2 + Math.floor(random() * 5);
       const y = top - 1 + random() ** 2 * 44;
-      paint(x, y, size + 2, size, "#332e22");
-      paint(x + 1, y - 1, size, size, "#6a5f45");
-      paint(x + 1, y - 1, size, 1, "#8a7a55");
+      paint(x, y, size + 2, size, look.stones[0]);
+      paint(x + 1, y - 1, size, size, look.stones[1]);
+      paint(x + 1, y - 1, size, 1, look.stones[2]);
     }
     // Weeds
     if (random() < 0.2) {
@@ -374,13 +435,7 @@ function underwater(
       for (let i = 0; i < tall; i++) {
         const sway = Math.round(Math.sin(i * 0.5 + x) * 0.8 + lean * i * 0.12);
         if (top - i > water + 3) {
-          paint(
-            x + sway,
-            top - i,
-            1,
-            1,
-            i > tall * 0.6 ? "#a08a3c" : "#5f6034",
-          );
+          paint(x + sway, top - i, 1, 1, look.weeds[i > tall * 0.6 ? 0 : 1]);
         }
       }
     }
@@ -388,7 +443,7 @@ function underwater(
 }
 
 /** Paints everything that never moves. */
-function backdrop(view: View): HTMLCanvasElement {
+function backdrop(view: View, look: Look): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = view.width;
   canvas.height = view.height;
@@ -397,15 +452,7 @@ function backdrop(view: View): HTMLCanvasElement {
   const { width, water, center } = view;
   const horizon = water - LAKE;
 
-  gradient(ctx, 0, horizon, [
-    "#4d6470",
-    "#657780",
-    "#858881",
-    "#ab9a82",
-    "#cfab7c",
-    "#e9bd7a",
-    "#f7d28a",
-  ]);
+  gradient(ctx, 0, horizon, look.sky);
 
   // Thin clouds that catch the last light
   const random = seededRandom(42);
@@ -416,20 +463,20 @@ function backdrop(view: View): HTMLCanvasElement {
     for (let row = 0; row < 3; row++) {
       const inset = Math.abs(row - 1) * (4 + random() * 9);
       ctx.globalAlpha = 0.4;
-      paint(x + inset, y + row, Math.round(size - inset * 2), 1, "#fbdca6");
+      paint(x + inset, y + row, Math.round(size - inset * 2), 1, look.cloud);
     }
   }
   ctx.globalAlpha = 1;
 
-  mountains(paint, center, width, horizon - 4);
+  mountains(paint, center, width, horizon - 4, look.mountain);
   // Haze in front of the mountains
   for (let y = 0; y < 30; y++) {
     ctx.globalAlpha = (y / 30) * 0.55;
-    paint(0, horizon - 34 + y, width, 1, "#eebf86");
+    paint(0, horizon - 34 + y, width, 1, look.haze);
   }
   ctx.globalAlpha = 1;
-  shore(paint, center, width, horizon);
-  cabin(paint, center + 62, horizon - 2);
+  shore(paint, center, width, horizon, look);
+  cabin(paint, center + 62, horizon - 2, look.snow);
 
   // The lake mirrors the shore
   for (let y = 0; y < LAKE; y++) {
@@ -437,10 +484,22 @@ function backdrop(view: View): HTMLCanvasElement {
     const shift = Math.round(Math.sin(y * 1.7) * (1 + y * 0.12));
     ctx.drawImage(canvas, 0, from, width, 1, shift, horizon + y, width, 1);
     ctx.globalAlpha = 0.34 + y * 0.008;
-    paint(0, horizon + y, width, 1, "#5e6354");
+    paint(0, horizon + y, width, 1, look.lake);
     ctx.globalAlpha = 1;
   }
-  underwater(ctx, view);
+  if (look.snow) {
+    // Ice reaches out from the shore
+    for (let x = 0; x < width; x++) {
+      const offset = x - center;
+      const reach = Math.round(
+        3 + Math.sin(offset * 0.09) * 2 + Math.sin(offset * 0.23 + 1) * 1.5,
+      );
+      if (reach <= 0) continue;
+      paint(x, horizon, 1, reach, "#dce8f0");
+      paint(x, horizon + reach, 1, 1, "#9fb8c8");
+    }
+  }
+  underwater(ctx, view, look);
   return canvas;
 }
 
@@ -467,21 +526,18 @@ export class Scene {
   private ctx: CanvasRenderingContext2D;
   private background: HTMLCanvasElement;
   private particles: Particle[] = [];
-  private leaves: { x: number; y: number; seed: number }[];
+  private drifting: { x: number; y: number; seed: number }[] = [];
+  private season: Season;
   private time = 0;
   private happy = 0;
   private still: boolean;
 
   /** With `still` set, only the fish and the line move. */
-  constructor(canvas: HTMLCanvasElement, still: boolean) {
+  constructor(canvas: HTMLCanvasElement, still: boolean, season: Season) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d")!;
     this.still = still;
-    this.leaves = Array.from({ length: 10 }, (_, i) => ({
-      x: Math.random(),
-      y: Math.random(),
-      seed: i,
-    }));
+    this.season = season;
     this.view = layout(1, 1);
     this.background = canvas;
     this.resize();
@@ -497,7 +553,28 @@ export class Scene {
     this.canvas.width = width;
     this.canvas.height = height;
     this.view = layout(width, height);
-    this.background = backdrop(this.view);
+    this.paintSeason();
+  }
+
+  setSeason(season: Season) {
+    this.season = season;
+    this.paintSeason();
+  }
+
+  private get look(): Look {
+    return LOOKS[this.season];
+  }
+
+  private paintSeason() {
+    this.background = backdrop(this.view, this.look);
+    // Wide screens need more to look just as full
+    const { amount } = this.look.weather;
+    const count = Math.round((amount * Math.max(200, this.view.width)) / 200);
+    this.drifting = Array.from({ length: count }, (_, seed) => ({
+      x: Math.random(),
+      y: Math.random(),
+      seed,
+    }));
   }
 
   /** Turns a position on the page into art pixels. */
@@ -535,7 +612,7 @@ export class Scene {
         vx: (Math.random() - 0.5) * 40,
         vy: -20 - Math.random() * 35,
         life: 0.6,
-        color: i % 2 ? "#fbe6c4" : "#e3c691",
+        color: this.look.surface[i % 2],
         gravity: 140,
       });
     }
@@ -562,7 +639,7 @@ export class Scene {
       this.drawAim(paint, aim);
     }
     this.drawParticles(paint, dt);
-    this.drawLeaves(paint, dt);
+    this.drawWeather(paint, dt);
     if (phase.name === "reeling") {
       this.drawMeter(paint, phase, view.water - 52 + bob);
     }
@@ -575,7 +652,7 @@ export class Scene {
       if (phase < 0.1) continue;
       const x = (i * 47 + 13) % width;
       const y = water - LAKE + 4 + ((i * 29) % (LAKE - 6));
-      paint(x, y, Math.round(2 + phase * 5), 1, "#f3d69a");
+      paint(x, y, Math.round(2 + phase * 5), 1, this.look.glint);
     }
   }
 
@@ -584,8 +661,8 @@ export class Scene {
     for (let x = 0; x < width; x += 6) {
       const wave = Math.sin(x * 0.11 + this.time * 1.6);
       const y = water + (wave > 0.35 ? -1 : wave < -0.5 ? 1 : 0);
-      paint(x, y, 6, 1, "#fbe9c0");
-      paint(x, y + 1, 6, 1, "#a99a62");
+      paint(x, y, 6, 1, this.look.surface[0]);
+      paint(x, y + 1, 6, 1, this.look.surface[1]);
     }
   }
 
@@ -689,7 +766,9 @@ export class Scene {
     ctx.drawImage(wag ? TAIL : TAIL_LOW, cx - 20, deck - 6);
     ctx.drawImage(BODY, cx - 43, deck - 9);
     const breath = Math.sin(time * 2) > 0.4 && !alert ? 1 : 0;
-    ctx.drawImage(HEAD, cx - 46, deck - 20 - lift + breath);
+    const headTop = deck - 20 - lift + breath;
+    ctx.drawImage(HEAD, cx - 46, headTop);
+    if (this.season === "winter") ctx.drawImage(HAT, cx - 39, headTop - 5);
 
     // The fisherman sits at the exact center of the screen
     ctx.drawImage(MAN, cx - 8 + rod.lean, deck - 19);
@@ -827,25 +906,28 @@ export class Scene {
     this.particles = this.particles.filter((p) => p.life > 0);
   }
 
-  private drawLeaves(paint: Paint, dt: number) {
+  private drawWeather(paint: Paint, dt: number) {
     if (this.still) return;
     const { width, water } = this.view;
-    for (const leaf of this.leaves) {
-      leaf.y += (dt * (7 + (leaf.seed % 4) * 2)) / water;
-      leaf.x -= (dt * (5 + (leaf.seed % 3) * 4)) / width;
-      if (leaf.y > 1 || leaf.x < 0) {
-        leaf.x = Math.random() * 1.2;
-        leaf.y = -0.05;
+    const { colors, fall, wind, tumbles } = this.look.weather;
+    for (const bit of this.drifting) {
+      bit.y += (dt * fall * (0.7 + (bit.seed % 4) * 0.2)) / water;
+      bit.x -= (dt * wind * (0.55 + (bit.seed % 3) * 0.45)) / width;
+      if (bit.y > 1 || bit.x < 0) {
+        // Those that blew off the side come back at any height
+        const landed = bit.y > 1;
+        bit.x = landed ? Math.random() : 1;
+        bit.y = landed ? -0.03 : Math.random();
       }
-      const sway = Math.sin(this.time * 2 + leaf.seed * 3) * 3;
-      const color = ["#e8a835", "#c9632a", "#f8cf5e"][leaf.seed % 3];
-      const flat = Math.sin(this.time * 4 + leaf.seed) > 0;
+      const sway = Math.sin(this.time * 2 + bit.seed * 3) * 3;
+      const flat = Math.sin(this.time * 4 + bit.seed) > 0;
+      const size = bit.seed % 4 === 0 ? 2 : 1;
       paint(
-        leaf.x * width + sway,
-        leaf.y * water,
-        flat ? 2 : 1,
-        flat ? 1 : 2,
-        color,
+        bit.x * width + sway,
+        bit.y * water,
+        tumbles ? (flat ? 2 : 1) : size,
+        tumbles ? (flat ? 1 : 2) : size,
+        colors[bit.seed % colors.length],
       );
     }
   }

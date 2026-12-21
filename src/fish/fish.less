@@ -130,6 +130,26 @@ header a {
   color: @rust;
 }
 
+#season {
+  // The icon is 9 art pixels wide, plus room for a finger
+  padding: 0;
+  width: 44px;
+  justify-content: center;
+
+  canvas {
+    width: 27px;
+    image-rendering: pixelated;
+  }
+}
+
+@media (max-width: 370px) {
+  header a,
+  #open-compendium {
+    padding: 9px 8px;
+    font-size: 14px;
+  }
+}
+
 #hint {
   position: fixed;
   top: calc(76px + env(safe-area-inset-top));
@@ -336,7 +356,7 @@ dialog {
 // Phones held sideways
 @media (max-height: 480px) {
   #hint {
-    top: calc(22px + env(safe-area-inset-top));
+    top: calc(68px + env(safe-area-inset-top));
   }
 
   dialog {

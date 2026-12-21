@@ -28,6 +28,10 @@ _Avoid_: Winning, 100%
 The stretch of water where fish swim and the line can reach. It is the same size on every screen.
 _Avoid_: Map, viewport
 
+**Season**:
+The look of the lake: spring, summer, fall or winter. The visitor picks it, and it never changes which fish are in the lake.
+_Avoid_: Theme, weather
+
 ### A single attempt
 
 **Cast**:
