@@ -1,5 +1,201 @@
 [
   {
+    "id": "24291647218",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 90,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/90",
+        "id": 5958130549,
+        "number": 90,
+        "head": {
+          "ref": "wrrs/events-job-bad-responses",
+          "sha": "856685fd7ec27fc9cdb81c904f80f86366783253",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "300fe78aefb67c0cd46471f329d4e52825a224aa",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "Fail the events job clearly on bad GitHub responses",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/90",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-21T18:23:21Z"
+  },
+  {
+    "id": "24290978910",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 90,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/90",
+        "id": 5958130549,
+        "number": 90,
+        "head": {
+          "ref": "wrrs/events-job-bad-responses",
+          "sha": "856685fd7ec27fc9cdb81c904f80f86366783253",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "300fe78aefb67c0cd46471f329d4e52825a224aa",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "Fail the events job clearly on bad GitHub responses",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/90",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-21T18:17:13Z"
+  },
+  {
+    "id": "24290184942",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 89,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/89",
+        "id": 5957972186,
+        "number": 89,
+        "head": {
+          "ref": "wrrs/long-running-setup",
+          "sha": "b814316f682df2bafab1c6fe1215bae4c14f8a61",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "eb61c6c8ce5ffc5c4041fa4d3e875e13ab51ac0c",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "Set up checks and guardrails for long-running sessions",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/89",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-21T18:10:01Z"
+  },
+  {
+    "id": "24290019447",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 89,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/89",
+        "id": 5957972186,
+        "number": 89,
+        "head": {
+          "ref": "wrrs/long-running-setup",
+          "sha": "b814316f682df2bafab1c6fe1215bae4c14f8a61",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "eb61c6c8ce5ffc5c4041fa4d3e875e13ab51ac0c",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "Set up checks and guardrails for long-running sessions",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/89",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-21T18:08:32Z"
+  },
+  {
     "id": "14499640421",
     "type": "PullRequestEvent",
     "actor": {
