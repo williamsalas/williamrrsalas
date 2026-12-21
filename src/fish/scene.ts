@@ -919,12 +919,10 @@ export class Scene {
       paint(x, top + 9, 1, 1, "#5c361e");
       paint(x, bottom - 2, 1, 2, "#40261a");
     }
-    // Motor
-    paint(right + 1, deck - 4, 9, 7, "#6b6a5e");
-    paint(right + 1, deck - 4, 9, 2, "#918d7a");
-    paint(right + 2, deck + 1, 7, 1, "#b0552e");
-    paint(right + 4, deck + 3, 3, 14, "#45443c");
-    paint(right + 2, deck + 16, 7, 2, "#38372f");
+    // The board that closes the stern
+    paint(right - 1, deck + 2, 3, 13, "#5c361e");
+    paint(right - 1, deck + 2, 3, 1, "#d9a05a");
+    paint(right + 1, deck + 3, 1, 12, "#40261a");
 
     // The rod bends towards the fish
     const { hand, tip, bend } = rod;
