@@ -12,12 +12,8 @@ _Avoid_: Fish type, item
 One individual fish that was landed, with its own weight.
 _Avoid_: Fish (when the species is meant)
 
-**Bio**:
-William's resume, on the **about me page**: summary, experience, education, skills and interests. Anyone can read all of it from the start.
-_Avoid_: Biography, CV
-
 **Story**:
-A part of the bio that belongs to a species, such as a school or a job. The compendium shows it once that species is caught. The joke about a species is its **note**, not its story.
+A piece of William's resume that belongs to a species, such as a school or a job. The compendium shows it once that species is caught. The joke about a species is its **note**, not its story.
 _Avoid_: Description
 
 **Bonus species**:

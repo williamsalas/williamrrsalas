@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import page from "../../../fish/index.html?raw";
-import { renderAbout, renderCompendium } from "../dialogs.ts";
+import { renderCompendium } from "../dialogs.ts";
 import { addCatch, emptySave } from "../save.ts";
 import { BONUS_SPECIES, SPECIES } from "../species.ts";
 
@@ -44,24 +44,14 @@ describe("the compendium", () => {
   });
 });
 
-describe("the bio", () => {
-  const articles = () => [
-    ...document.querySelectorAll<HTMLElement>("#about article"),
-  ];
-
-  it("belongs to species that exist", () => {
+describe("the stories", () => {
+  it("belong to species that exist", () => {
+    const { content } =
+      document.querySelector<HTMLTemplateElement>("#stories")!;
+    const stories = [...content.querySelectorAll<HTMLElement>("article")];
     const ids = SPECIES.map(({ id }) => id);
-    expect(articles()).not.toHaveLength(0);
-    for (const { dataset } of articles())
-      expect(ids).toContain(dataset.species);
-  });
-
-  it("shows one fish per story, however often it is opened", () => {
-    renderAbout(emptySave());
-    renderAbout(emptySave());
-    for (const article of articles()) {
-      expect(article.querySelectorAll("canvas")).toHaveLength(1);
-    }
+    expect(stories).not.toHaveLength(0);
+    for (const { dataset } of stories) expect(ids).toContain(dataset.species);
   });
 });
 

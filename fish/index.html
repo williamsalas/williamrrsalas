@@ -28,162 +28,101 @@
       <button id="season" type="button"></button>
       <a href="/">main site</a>
     </header>
-    <button id="open-about" type="button">about me</button>
     <p id="hint" role="status"></p>
     <dialog id="catch" aria-labelledby="catch-name"></dialog>
     <dialog id="compendium" aria-labelledby="compendium-title"></dialog>
     <dialog id="complete" aria-labelledby="complete-title"></dialog>
-    <!--
-      The bio, written as a resume. The compendium shows each article as the
-      story of the species in data-species.
-    -->
-    <dialog id="about" aria-labelledby="about-title">
-      <div class="page">
-        <h2 id="about-title">William Salas</h2>
-        <p>Full Stack Software Developer | Southern California</p>
-
-        <section>
-          <h3>Summary</h3>
-          <p>
-            Full stack software developer on Redfin's Search Foundations team,
-            building the site's most visited pages: search and home details.
-            Works in Java, React, PostgreSQL and AWS, with AI coding tools such
-            as Claude and Cursor. Promoted to Software Developer II in 2024.
-          </p>
-        </section>
-
-        <section>
-          <h3>Experience</h3>
-          <article data-species="rabid-squirrel-fish">
-            <h4>Software Developer II, Redfin</h4>
-            <p class="detail">May 2024 - Present | Remote</p>
-            <ul>
-              <li>
-                Build search and home details, Redfin's most visited pages, on
-                the Search Foundations team.
-              </li>
-              <li>
-                Work across the full stack: Java, React, PostgreSQL, AWS and
-                Datadog.
-              </li>
-              <li>
-                Use AI coding tools, including Claude and Cursor, in
-                development.
-              </li>
-            </ul>
-            <h4>Software Developer, Redfin</h4>
-            <p class="detail">January 2022 - May 2024 | Remote</p>
-            <ul>
-              <li>
-                Joined the Search Foundations team and earned a promotion to
-                Software Developer II.
-              </li>
-            </ul>
-          </article>
-          <article data-species="goldfin-sacks">
-            <h4>Software Engineering Intern, Goldman Sachs</h4>
-            <p class="detail">
-              June 2021 - August 2021 | Global Markets | Remote
-            </p>
-            <ul>
-              <li>
-                Built a Java and React tool that detects and fixes outdated
-                dependencies across GitLab repositories, using the GitLab API.
-              </li>
-              <li>
-                Improved foreign exchange client onboarding by introducing a
-                dedicated environment and removing dependencies on other
-                systems, using a Java backend.
-              </li>
-            </ul>
-          </article>
-          <article data-species="tutor-tuna">
-            <h4>Lead Computer Science Tutor, CSU Channel Islands</h4>
-            <p class="detail">August 2021 - December 2021 | Camarillo, CA</p>
-            <ul>
-              <li>
-                Led a team of 7 tutors, running staff trainings and teaching
-                tutoring practices.
-              </li>
-              <li>
-                Supported 75 students as the embedded tutor for Object-Oriented
-                Programming (Java) and Introduction to Programming (Python).
-              </li>
-            </ul>
-            <h4>Computer Science Tutor, CSU Channel Islands</h4>
-            <p class="detail">August 2020 - August 2021 | Camarillo, CA</p>
-            <ul>
-              <li>
-                Tutored 70+ students over 200+ visits across both roles, in
-                courses such as Data Structures, Computer Architecture and
-                Operating Systems.
-              </li>
-            </ul>
-          </article>
-        </section>
-
-        <section>
-          <h3>Education</h3>
-          <article data-species="dolphin-fish">
-            <h4>
-              BS in Computer Science, California State University Channel
-              Islands
-            </h4>
-            <p class="detail">January 2020 - December 2021</p>
-            <ul>
-              <li>Graduated cum laude, with a minor in Mathematics.</li>
-              <li>Activities: ICPC 2021, Computer Science Club.</li>
-            </ul>
-          </article>
-          <article data-species="raider-swordfish">
-            <h4>AA in Natural Sciences, Moorpark College</h4>
-            <p class="detail">2019</p>
-            <ul>
-              <li>
-                Took first programming classes, then transferred to CSU Channel
-                Islands for computer science.
-              </li>
-              <li>Phi Theta Kappa Honor Society.</li>
-            </ul>
-          </article>
-        </section>
-
-        <section>
-          <h3>Skills</h3>
-          <ul>
-            <li>Languages: Java, TypeScript, Python, C</li>
-            <li>Front end: React</li>
-            <li>
-              Data and cloud: PostgreSQL, Amazon Web Services (AWS), Datadog
-            </li>
-            <li>AI coding tools: Claude, Cursor</li>
-          </ul>
-        </section>
-
-        <section>
-          <h3>Interests</h3>
-          <article data-species="red-snapper">
-            <h4>Animal Crossing</h4>
-            <p>Favorite fish in the series: the red snapper.</p>
-          </article>
-        </section>
-      </div>
-      <footer>
-        <a
-          href="https://linkedin.com/in/williamsalas"
-          target="_blank"
-          rel="noopener noreferrer"
-          >linkedin</a
-        >
-        <a
-          href="https://github.com/williamsalas"
-          target="_blank"
-          rel="noopener noreferrer"
-          >github</a
-        >
-        <button class="primary" type="button" autofocus>close</button>
-      </footer>
-    </dialog>
+    <!-- The compendium shows each article as the story of the species in data-species -->
+    <template id="stories">
+      <article data-species="rabid-squirrel-fish">
+        <h4>Software Developer II, Redfin</h4>
+        <p class="detail">May 2024 - Present | Remote</p>
+        <ul>
+          <li>
+            Build search and home details, Redfin's most visited pages, on the
+            Search Foundations team.
+          </li>
+          <li>
+            Work across the full stack: Java, React, PostgreSQL, AWS and
+            Datadog.
+          </li>
+          <li>
+            Use AI coding tools, including Claude and Cursor, in development.
+          </li>
+        </ul>
+        <h4>Software Developer, Redfin</h4>
+        <p class="detail">January 2022 - May 2024 | Remote</p>
+        <ul>
+          <li>
+            Joined the Search Foundations team and earned a promotion to
+            Software Developer II.
+          </li>
+        </ul>
+      </article>
+      <article data-species="goldfin-sacks">
+        <h4>Software Engineering Intern, Goldman Sachs</h4>
+        <p class="detail">June 2021 - August 2021 | Global Markets | Remote</p>
+        <ul>
+          <li>
+            Built a Java and React tool that detects and fixes outdated
+            dependencies across GitLab repositories, using the GitLab API.
+          </li>
+          <li>
+            Improved foreign exchange client onboarding by introducing a
+            dedicated environment and removing dependencies on other systems,
+            using a Java backend.
+          </li>
+        </ul>
+      </article>
+      <article data-species="tutor-tuna">
+        <h4>Lead Computer Science Tutor, CSU Channel Islands</h4>
+        <p class="detail">August 2021 - December 2021 | Camarillo, CA</p>
+        <ul>
+          <li>
+            Led a team of 7 tutors, running staff trainings and teaching
+            tutoring practices.
+          </li>
+          <li>
+            Supported 75 students as the embedded tutor for Object-Oriented
+            Programming (Java) and Introduction to Programming (Python).
+          </li>
+        </ul>
+        <h4>Computer Science Tutor, CSU Channel Islands</h4>
+        <p class="detail">August 2020 - August 2021 | Camarillo, CA</p>
+        <ul>
+          <li>
+            Tutored 70+ students over 200+ visits across both roles, in courses
+            such as Data Structures, Computer Architecture and Operating
+            Systems.
+          </li>
+        </ul>
+      </article>
+      <article data-species="dolphin-fish">
+        <h4>
+          BS in Computer Science, California State University Channel Islands
+        </h4>
+        <p class="detail">January 2020 - December 2021</p>
+        <ul>
+          <li>Graduated cum laude, with a minor in Mathematics.</li>
+          <li>Activities: ICPC 2021, Computer Science Club.</li>
+        </ul>
+      </article>
+      <article data-species="raider-swordfish">
+        <h4>AA in Natural Sciences, Moorpark College</h4>
+        <p class="detail">2019</p>
+        <ul>
+          <li>
+            Took first programming classes, then transferred to CSU Channel
+            Islands for computer science.
+          </li>
+          <li>Phi Theta Kappa Honor Society.</li>
+        </ul>
+      </article>
+      <article data-species="red-snapper">
+        <h4>Animal Crossing</h4>
+        <p>Favorite fish in the series: the red snapper.</p>
+      </article>
+    </template>
     <noscript>This page is a small game, so it needs JavaScript.</noscript>
     <script type="module" src="/src/fish/main.ts"></script>
   </body>

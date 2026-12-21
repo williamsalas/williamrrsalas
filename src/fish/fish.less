@@ -142,13 +142,6 @@ header a {
   }
 }
 
-// Over the lake bed, where nobody needs to cast
-#open-about {
-  position: fixed;
-  left: calc(16px + env(safe-area-inset-left));
-  bottom: calc(16px + env(safe-area-inset-bottom));
-}
-
 @media (max-width: 370px) {
   header a,
   #open-compendium {
@@ -270,100 +263,6 @@ dialog {
   }
 }
 
-dialog footer {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 19px;
-  background: @parchment-dark;
-}
-
-// The bio, and the pieces of it that the compendium shows
-#about,
-.story {
-  h4 {
-    margin: 0;
-  }
-
-  .detail {
-    margin-bottom: 4px;
-    color: @leather;
-  }
-
-  ul {
-    margin: 0;
-    padding-left: 20px;
-    overflow: hidden;
-  }
-
-  ul + h4 {
-    margin-top: 12px;
-  }
-
-  li {
-    margin-bottom: 4px;
-  }
-}
-
-#about {
-  width: 640px;
-  padding: 0;
-
-  // Only the page scrolls, so its text never runs behind the footer
-  &[open] {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  .page {
-    min-height: 0;
-    overflow-y: auto;
-    padding: 22px 22px 6px;
-  }
-
-  section {
-    margin-top: 18px;
-    text-align: left;
-    font-weight: normal;
-  }
-
-  h3 {
-    margin-bottom: 10px;
-    border-bottom: @px solid @parchment-dark;
-    color: @rust;
-  }
-
-  article {
-    display: flow-root;
-    margin-bottom: 18px;
-  }
-
-  .frame {
-    float: left;
-    width: 84px;
-    height: 64px;
-    padding: 6px;
-    margin: 0 14px 6px 0;
-  }
-
-  footer {
-    justify-content: flex-start;
-
-    a {
-      color: @ink;
-      padding: 10px 6px;
-    }
-
-    button {
-      margin-left: auto;
-    }
-  }
-}
-
 #compendium {
   width: 720px;
   padding: 0;
@@ -407,13 +306,27 @@ dialog footer {
       display: none;
     }
 
-    h3 {
+    h4 {
       margin: 0;
-      color: @rust;
     }
 
     .detail {
+      margin-bottom: 4px;
       font-weight: bold;
+      color: @leather;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    ul + h4 {
+      margin-top: 12px;
+    }
+
+    li {
+      margin-bottom: 4px;
     }
 
     p:last-child {
@@ -443,20 +356,21 @@ dialog footer {
       }
     }
   }
+
+  footer {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 10px 19px;
+    background: @parchment-dark;
+  }
 }
 
 @media (max-width: 640px) {
-  #about {
-    .page {
-      padding: 16px 16px 0;
-    }
-
-    // Under the fish, where the lines can be longer
-    ul {
-      clear: left;
-    }
-  }
-
   #compendium {
     .pages {
       grid-template-columns: 1fr;

@@ -93,23 +93,11 @@ export function renderComplete(dialog: HTMLDialogElement, save: Save) {
   );
 }
 
-/** A species' story is its article in the bio, in fish/index.html. */
+/** The stories are in fish/index.html. */
 function storyOf({ id }: Species) {
-  return document.querySelector<HTMLElement>(`#about [data-species="${id}"]`);
-}
-
-/** Puts each fish next to its story in the bio. */
-export function renderAbout(save: Save) {
-  for (const species of SPECIES) {
-    const story = storyOf(species);
-    if (!story) continue;
-    story.querySelector(".frame")?.remove();
-    // Still only a shape until it is caught, so there is something left to find
-    const caught = !!save.records[species.id];
-    story.prepend(
-      el("div", { className: "frame" }, picture(species, 2, caught)),
-    );
-  }
+  return document
+    .querySelector<HTMLTemplateElement>("#stories")!
+    .content.querySelector(`[data-species="${id}"]`);
 }
 
 function renderEntry(species: Species, save: Save): Child[] {
@@ -145,8 +133,7 @@ function renderEntry(species: Species, save: Save): Child[] {
 
 function renderStory(species: Species, save: Save): Child[] {
   if (!save.records[species.id]) return [];
-  const story = storyOf(species)?.cloneNode(true) as HTMLElement | undefined;
-  story?.querySelector(".frame")?.remove();
+  const story = storyOf(species)?.cloneNode(true);
   return story ? [...story.childNodes] : [];
 }
 
