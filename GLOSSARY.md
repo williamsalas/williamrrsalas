@@ -1,6 +1,6 @@
 # Fishing game
 
-A small pixel art fishing game that will grow into the homepage of this site. Visitors fish from a fixed boat until they have caught every species.
+A small pixel art fishing game, and the homepage of this site. Visitors fish from a fixed boat until they have caught every species.
 
 ## Language
 
@@ -43,6 +43,14 @@ _Avoid_: Map, viewport
 **Season**:
 The look of the lake: spring, summer, fall or winter. The visitor picks it, and it never changes which fish are in the lake.
 _Avoid_: Theme, weather
+
+**Title**:
+William's name and job in pixel letters over the lake. It fades at the first cast of each visit.
+_Avoid_: Logo, header
+
+**Hi card**:
+The card behind the "hi" button that says who William is and links to the rest of the site.
+_Avoid_: Bio, about page (that is `/about`)
 
 **Sound**:
 Everything that can be heard, all of it made in code. It is off until the visitor turns it on, and it only repeats what the screen already shows.

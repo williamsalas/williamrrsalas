@@ -1,3 +1,4 @@
+import { drawHull } from "./crew.ts";
 import { MAX_STRAIN, climbed } from "./fights.ts";
 import type { Beat, Fight } from "./fights.ts";
 import { CAST_SECONDS, ZONE } from "./game.ts";
@@ -1165,25 +1166,7 @@ export class Scene {
     const droop = Math.round(this.droop() * 2);
     ctx.drawImage(pose.image, cx - 8 + pose.lean, deck - 19 + droop);
 
-    // Hull, higher at the bow
-    const left = cx - 46;
-    const right = cx + 40;
-    for (let x = left; x <= right; x++) {
-      const t = (x - left) / (right - left);
-      const top = deck + Math.round(3 - 6 * (1 - t) ** 3);
-      const curve = t < 0.16 ? (1 - t / 0.16) ** 2 * 10 : 0;
-      const bottom = Math.round(view.water + 2 + bob - curve);
-      paint(x, top, 1, bottom - top, "#7a4a28");
-      paint(x, top, 1, 1, "#d9a05a");
-      paint(x, top + 1, 1, 1, "#a86c38");
-      paint(x, top + 5, 1, 1, "#5c361e");
-      paint(x, top + 9, 1, 1, "#5c361e");
-      paint(x, bottom - 2, 1, 2, "#40261a");
-    }
-    // The board that closes the stern
-    paint(right - 1, deck + 2, 3, 13, "#5c361e");
-    paint(right - 1, deck + 2, 3, 1, "#d9a05a");
-    paint(right + 1, deck + 3, 1, 12, "#40261a");
+    drawHull(paint, cx, deck, view.water + 2 + bob);
 
     // The rod bends towards the fish
     const { hand, tip, bend } = pose;

@@ -15,7 +15,9 @@ Personal site: React, TypeScript, Vite and LESS, hosted on GitHub Pages.
 - `workers/btc-prices-worker.js` is a copy. The live worker is pasted into the Cloudflare dashboard by hand, so say in the PR when a change there needs that step.
 - The worker caches prices because the Twelvedata plan has few API credits. Keep both cache layers.
 - The BTC page tries the worker, then `public/data/btc-prices.json`, then hardcoded prices. Seeing cached prices without network access is expected, not a bug.
-- GitHub Pages can't serve client-side routes. `public/404.html` turns `/btc` into a query string and a script in `index.html` turns it back, so change them together.
+- The homepage (`index.html`) is the fishing game in `src/fish/`, which doesn't use React. The React app is `/about` and `/btc`.
+- GitHub Pages can't serve client-side routes, so every React route needs its own HTML file, like `btc.html`. Add a new one to `vite.config.ts` and to the list in `public/404.html`, which fixes addresses like `/btc/`.
+- `public/preview.png` is the picture for shared links. It was captured from the game, so it doesn't change when the art does.
 - PR and repo icons are inline SVG components in `src/components/icons/`, to save requests. Don't swap them for Font Awesome.
 
 ## Working with me

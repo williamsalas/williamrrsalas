@@ -1014,6 +1014,28 @@ export const FISHERMAN_CASTING = fromRows(
   FISHER_COLORS,
 );
 
+/** Together with the cast, this makes a wave. */
+export const FISHERMAN_WAVING = fromRows(
+  [
+    ...FISHER_HEAD.slice(0, 6),
+    "....ddffffkf..ff",
+    "....ddffffff..ff",
+    "....ddfffff...rr",
+    ".....dffff...rrr",
+    "....RrrrrrR.rrr.",
+    "...RrRrrRrrRrr..",
+    "..rrrRrrRrrrr...",
+    "..rRRRRRRRRR....",
+    "..rrrRrrRrrr....",
+    "..rrrRrrRrrr....",
+    "..rRRRRRRRRr....",
+    "..rrrRrrRrrr....",
+    "..RrrRrrRrr.....",
+    ...FISHER_LEGS,
+  ],
+  FISHER_COLORS,
+);
+
 /** With both arms up, to show off a catch. */
 export const FISHERMAN_CHEERING = fromRows(
   [

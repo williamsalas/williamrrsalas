@@ -1,4 +1,6 @@
 import "./fish.less";
+import { loadAnalytics } from "../lib/analytics.ts";
+import { wavingCrew } from "./crew.ts";
 import { renderCatch, renderCompendium, renderComplete } from "./dialogs.ts";
 import type { Beat } from "./fights.ts";
 import { Game, ZONE } from "./game.ts";
@@ -33,17 +35,20 @@ import {
 import { Speaker, loadSound, storeSound } from "./speaker.ts";
 import { BONUS_SPECIES, SPECIES } from "./species.ts";
 import { SEASON_ICONS, SOUND_ICONS } from "./sprites.ts";
+import { titleSprite } from "./title.ts";
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
 }
 
 const canvas = byId<HTMLCanvasElement>("scene");
+const title = titleSprite().toCanvas();
 const hint = byId("hint");
 const catchDialog = byId<HTMLDialogElement>("catch");
 const compendium = byId<HTMLDialogElement>("compendium");
 const complete = byId<HTMLDialogElement>("complete");
-const dialogs = [catchDialog, compendium, complete];
+const hi = byId<HTMLDialogElement>("hi");
+const dialogs = [catchDialog, compendium, complete, hi];
 
 let save = loadSave();
 const game = new Game(Object.keys(save.records));
@@ -183,6 +188,7 @@ function handle(event: GameEvent) {
   const fight = game.phase.name === "reeling" ? game.phase.fight : null;
   switch (event.type) {
     case "cast":
+      title.classList.add("gone");
       speaker.play(cast);
       break;
     case "splash":
@@ -268,10 +274,12 @@ for (const dialog of dialogs) {
     });
   });
 }
-compendium.addEventListener("click", (e) => {
-  // Only the area around the page is the dialog itself
-  if (e.target === compendium) compendium.close();
-});
+for (const dialog of [compendium, hi]) {
+  dialog.addEventListener("click", (e) => {
+    // Only the area around the page is the dialog itself
+    if (e.target === dialog) dialog.close();
+  });
+}
 
 function resetProgress() {
   save = emptySave();
@@ -298,6 +306,11 @@ byId("open-compendium").addEventListener("click", () => {
   speaker.playBeat(null);
   renderCompendium(compendium, save, resetProgress, cheat);
   compendium.showModal();
+});
+
+byId("open-hi").addEventListener("click", () => {
+  speaker.playBeat(null);
+  hi.showModal();
 });
 
 const seasonButton = byId("season");
@@ -387,7 +400,11 @@ canvas.addEventListener("keydown", (e) => {
 
 // Not only when the window changes: Safari can run this before the styles have
 // loaded, and the lake would keep the canvas's first size and look squished
-new ResizeObserver(() => scene.resize()).observe(canvas);
+new ResizeObserver(() => {
+  scene.resize();
+  // As large as the lake's own pixels
+  title.style.width = `${(title.width * canvas.clientWidth) / canvas.width}px`;
+}).observe(canvas);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     storeSave(save);
@@ -415,8 +432,13 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 
+title.setAttribute("aria-hidden", "true");
+byId("title").append(title);
+byId("crew").append(wavingCrew());
 showProgress();
 showSeason();
 showSound();
 canvas.focus({ preventScroll: true });
 requestAnimationFrame(frame);
+// Last, so that counting visits never slows the game down
+window.addEventListener("load", () => setTimeout(() => loadAnalytics(), 2000));

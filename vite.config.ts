@@ -6,8 +6,10 @@ export default defineConfig({
   plugins: [react()],
   build: {
     rollupOptions: {
-      // The fishing game is its own page and doesn't load the React app
-      input: ["index.html", "fish/index.html"],
+      // The homepage is the fishing game, which doesn't load the React app.
+      // The React app has a page for each of its routes, because GitHub Pages
+      // only knows files.
+      input: ["index.html", "about.html", "btc.html", "fish/index.html"],
     },
   },
   test: {

@@ -2,54 +2,104 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <title>william salas | software dev</title>
+    <meta
+      name="description"
+      content="William Salas is a software developer from Southern California. Catch every fish in his small pixel art lake."
+    />
+    <link rel="canonical" href="https://williamrrsalas.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://williamrrsalas.com/" />
+    <meta property="og:title" content="william salas | software dev" />
+    <meta
+      property="og:description"
+      content="a small pixel art fishing game, and a hello from the boat"
+    />
+    <meta
+      property="og:image"
+      content="https://williamrrsalas.com/preview.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Pixel art of a fisherman and a collie in a boat on a lake in fall"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#00ADB5" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#222831" />
-    <!-- Single Page Apps for GitHub Pages redirect restore -->
-    <script>
-      (function (l) {
-        if (l.search[1] === "/") {
-          var decoded = l.search
-            .slice(1)
-            .split("&")
-            .map(function (s) {
-              return s.replace(/~and~/g, "&");
-            })
-            .join("?");
-          var path = decoded.split("=");
-          path.shift();
-          window.history.replaceState(
-            null,
-            "",
-            l.pathname.slice(0, -1) + "/" + path.join("=") + l.hash,
-          );
-        }
-      })(window.location);
-    </script>
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
-    />
-    <!-- Google tag (gtag.js) -->
-    <script
-      async
-      src="https://www.googletagmanager.com/gtag/js?id=G-0D3VJGGB54"
-    ></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        dataLayer.push(arguments);
-      }
-      gtag("js", new Date());
-      gtag("config", "G-0D3VJGGB54");
-    </script>
+    <meta name="theme-color" content="#4d6470" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <canvas
+      id="scene"
+      tabindex="0"
+      role="application"
+      aria-label="Fishing game. Use the arrow keys to aim, and space to cast, hook and reel."
+    ></canvas>
+    <h1 id="title">
+      <span class="visually-hidden">william salas, software developer</span>
+    </h1>
+    <header>
+      <button id="open-compendium" type="button">
+        compendium <span id="progress"></span>
+      </button>
+      <div class="tools">
+        <button id="season" type="button"></button>
+        <button id="sound" type="button"></button>
+      </div>
+      <button id="open-hi" type="button" title="who is this?">hi</button>
+    </header>
+    <p id="hint" role="status"></p>
+    <dialog id="hi" aria-labelledby="hi-title">
+      <div id="crew" class="frame" aria-hidden="true"></div>
+      <h2 id="hi-title">hi, i'm william salas</h2>
+      <p>software developer from southern california</p>
+      <p>
+        part of Redfin's search team building the site's most visited pages,
+        search and home details
+      </p>
+      <nav>
+        <a
+          href="https://github.com/williamsalas"
+          target="_blank"
+          rel="noopener noreferrer"
+          >github</a
+        >
+        <a
+          href="https://linkedin.com/in/williamsalas"
+          target="_blank"
+          rel="noopener noreferrer"
+          >linkedin</a
+        >
+        <a href="mailto:williamrrsalas@gmail.com">email</a>
+        <a href="/btc">btc visualizer</a>
+        <a href="/about">recent activity</a>
+      </nav>
+      <form method="dialog">
+        <button class="primary" autofocus>back to the lake</button>
+      </form>
+    </dialog>
+    <dialog id="catch" aria-labelledby="catch-name"></dialog>
+    <dialog id="compendium" aria-labelledby="compendium-title"></dialog>
+    <dialog id="complete" aria-labelledby="complete-title"></dialog>
+    <noscript>
+      <style>
+        #hi {
+          display: block;
+        }
+        #hi form,
+        #crew {
+          display: none;
+        }
+      </style>
+    </noscript>
+    <script type="module" src="/src/fish/main.ts"></script>
   </body>
 </html>
