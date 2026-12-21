@@ -1,3 +1,6 @@
+import { ramp } from "./pixels.ts";
+import type { Depths } from "./underwater.ts";
+
 export const SEASONS = ["spring", "summer", "fall", "winter"] as const;
 export type Season = (typeof SEASONS)[number];
 
@@ -80,11 +83,9 @@ export interface Look {
   lake: string;
   glint: string;
   surface: [light: string, dark: string];
-  water: string[];
-  sunbeam: string;
-  ground: string[];
+  depths: Depths;
+  /** The ones along the shore. */
   stones: [edge: string, middle: string, top: string];
-  weeds: [tip: string, stem: string];
   weather: Weather;
 }
 
@@ -127,11 +128,15 @@ export const LOOKS: Record<Season, Look> = {
     lake: "#6d8b8c",
     glint: "#fdeef0",
     surface: ["#fdf3ee", "#93b09a"],
-    water: ["#6f9a86", "#5c8878", "#4b7468", "#3c6058", "#304d49", "#263c3a"],
-    sunbeam: "#fff0cf",
-    ground: ["#86804e", "#665f3c", "#4e4a33", "#3d3b2c", "#302f25"],
+    depths: {
+      water: ramp("86b59a 72a18c 5f8d7d 4c776c 3b605a 2d4b49 223a3b"),
+      sunbeam: 0xfff0cf,
+      moss: ramp("4f7038 6f9645 94b955 bfd978"),
+      ground: ramp("756b42 5d5538 48432f 383528 2b2a21"),
+      stone: ramp("3a3634 5c5750 857d6e b0a88e d6cfae"),
+      weeds: ramp("2f5040 4a7443 75a04c a9cc62"),
+    },
     stones: ["#332e22", "#6f6a50", "#928a66"],
-    weeds: ["#a3bd58", "#55783f"],
     weather: {
       amount: 16,
       colors: ["#f7b6cb", "#fbd6df", "#ee94b4"],
@@ -177,11 +182,15 @@ export const LOOKS: Record<Season, Look> = {
     lake: "#3f7a80",
     glint: "#fffbe0",
     surface: ["#f2fff2", "#7fc0b0"],
-    water: ["#4f9c93", "#3f877f", "#33716d", "#295c5b", "#214a4b", "#1a393b"],
-    sunbeam: "#fff3b0",
-    ground: ["#93854e", "#70633c", "#544b33", "#403a2c", "#312d24"],
+    depths: {
+      water: ramp("62b5a6 4fa096 3f8a84 317370 265c5d 1d484b 16373b"),
+      sunbeam: 0xfff3b0,
+      moss: ramp("39602f 558438 7dac44 abcf5c"),
+      ground: ramp("857544 6a5c38 52472f 3f3828 2f2b22"),
+      stone: ramp("36342f 5a564a 857d69 b0a788 d6cda8"),
+      weeds: ramp("24503f 3a6f42 5f9a48 97c552"),
+    },
     stones: ["#332e22", "#6a5f45", "#8a7a55"],
-    weeds: ["#8fb84c", "#3f7040"],
     weather: {
       amount: 7,
       colors: ["#fffef2", "#f6f1d2"],
@@ -227,11 +236,15 @@ export const LOOKS: Record<Season, Look> = {
     lake: "#5e6354",
     glint: "#f3d69a",
     surface: ["#fbe9c0", "#a99a62"],
-    water: ["#6f6a45", "#58603f", "#46533c", "#374637", "#2b3930", "#212d28"],
-    sunbeam: "#ffd98a",
-    ground: ["#75653a", "#5a4d2f", "#463e29", "#383324", "#2d2a1f"],
+    depths: {
+      water: ramp("7f8a5c 677a56 50684f 3c5546 2d443d 223632 1a2a29"),
+      sunbeam: 0xffe09a,
+      moss: ramp("4b5228 6d7434 949444 bdb35c"),
+      ground: ramp("6f5a34 58472c 453826 362d22 29231d"),
+      stone: ramp("3a3436 5c5553 857b70 b0a48c d6c9a6"),
+      weeds: ramp("2f4030 4b5c34 74803c a5a24a"),
+    },
     stones: ["#332e22", "#6a5f45", "#8a7a55"],
-    weeds: ["#a08a3c", "#5f6034"],
     weather: {
       amount: 10,
       colors: ["#e8a835", "#c9632a", "#f8cf5e"],
@@ -273,11 +286,15 @@ export const LOOKS: Record<Season, Look> = {
     lake: "#5c7488",
     glint: "#e6f4fb",
     surface: ["#f4fbff", "#8fb0c0"],
-    water: ["#5f8394", "#4c7083", "#3d5d70", "#304b5c", "#263c4a", "#1d2e39"],
-    sunbeam: "#dff2ff",
-    ground: ["#8b989c", "#667277", "#4d585d", "#3c464b", "#2e363b"],
+    depths: {
+      water: ramp("7ba0b0 658b9e 52768b 406176 314d61 253c4e 1b2d3c"),
+      sunbeam: 0xdff2ff,
+      moss: ramp("63777c 8ba0a5 b5c6cb dfeaee"),
+      ground: ramp("7c888c 626e74 4c575d 3b454b 2c353a"),
+      stone: ramp("2b323a 4d5860 74828a a0aeb5 ccd8dd"),
+      weeds: ramp("31484c 4b6663 6f8b82 9bb3a5"),
+    },
     stones: ["#2a3238", "#68757c", "#a3b1b8"],
-    weeds: ["#7d9488", "#48625e"],
     weather: {
       amount: 46,
       colors: ["#ffffff", "#e9f2f8"],

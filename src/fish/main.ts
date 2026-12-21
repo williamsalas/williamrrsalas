@@ -226,7 +226,9 @@ canvas.addEventListener("keydown", (e) => {
   }
 });
 
-window.addEventListener("resize", () => scene.resize());
+// Not only when the window changes: Safari can run this before the styles have
+// loaded, and the lake would keep the canvas's first size and look squished
+new ResizeObserver(() => scene.resize()).observe(canvas);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) storeSave(save);
 });
@@ -243,7 +245,7 @@ function frame(now: number) {
     const text = hintText();
     if (hint.textContent !== text) hint.textContent = text;
   }
-  scene.draw(game, dt, aim);
+  scene.draw(game, dt, aim, new Set(Object.keys(save.records)));
   requestAnimationFrame(frame);
 }
 

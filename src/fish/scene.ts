@@ -11,6 +11,7 @@ import {
 } from "./sprites.ts";
 import { LOOKS } from "./seasons.ts";
 import type { Look, Season } from "./seasons.ts";
+import { underwater } from "./underwater.ts";
 
 /** The screen has to fit the fishing zone and the boat above it. */
 const MIN_WIDTH = ZONE.width;
@@ -27,6 +28,7 @@ const FISH_IMAGES = Object.fromEntries(
     id,
     {
       shadow: sprite.toCanvas("#141a17"),
+      color: sprite.toCanvas(),
       width: sprite.width,
       height: sprite.height,
     },
@@ -494,82 +496,6 @@ export function layout(width: number, height: number): View {
   };
 }
 
-function underwater(
-  ctx: CanvasRenderingContext2D,
-  { width, height, water, center }: View,
-  look: Look,
-) {
-  const paint = painter(ctx);
-  const depth = height - water;
-  gradient(ctx, water, depth, look.water, 0.9);
-
-  // Light falling in at an angle
-  const shafts: [number, number][] = [
-    [-120, 22],
-    [-64, 14],
-    [-14, 30],
-    [58, 16],
-    [104, 26],
-  ];
-  for (const [offset, size] of shafts) {
-    for (let y = 0; y < Math.min(depth, 96); y++) {
-      ctx.globalAlpha = 0.13 * (1 - y / 96);
-      paint(center + offset + y * 0.45, water + y, size, 1, look.sunbeam);
-    }
-  }
-  ctx.globalAlpha = 1;
-
-  // The lake bed, below everything a line can reach
-  const random = seededRandom(31);
-  const floor = Math.max(water + ZONE.depth + 2, height - 26);
-  const grounds: number[] = [];
-  for (let x = 0; x < width; x++) {
-    const offset = x - center;
-    const wave =
-      Math.sin(offset * 0.07) * 3 +
-      Math.sin(offset * 0.19) * 1.5 +
-      Math.sin(offset * 0.031 + 1) * 4;
-    // The bank closes in on both sides of the fishing zone, in rough steps
-    const rise = Math.max(0, Math.abs(offset) - ZONE.width / 2 + 4);
-    const bank = (1 - Math.exp(-rise / 62)) * (floor - water - 12);
-    const ledge = Math.round((bank + wave) / 5) * 5;
-    const rough = rise > 0 ? ledge * 0.6 + (bank + wave) * 0.4 : wave;
-    grounds.push(Math.max(water + 9, Math.round(floor - rough)));
-  }
-  grounds.forEach((top, x) => {
-    if (top >= height) return;
-    // Layers follow the shape of the ground and get darker
-    const depths = [0, 2, 9, 24, 46];
-    look.ground.forEach((color, i) => {
-      const from = top + depths[i] + (i > 1 ? Math.round(random() * 2) : 0);
-      if (from < height) paint(x, from, 1, height - from, color);
-    });
-  });
-  for (let x = 0; x < width; x++) {
-    const top = grounds[x];
-    if (top >= height) continue;
-    // Stones, in the ground and lying on it
-    if (random() < 0.09) {
-      const size = 2 + Math.floor(random() * 5);
-      const y = top - 1 + random() ** 2 * 44;
-      paint(x, y, size + 2, size, look.stones[0]);
-      paint(x + 1, y - 1, size, size, look.stones[1]);
-      paint(x + 1, y - 1, size, 1, look.stones[2]);
-    }
-    // Weeds
-    if (random() < 0.2) {
-      const tall = 5 + random() * 14;
-      const lean = random() * 2 - 1;
-      for (let i = 0; i < tall; i++) {
-        const sway = Math.round(Math.sin(i * 0.5 + x) * 0.8 + lean * i * 0.12);
-        if (top - i > water + 3) {
-          paint(x + sway, top - i, 1, 1, look.weeds[i > tall * 0.6 ? 0 : 1]);
-        }
-      }
-    }
-  }
-}
-
 /** Paints everything that never moves. */
 function backdrop(view: View, look: Look): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
@@ -630,7 +556,9 @@ function backdrop(view: View, look: Look): HTMLCanvasElement {
   }
   waterside(ctx, center, width, horizon, look);
   dock(paint, center + 73, horizon - 3, look.snow);
-  underwater(ctx, view, look);
+  const depth = view.height - water;
+  const below = underwater(width, depth, ZONE.depth, look.depths);
+  ctx.drawImage(below.toCanvas(), 0, water);
   return canvas;
 }
 
@@ -681,6 +609,8 @@ export class Scene {
     const scale = pickScale(cssWidth * ratio, cssHeight * ratio);
     const width = Math.max(1, Math.round((cssWidth * ratio) / scale));
     const height = Math.max(1, Math.round((cssHeight * ratio) / scale));
+    // Setting the size clears the canvas, even when it stays the same
+    if (width === this.view.width && height === this.view.height) return;
     this.canvas.width = width;
     this.canvas.height = height;
     this.view = layout(width, height);
@@ -749,7 +679,7 @@ export class Scene {
     }
   }
 
-  draw(game: Game, dt: number, aim: Point | null) {
+  draw(game: Game, dt: number, aim: Point | null, caught: Set<string>) {
     if (!this.still) this.time += dt;
     this.happy = Math.max(0, this.happy - dt);
     const { ctx, view, time } = this;
@@ -760,7 +690,7 @@ export class Scene {
     const { phase } = game;
     const pulling = phase.name === "reeling" && phase.pull > 0;
     const bob = Math.round(Math.sin(time * 1.3) * 0.9);
-    this.drawFish(game);
+    this.drawFish(game, caught);
     const rod = this.rod(game, bob, pulling);
     this.drawLine(paint, game, rod.tip, pulling);
     this.drawBoat(paint, game, bob, rod);
@@ -797,18 +727,21 @@ export class Scene {
     }
   }
 
-  private drawFish(game: Game) {
+  private drawFish(game: Game, caught: Set<string>) {
     const { ctx, view, time } = this;
     const { phase } = game;
     const busy = "fish" in phase ? phase.fish : null;
     for (const fish of game.fish) {
       const image = FISH_IMAGES[fish.species.id];
+      // A species shows its colors once it has been caught
+      const known = caught.has(fish.species.id);
+      const picture = known ? image.color : image.shadow;
       // Fish fade in and out of the murk at the edges of the zone
       const edge = ZONE.width / 2 - Math.abs(fish.x);
       const hooked = fish === busy && phase.name === "reeling";
       ctx.globalAlpha = hooked
         ? 0.9
-        : 0.72 * Math.min(1, Math.max(0, edge / MURK));
+        : (known ? 0.85 : 0.72) * Math.min(1, Math.max(0, edge / MURK));
       const shake =
         hooked && phase.name === "reeling" && phase.pull > 0
           ? Math.round(Math.sin(performance.now() / 30))
@@ -822,7 +755,7 @@ export class Scene {
       if (hooked) {
         // Hangs from the hook by its mouth
         ctx.rotate(Math.PI / 2);
-        ctx.drawImage(image.shadow, 0, -Math.round(image.height / 2));
+        ctx.drawImage(picture, 0, -Math.round(image.height / 2));
       } else {
         // The mouth is at the fish's position when it reaches the hook
         const nose = fish === busy ? 0 : -Math.round(image.width / 2);
@@ -830,7 +763,7 @@ export class Scene {
         const half = Math.round(image.width * 0.6);
         const top = -Math.round(image.height / 2);
         ctx.drawImage(
-          image.shadow,
+          picture,
           0,
           0,
           half,
@@ -841,7 +774,7 @@ export class Scene {
           image.height,
         );
         ctx.drawImage(
-          image.shadow,
+          picture,
           half,
           0,
           image.width - half,
