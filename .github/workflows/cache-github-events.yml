@@ -25,10 +25,13 @@ jobs:
 
       - name: Fetch current events from GitHub API
         run: |
+          # No --fail: on an HTTP error the body holds GitHub's message,
+          # and merge_events.py shows it and fails without touching the cache
           curl -sS \
             -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/users/williamsalas/events?per_page=100" \
-            > /tmp/new-events.json
+            -o /tmp/new-events.json \
+            -w "GitHub answered with HTTP %{http_code}\n" \
+            "https://api.github.com/users/williamsalas/events?per_page=100"
 
       - name: Merge and deduplicate events
         run: python3 tools/merge_events.py /tmp/new-events.json public/data/github-events.json

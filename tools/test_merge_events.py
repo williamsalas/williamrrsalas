@@ -4,7 +4,10 @@ import unittest
 from unittest.mock import patch, MagicMock
 import json
 
-from merge_events import filter_pr_events, merge_events, enrich_pr_events
+import os
+import tempfile
+
+from merge_events import BadResponseError, filter_pr_events, load_new_events, merge_events, enrich_pr_events
 
 
 def make_event(id, type="PullRequestEvent", created_at="2025-08-25T00:00:00Z", **extra):
@@ -155,6 +158,40 @@ class TestEnrichPrEvents(unittest.TestCase):
 
         self.assertEqual(len(result), 1)
         self.assertNotIn("title", result[0]["payload"]["pull_request"])
+
+
+class TestLoadNewEvents(unittest.TestCase):
+    def load(self, text):
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            f.write(text)
+        self.addCleanup(os.remove, f.name)
+        return load_new_events(f.name)
+
+    def test_returns_a_list_of_events(self):
+        events = [make_event("1"), make_event("2", type="PushEvent")]
+        self.assertEqual(self.load(json.dumps(events)), events)
+
+    def test_empty_list_is_fine(self):
+        self.assertEqual(self.load("[]"), [])
+
+    def test_error_object_includes_github_message_and_docs(self):
+        body = {"message": "API rate limit exceeded", "documentation_url": "https://docs.github.com/x"}
+        with self.assertRaises(BadResponseError) as ctx:
+            self.load(json.dumps(body))
+        self.assertIn("API rate limit exceeded", str(ctx.exception))
+        self.assertIn("https://docs.github.com/x", str(ctx.exception))
+
+    def test_list_with_items_that_are_not_events(self):
+        with self.assertRaises(BadResponseError):
+            self.load('["error"]')
+
+    def test_whitespace_only_is_empty(self):
+        with self.assertRaisesRegex(BadResponseError, "empty"):
+            self.load("  \n")
+
+    def test_invalid_json_shows_start_of_response(self):
+        with self.assertRaisesRegex(BadResponseError, "502 Bad Gateway"):
+            self.load("<html>\n<body>502 Bad Gateway</body></html>")
 
 
 if __name__ == "__main__":
