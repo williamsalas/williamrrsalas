@@ -1,0 +1,117 @@
+import { describe, it, expect } from "vitest";
+import {
+  addCatch,
+  caughtCount,
+  emptySave,
+  fillCompendium,
+  formatDuration,
+  parseSave,
+} from "../save.ts";
+import { BONUS_SPECIES, SPECIES } from "../species.ts";
+
+describe("addCatch", () => {
+  it("tells a new species from a new record", () => {
+    const save = emptySave();
+    const [species] = SPECIES;
+    expect(addCatch(save, { species, weight: 2 })).toMatchObject({
+      isNew: true,
+      isRecord: false,
+    });
+    expect(addCatch(save, { species, weight: 1 })).toMatchObject({
+      isNew: false,
+      isRecord: false,
+    });
+    expect(addCatch(save, { species, weight: 3 })).toMatchObject({
+      isNew: false,
+      isRecord: true,
+    });
+    expect(save.records[species.id]).toEqual({ count: 3, best: 3 });
+  });
+
+  it("completes once, on the last species", () => {
+    const save = emptySave();
+    save.seconds = 61;
+    const results = SPECIES.map((species) =>
+      addCatch(save, { species, weight: 1 }),
+    );
+    expect(results.map((r) => r.justCompleted).indexOf(true)).toBe(
+      SPECIES.length - 1,
+    );
+    expect(save.completed).toEqual({ seconds: 61, catches: SPECIES.length });
+    expect(
+      addCatch(save, { species: SPECIES[0], weight: 1 }).justCompleted,
+    ).toBe(false);
+  });
+});
+
+describe("the bonus species", () => {
+  it("is saved, but doesn't count towards completion", () => {
+    const save = emptySave();
+    addCatch(save, { species: BONUS_SPECIES, weight: 128 });
+    for (const species of SPECIES.slice(1)) {
+      expect(addCatch(save, { species, weight: 1 }).justCompleted).toBe(false);
+    }
+    expect(caughtCount(save)).toBe(SPECIES.length - 1);
+    expect(parseSave(JSON.stringify(save))).toEqual(save);
+  });
+});
+
+describe("fillCompendium", () => {
+  it("adds the missing species and keeps real catches", () => {
+    const save = emptySave();
+    addCatch(save, { species: SPECIES[0], weight: 5 });
+    addCatch(save, { species: SPECIES[0], weight: 2 });
+    fillCompendium(save);
+    expect(caughtCount(save)).toBe(SPECIES.length);
+    expect(save.records[SPECIES[0].id]).toEqual({ count: 2, best: 5 });
+    expect(save.completed?.catches).toBe(SPECIES.length + 1);
+  });
+
+  it("changes nothing when everything was already caught", () => {
+    const save = emptySave();
+    fillCompendium(save);
+    const before = structuredClone(save);
+    save.seconds += 60;
+    fillCompendium(save);
+    expect(save).toEqual({ ...before, seconds: before.seconds + 60 });
+  });
+});
+
+describe("parseSave", () => {
+  it("reads back what was stored", () => {
+    const save = emptySave();
+    addCatch(save, { species: SPECIES[0], weight: 2 });
+    save.seconds = 12;
+    expect(parseSave(JSON.stringify(save))).toEqual(save);
+  });
+
+  it.each([null, "", "nope", "null", "[]", "3", '{"records":null}'])(
+    "starts over from %j",
+    (raw) => {
+      expect(parseSave(raw)).toEqual(emptySave());
+    },
+  );
+
+  it("keeps good records next to bad ones", () => {
+    const save = parseSave(
+      JSON.stringify({
+        records: {
+          bluegill: { count: 2, best: 1.5 },
+          "tutor-tuna": { count: "2", best: 1 },
+          "not-a-fish": { count: 1, best: 1 },
+        },
+        seconds: -4,
+      }),
+    );
+    expect(caughtCount(save)).toBe(1);
+    expect(save.records.bluegill).toEqual({ count: 2, best: 1.5 });
+    expect(save.seconds).toBe(0);
+  });
+});
+
+describe("formatDuration", () => {
+  it("pads the seconds", () => {
+    expect(formatDuration(0)).toBe("0m 00s");
+    expect(formatDuration(425.9)).toBe("7m 05s");
+  });
+});

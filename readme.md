@@ -21,6 +21,8 @@ npm run dev
 
 then open http://localhost:5173
 
+the fishing game is at http://localhost:5173/fish/. locally it needs the last slash, because `/fish` opens the react app. github pages adds the slash by itself.
+
 ## other commands
 
 ```bash

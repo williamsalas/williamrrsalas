@@ -1,0 +1,86 @@
+export type Rarity = "common" | "rare" | "legendary" | "glitch";
+
+export interface Species {
+  id: string;
+  name: string;
+  rarity: Rarity;
+  /** Lightest and heaviest possible catch, in pounds. */
+  weight: [min: number, max: number];
+  /** A joke about the fish, shown in the compendium. */
+  note: string;
+}
+
+export const SPECIES: readonly Species[] = [
+  {
+    id: "red-snapper",
+    name: "Red Snapper",
+    rarity: "common",
+    weight: [1, 12],
+    note: "Turns red when you look at it. It was already red.",
+  },
+  {
+    id: "bluegill",
+    name: "Bluegill",
+    rarity: "common",
+    weight: [0.2, 2.5],
+    note: "Small, round and sure it could take you.",
+  },
+  {
+    id: "raider-swordfish",
+    name: "Raider Swordfish",
+    rarity: "common",
+    weight: [2, 11],
+    note: "Masked, dashing and two years ahead on its credits.",
+  },
+  {
+    id: "tutor-tuna",
+    name: "Tutor Tuna",
+    rarity: "common",
+    weight: [1, 10],
+    note: "Won't give you the answer. Will ask what you've tried so far.",
+  },
+  {
+    id: "dolphin-fish",
+    name: "Dolphin Fish",
+    rarity: "rare",
+    weight: [12, 40],
+    note: "Not a dolphin. Not quite a fish. Did very well in school.",
+  },
+  {
+    id: "goldfin-sacks",
+    name: "Goldfin Sacks",
+    rarity: "rare",
+    weight: [8, 30],
+    note: "Brings its own sack and won't say what is in it.",
+  },
+  {
+    id: "rocket-fish",
+    name: "Rocket Fish",
+    rarity: "rare",
+    weight: [10, 35],
+    note: "Already pre-approved for a bigger lake.",
+  },
+  {
+    id: "rabid-squirrel-fish",
+    name: "Rabid Squirrel Fish",
+    rarity: "legendary",
+    weight: [45, 99],
+    note: "Nobody knows how it got into the lake. Hide your acorns.",
+  },
+];
+
+/**
+ * Hidden: it isn't in the compendium until it is caught, and completion doesn't
+ * need it. See Game for how it is found.
+ */
+export const BONUS_SPECIES: Species = {
+  id: "missingno-fish",
+  name: "MissingNo Fish",
+  rarity: "glitch",
+  weight: [128, 128],
+  note: "It shouldn't be in this lake, or in any lake. Your progress is fine. Probably.",
+};
+
+export function formatWeight(pounds: number): string {
+  return `${pounds.toFixed(1)} lb`;
+}
