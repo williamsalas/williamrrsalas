@@ -1,5 +1,6 @@
 import { SPECIES } from "./species.ts";
-import type { Catch } from "./game.ts";
+import { rollWeight } from "./game.ts";
+import type { Catch, Rng } from "./game.ts";
 
 const SAVE_KEY = "gone-fishing";
 
@@ -93,6 +94,15 @@ export function addCatch(
     isRecord: !!previous && weight > previous.best,
     justCompleted,
   };
+}
+
+/** The cheat: one catch of every missing species. Real catches stay. */
+export function fillCompendium(save: Save, rng: Rng = Math.random) {
+  for (const species of SPECIES) {
+    if (save.records[species.id]) continue;
+    addCatch(save, { species, weight: rollWeight(species, rng) });
+  }
+  save.completed ??= { seconds: save.seconds, catches: totalCatches(save) };
 }
 
 export function formatDuration(seconds: number): string {

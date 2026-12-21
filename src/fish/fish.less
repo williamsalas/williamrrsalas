@@ -250,6 +250,13 @@ dialog {
     gap: 22px;
   }
 
+  // Fast taps shouldn't zoom the page or select the title
+  h2 {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
   .entry .frame {
     height: 180px;
     margin-top: 0;

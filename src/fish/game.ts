@@ -209,9 +209,9 @@ export class Game {
     for (let i = 0; i < FISH_COUNT; i++) this.addFish(true);
   }
 
-  /** Forgets every caught species, after the visitor resets their progress. */
-  reset() {
-    this.caught.clear();
+  /** Starts over with these species caught, after a reset or the cheat. */
+  reset(caught: Iterable<string> = []) {
+    this.caught = new Set(caught);
     this.phase = { name: "idle" };
     this.events = [];
     this.fish = [];

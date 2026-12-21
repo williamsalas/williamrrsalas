@@ -7,6 +7,10 @@ import { FISH_SPRITES } from "./sprites.ts";
 
 type Child = Node | string;
 
+/** Tap the compendium's title this often, without a long pause, to cheat. */
+const CHEAT_TAPS = 7;
+const CHEAT_PAUSE_MS = 1000;
+
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   props: Partial<HTMLElementTagNameMap[K]> = {},
@@ -109,6 +113,7 @@ export function renderCompendium(
   dialog: HTMLDialogElement,
   save: Save,
   onReset: () => void,
+  onCheat: () => void,
 ) {
   const entry = el("section", { className: "entry" });
   entry.setAttribute("aria-live", "polite");
@@ -136,6 +141,14 @@ export function renderCompendium(
     );
     buttons.set(species, button);
     grid.append(button);
+  }
+
+  let taps = 0;
+  let lastTap = 0;
+  function countTap(e: MouseEvent) {
+    taps = e.timeStamp - lastTap > CHEAT_PAUSE_MS ? 1 : taps + 1;
+    lastTap = e.timeStamp;
+    if (taps === CHEAT_TAPS) onCheat();
   }
 
   const footer = el("footer");
@@ -175,7 +188,7 @@ export function renderCompendium(
       el(
         "section",
         {},
-        el("h2", { id: "compendium-title" }, "compendium"),
+        el("h2", { id: "compendium-title", onclick: countTap }, "compendium"),
         el(
           "p",
           { className: "count" },

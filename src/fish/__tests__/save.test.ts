@@ -3,6 +3,7 @@ import {
   addCatch,
   caughtCount,
   emptySave,
+  fillCompendium,
   formatDuration,
   parseSave,
 } from "../save.ts";
@@ -40,6 +41,27 @@ describe("addCatch", () => {
     expect(
       addCatch(save, { species: SPECIES[0], weight: 1 }).justCompleted,
     ).toBe(false);
+  });
+});
+
+describe("fillCompendium", () => {
+  it("adds the missing species and keeps real catches", () => {
+    const save = emptySave();
+    addCatch(save, { species: SPECIES[0], weight: 5 });
+    addCatch(save, { species: SPECIES[0], weight: 2 });
+    fillCompendium(save);
+    expect(caughtCount(save)).toBe(SPECIES.length);
+    expect(save.records[SPECIES[0].id]).toEqual({ count: 2, best: 5 });
+    expect(save.completed?.catches).toBe(SPECIES.length + 1);
+  });
+
+  it("changes nothing when everything was already caught", () => {
+    const save = emptySave();
+    fillCompendium(save);
+    const before = structuredClone(save);
+    save.seconds += 60;
+    fillCompendium(save);
+    expect(save).toEqual({ ...before, seconds: before.seconds + 60 });
   });
 });
 

@@ -6,6 +6,7 @@ import {
   addCatch,
   caughtCount,
   emptySave,
+  fillCompendium,
   loadSave,
   storeSave,
   totalCatches,
@@ -101,17 +102,7 @@ function handle(event: GameEvent) {
       renderCatch(catchDialog, event.result, news);
       catchDialog.showModal();
       openedAt = performance.now();
-      if (news.justCompleted) {
-        catchDialog.addEventListener(
-          "close",
-          () => {
-            renderComplete(complete, save);
-            complete.showModal();
-            openedAt = performance.now();
-          },
-          { once: true },
-        );
-      }
+      celebrate = news.justCompleted;
       break;
     }
   }
@@ -119,6 +110,8 @@ function handle(event: GameEvent) {
 
 // The taps that land a fish must not also close its card
 let openedAt = 0;
+/** Show the completion screen as soon as the open dialog closes. */
+let celebrate = false;
 for (const dialog of [catchDialog, complete]) {
   dialog.addEventListener(
     "click",
@@ -130,21 +123,41 @@ for (const dialog of [catchDialog, complete]) {
   );
 }
 for (const dialog of dialogs) {
-  dialog.addEventListener("close", () => canvas.focus({ preventScroll: true }));
+  dialog.addEventListener("close", () => {
+    canvas.focus({ preventScroll: true });
+    if (!celebrate) return;
+    celebrate = false;
+    renderComplete(complete, save);
+    complete.showModal();
+    openedAt = performance.now();
+  });
 }
 compendium.addEventListener("click", (e) => {
   // Only the area around the page is the dialog itself
   if (e.target === compendium) compendium.close();
 });
 
+function resetProgress() {
+  save = emptySave();
+  storeSave(save);
+  game.reset();
+  showProgress();
+  celebrate = false;
+  compendium.close();
+}
+
+function cheat() {
+  fillCompendium(save);
+  storeSave(save);
+  game.reset(Object.keys(save.records));
+  showProgress();
+  celebrate = true;
+  renderCompendium(compendium, save, resetProgress, cheat);
+  compendium.querySelector(".count")!.prepend("woof! ");
+}
+
 byId("open-compendium").addEventListener("click", () => {
-  renderCompendium(compendium, save, () => {
-    save = emptySave();
-    storeSave(save);
-    game.reset();
-    showProgress();
-    compendium.close();
-  });
+  renderCompendium(compendium, save, resetProgress, cheat);
   compendium.showModal();
 });
 
