@@ -1,7 +1,13 @@
 import "./fish.less";
+import { loadAnalytics } from "../lib/analytics.ts";
+import { wavingCrew } from "./crew.ts";
 import { renderCatch, renderCompendium, renderComplete } from "./dialogs.ts";
+import type { Beat } from "./fights.ts";
 import { Game, ZONE } from "./game.ts";
 import type { GameEvent, Point } from "./game.ts";
+import { settleText, showScrambled } from "./glitch.ts";
+import { LEAP_SECONDS, landing, parade } from "./moments.ts";
+import type { Moment } from "./moments.ts";
 import {
   addCatch,
   caughtCount,
@@ -13,28 +19,43 @@ import {
 } from "./save.ts";
 import { Scene } from "./scene.ts";
 import { LOOKS, loadSeason, nextSeason, storeSeason } from "./seasons.ts";
-import { SPECIES } from "./species.ts";
-import { SEASON_ICONS } from "./sprites.ts";
+import {
+  bark,
+  beatSound,
+  bite,
+  cast,
+  fanfare,
+  jingle,
+  slipped,
+  snap,
+  splash,
+  strain,
+  tapSound,
+} from "./sounds.ts";
+import { Speaker, loadSound, storeSound } from "./speaker.ts";
+import { BONUS_SPECIES, SPECIES } from "./species.ts";
+import { SEASON_ICONS, SOUND_ICONS } from "./sprites.ts";
+import { titleSprite } from "./title.ts";
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
 }
 
 const canvas = byId<HTMLCanvasElement>("scene");
+const title = titleSprite().toCanvas();
 const hint = byId("hint");
 const catchDialog = byId<HTMLDialogElement>("catch");
 const compendium = byId<HTMLDialogElement>("compendium");
 const complete = byId<HTMLDialogElement>("complete");
-const dialogs = [catchDialog, compendium, complete];
+const hi = byId<HTMLDialogElement>("hi");
+const dialogs = [catchDialog, compendium, complete, hi];
 
 let save = loadSave();
 const game = new Game(Object.keys(save.records));
 let season = loadSeason();
-const scene = new Scene(
-  canvas,
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  season,
-);
+const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const scene = new Scene(canvas, still, season);
+const speaker = new Speaker(loadSound());
 /** Only set once someone plays with the keyboard. */
 let aim: Point | null = null;
 /** A short message that replaces the hint, and when it goes away. */
@@ -49,6 +70,37 @@ const ESCAPED: Record<
   slack: "it slipped off the hook",
 };
 
+/** What the fish on the line wants. */
+const BEAT_HINTS: Record<Beat, string> = {
+  calm: "tap to reel it in",
+  pull: "it's pulling, wait!",
+  flush: "it's turning red...",
+  ask: "count the bubbles...",
+  answer: "tap once for each bubble",
+  check: "now wait, it's checking",
+  guard: "wait for the flash...",
+  flash: "tap now!",
+  dive: "it's diving, wait!",
+  leap: "it's in the air, reel!",
+  heavy: "tap fast, that sack is heavy",
+  chase: "it wants its coin back, wait!",
+  burn: "it's burning, wait!",
+  sputter: "it's sputtering, reel!",
+  dart: "it's darting, wait!",
+  fake: "it looks calm...",
+  rush: "it's coming for the boat!",
+  climb: "tap to make the collie bark!",
+};
+
+/** Other mistakes only get the plain warning. */
+const MISTAKES: Partial<Record<Beat, string>> = {
+  check: "too many, it asks again",
+  guard: "too early!",
+  flash: "too slow!",
+  fake: "it was only pretending!",
+  climb: "it reached the boat!",
+};
+
 function say(text: string, seconds = 2) {
   notice = { text, until: performance.now() + seconds * 1000 };
 }
@@ -57,16 +109,66 @@ function isPaused() {
   return dialogs.some((dialog) => dialog.open);
 }
 
+/** The moment that is playing, and what comes after it. */
+let moment: Moment | null = null;
+let afterMoment = () => {};
+/** The latest landing. The fisherman holds the fish until its card closes. */
+let landed: Moment | null = null;
+
+function play(next: Moment, after: () => void) {
+  if (still) {
+    after();
+    return;
+  }
+  moment = next;
+  afterMoment = after;
+}
+
+function endMoment() {
+  moment = null;
+  afterMoment();
+}
+
+/** Whether a tap was for the moment. The first ones were still for the fish. */
+function skipMoment(): boolean {
+  if (!moment) return false;
+  if (moment.time > 0.45) endMoment();
+  return true;
+}
+
+function open(dialog: HTMLDialogElement) {
+  dialog.showModal();
+  openedAt = performance.now();
+}
+
 function showProgress() {
   byId("progress").textContent = `${caughtCount(save)}/${SPECIES.length}`;
 }
 
+/** Whether the fish that breaks the game's text is at the hook. */
+function isBroken(): boolean {
+  return "fish" in game.phase && game.phase.fish.species === BONUS_SPECIES;
+}
+
+function showHint() {
+  const text = hintText();
+  if (text && isBroken()) {
+    showScrambled(hint, text, still ? 1 : Math.floor(performance.now() / 110));
+  } else if (hint.textContent !== text) {
+    hint.textContent = text;
+  }
+}
+
 function hintText(): string {
-  if (performance.now() < notice.until) return notice.text;
+  if (moment) return "";
   const { phase } = game;
-  // The pull is worth repeating, because it only comes with rarer fish
-  if (phase.name === "reeling" && phase.pull > 0) return "it's pulling, wait!";
-  if (totalCatches(save) >= 3) return "";
+  const fight = phase.name === "reeling" ? phase.fight : null;
+  // A cue that is about to pass can't wait for a message
+  if (fight?.step.tap === "answer") return BEAT_HINTS[fight.beat];
+  if (performance.now() < notice.until) return notice.text;
+  // Each fight belongs to one species, so its hints are always worth repeating
+  if (fight && fight.beat !== "calm") return BEAT_HINTS[fight.beat];
+  if (totalCatches(save) >= 3 && !isBroken()) return "";
   switch (phase.name) {
     case "idle":
       return "tap the water to cast near a fish";
@@ -76,26 +178,46 @@ function hintText(): string {
     case "bite":
       return "tap now!";
     case "reeling":
-      return "tap to reel it in";
+      return BEAT_HINTS.calm;
     default:
       return "";
   }
 }
 
 function handle(event: GameEvent) {
+  const fight = game.phase.name === "reeling" ? game.phase.fight : null;
   switch (event.type) {
+    case "cast":
+      title.classList.add("gone");
+      speaker.play(cast);
+      break;
     case "splash":
       scene.splash(game.hook.x);
+      speaker.play(splash(0.2));
+      break;
+    case "bite":
+      speaker.play(bite);
       break;
     case "hooked":
       notice.until = 0;
       break;
+    case "beat":
+      speaker.playBeat(fight && beatSound(fight, isBroken()));
+      break;
+    case "worked":
+      scene.react(event.beat, game);
+      speaker.play(tapSound(event.beat, fight));
+      break;
     case "strain":
-      say("easy, the line is straining!", 0.8);
+      say(MISTAKES[event.beat] ?? "easy, the line is straining!", 0.9);
+      speaker.play(strain);
       break;
     case "escaped":
       scene.splash(game.hook.x);
+      scene.sigh();
       say(ESCAPED[event.reason]);
+      speaker.playBeat(null);
+      speaker.play(event.reason === "snapped" ? snap : slipped);
       break;
     case "caught": {
       const news = addCatch(save, event.result);
@@ -103,10 +225,24 @@ function handle(event: GameEvent) {
       showProgress();
       scene.splash(game.hook.x);
       scene.cheer(3);
-      renderCatch(catchDialog, event.result, news);
-      catchDialog.showModal();
-      openedAt = performance.now();
       celebrate = news.justCompleted;
+      const { species } = event.result;
+      const special = news.isNew || news.isRecord;
+      speaker.playBeat(null);
+      speaker.play(splash(1));
+      speaker.play(jingle(species.rarity, special), still ? 0 : LEAP_SECONDS);
+      landed = landing(species, game.hook.x, news.isNew);
+      play(landed, () => {
+        renderCatch(catchDialog, event.result, news);
+        open(catchDialog);
+        if (species === BONUS_SPECIES && !still) {
+          for (const text of catchDialog.querySelectorAll<HTMLElement>(
+            "h2, .weight",
+          )) {
+            settleText(text, text.textContent);
+          }
+        }
+      });
       break;
     }
   }
@@ -114,7 +250,7 @@ function handle(event: GameEvent) {
 
 // The taps that land a fish must not also close its card
 let openedAt = 0;
-/** Show the completion screen as soon as the open dialog closes. */
+/** Start the parade as soon as the open dialog closes. */
 let celebrate = false;
 for (const dialog of [catchDialog, complete]) {
   dialog.addEventListener(
@@ -129,17 +265,21 @@ for (const dialog of [catchDialog, complete]) {
 for (const dialog of dialogs) {
   dialog.addEventListener("close", () => {
     canvas.focus({ preventScroll: true });
-    if (!celebrate) return;
+    if (!celebrate || moment) return;
     celebrate = false;
-    renderComplete(complete, save);
-    complete.showModal();
-    openedAt = performance.now();
+    speaker.play(fanfare);
+    play(parade(), () => {
+      renderComplete(complete, save);
+      open(complete);
+    });
   });
 }
-compendium.addEventListener("click", (e) => {
-  // Only the area around the page is the dialog itself
-  if (e.target === compendium) compendium.close();
-});
+for (const dialog of [compendium, hi]) {
+  dialog.addEventListener("click", (e) => {
+    // Only the area around the page is the dialog itself
+    if (e.target === dialog) dialog.close();
+  });
+}
 
 function resetProgress() {
   save = emptySave();
@@ -147,6 +287,7 @@ function resetProgress() {
   game.reset();
   showProgress();
   celebrate = false;
+  moment = null;
   compendium.close();
 }
 
@@ -161,8 +302,15 @@ function cheat() {
 }
 
 byId("open-compendium").addEventListener("click", () => {
+  // The fight pauses, so the fish should be quiet too
+  speaker.playBeat(null);
   renderCompendium(compendium, save, resetProgress, cheat);
   compendium.showModal();
+});
+
+byId("open-hi").addEventListener("click", () => {
+  speaker.playBeat(null);
+  hi.showModal();
 });
 
 const seasonButton = byId("season");
@@ -190,13 +338,37 @@ seasonButton.addEventListener("click", (e) => {
   if (e.detail > 0) canvas.focus({ preventScroll: true });
 });
 
+const soundButton = byId("sound");
+function showSound() {
+  const icon = SOUND_ICONS[speaker.on ? "on" : "off"].toCanvas();
+  icon.setAttribute("aria-hidden", "true");
+  soundButton.replaceChildren(icon);
+  soundButton.setAttribute("aria-label", "Sound");
+  soundButton.setAttribute("aria-pressed", String(speaker.on));
+  soundButton.title = speaker.on ? "turn sound off" : "turn sound on";
+}
+
+soundButton.addEventListener("click", (e) => {
+  if (speaker.on) speaker.turnOff();
+  else speaker.turnOn(bark);
+  storeSound(speaker.on);
+  showSound();
+  if (e.detail > 0) canvas.focus({ preventScroll: true });
+});
+// Someone who left the sound on still has to tap or press something first
+for (const type of ["pointerup", "keydown"]) {
+  window.addEventListener(type, () => void speaker.wake());
+}
+
 canvas.addEventListener("pointerdown", (e) => {
   if (!e.isPrimary || e.button !== 0) return;
+  if (skipMoment()) return;
   aim = null;
   const spot = scene.toArt(e.clientX, e.clientY);
   const calm = game.phase.name === "idle" || game.phase.name === "waiting";
   if (calm && scene.isDog(spot)) {
     scene.cheer(2);
+    speaker.play(bark);
     say("woof!", 1.2);
     return;
   }
@@ -220,15 +392,24 @@ canvas.addEventListener("keydown", (e) => {
     aim.depth = Math.min(ZONE.depth - 6, Math.max(12, aim.depth + move[1]));
   } else if (e.key === " " || e.key === "Enter") {
     e.preventDefault();
-    if (e.repeat) return;
+    if (e.repeat || skipMoment()) return;
     aim ??= { ...game.target };
     game.tap({ ...aim });
   }
 });
 
-window.addEventListener("resize", () => scene.resize());
+// Not only when the window changes: Safari can run this before the styles have
+// loaded, and the lake would keep the canvas's first size and look squished
+new ResizeObserver(() => {
+  scene.resize();
+  // As large as the lake's own pixels
+  title.style.width = `${(title.width * canvas.clientWidth) / canvas.width}px`;
+}).observe(canvas);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) storeSave(save);
+  if (document.hidden) {
+    storeSave(save);
+    speaker.sleep();
+  } else void speaker.wake();
 });
 
 let last = performance.now();
@@ -238,16 +419,26 @@ function frame(now: number) {
   last = now;
   if (!isPaused()) {
     game.tick(dt);
-    save.seconds += dt;
+    if (!moment) save.seconds += dt;
+    else if ((moment.time += dt) >= moment.length) endMoment();
     for (const event of game.takeEvents()) handle(event);
-    const text = hintText();
-    if (hint.textContent !== text) hint.textContent = text;
+    showHint();
   }
-  scene.draw(game, dt, aim);
+  scene.draw(game, dt, {
+    aim,
+    caught: new Set(Object.keys(save.records)),
+    moment: moment ?? (catchDialog.open && !still ? landed : null),
+  });
   requestAnimationFrame(frame);
 }
 
+title.setAttribute("aria-hidden", "true");
+byId("title").append(title);
+byId("crew").append(wavingCrew());
 showProgress();
 showSeason();
+showSound();
 canvas.focus({ preventScroll: true });
 requestAnimationFrame(frame);
+// Last, so that counting visits never slows the game down
+window.addEventListener("load", () => setTimeout(() => loadAnalytics(), 2000));

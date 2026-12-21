@@ -69,13 +69,36 @@ header {
   justify-content: space-between;
   pointer-events: none;
 
-  > * {
+  button {
     pointer-events: auto;
   }
 }
 
+.tools {
+  display: flex;
+}
+
+#title {
+  margin: 0;
+
+  canvas {
+    position: fixed;
+    top: calc(120px + env(safe-area-inset-top));
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    image-rendering: pixelated;
+    pointer-events: none;
+    transition: opacity 1.2s steps(4);
+
+    &.gone {
+      opacity: 0;
+    }
+  }
+}
+
 button,
-header a {
+nav a {
   font: inherit;
   color: @ink;
   background: @parchment;
@@ -130,7 +153,7 @@ header a {
   color: @rust;
 }
 
-#season {
+.tools button {
   // The icon is 9 art pixels wide, plus room for a finger
   padding: 0;
   width: 44px;
@@ -143,10 +166,24 @@ header a {
 }
 
 @media (max-width: 370px) {
-  header a,
+  header {
+    left: 12px;
+    right: 12px;
+  }
+
+  .tools button {
+    width: 40px;
+  }
+
+  #open-hi,
   #open-compendium {
     padding: 9px 8px;
     font-size: 14px;
+  }
+
+  // The first hint takes two lines here
+  #title canvas {
+    top: calc(142px + env(safe-area-inset-top));
   }
 }
 
@@ -263,6 +300,68 @@ dialog {
   }
 }
 
+#hi {
+  width: 400px;
+
+  .frame {
+    margin-top: 0;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 14px 0 10px;
+
+    a {
+      flex-grow: 1;
+      justify-content: center;
+      padding: 9px 8px;
+    }
+  }
+}
+
+// Two pictures next to each other, of which the frame shows one at a time
+#crew {
+  @width: 91 * @px;
+  @height: 37 * @px;
+  position: relative;
+  height: @height + 28px;
+  overflow: hidden;
+
+  canvas {
+    position: absolute;
+    bottom: 0;
+    left: calc(50% - @width / 2);
+    width: 2 * @width;
+    max-width: none;
+    image-rendering: pixelated;
+    clip-path: inset(0 50% 0 0);
+    animation: wave 0.9s steps(1) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    canvas {
+      animation: none;
+    }
+  }
+}
+
+// The words and links matter more than the picture
+@media (max-height: 650px) {
+  #crew {
+    display: none;
+  }
+}
+
+@keyframes wave {
+  50% {
+    clip-path: inset(0 0 0 50%);
+    transform: translateX(-50%);
+  }
+}
+
 #compendium {
   width: 720px;
   padding: 0;
@@ -359,8 +458,28 @@ dialog {
 
 // Phones held sideways
 @media (max-height: 480px) {
+  #title canvas {
+    top: calc(72px + env(safe-area-inset-top));
+  }
+
+  // Wide enough for one row of links
+  #hi {
+    width: 620px;
+  }
+
   #hint {
     top: calc(68px + env(safe-area-inset-top));
+  }
+
+  // Below the buttons it would cover the reel's meter, so it sits between them
+  @media (min-width: 660px) {
+    #hint {
+      top: calc(25px + env(safe-area-inset-top));
+    }
+
+    .tools {
+      margin-left: auto;
+    }
   }
 
   dialog {

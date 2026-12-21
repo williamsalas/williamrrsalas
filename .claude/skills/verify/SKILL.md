@@ -19,15 +19,15 @@ Do the part that matches what you changed. `scripts/check.sh` still has to pass 
 2. Check that the pages and data are served:
 
    ```bash
-   for p in / /btc /data/btc-prices.json /data/github-events.json; do
+   for p in / /about /btc /fish/ /data/btc-prices.json /data/github-events.json; do
      curl -s --retry 5 --retry-connrefused -o /dev/null -w "%{http_code} $p\n" "http://localhost:4173$p"
    done
    ```
 
-3. A 200 only proves that a file was served. If you have a browser, open the page you changed at desktop and phone width, use the feature, and check the console for errors. `/` lists recent PRs. `/btc` shows a price and lets you add an entry.
+3. A 200 only proves that a file was served. If you have a browser, open the page you changed at desktop and phone width, use the feature, and check the console for errors. `/` is the fishing game: catch a fish and open the "hi" card. `/about` lists recent PRs. `/btc` shows a price and lets you add an entry.
 4. Stop the server: `kill "$(cat /tmp/preview.pid)"`
 
-Without network access, the BTC page uses cached prices and the console shows failed requests to `workers.dev` and `googletagmanager.com`. Those are expected.
+Without network access, the BTC page uses cached prices and the console shows failed requests to `workers.dev`. Those are expected. Google Analytics only loads on the real site.
 
 ## The events job
 

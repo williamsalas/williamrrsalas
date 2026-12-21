@@ -2,16 +2,15 @@ import { describe, it, expect } from "vitest";
 import {
   FISH_COUNT,
   Game,
-  MAX_STRAIN,
   RULES,
   SHORE_CASTS,
   ZONE,
   pickSpecies,
   rollWeight,
 } from "../game.ts";
-import type { GameEvent, Phase, Rng } from "../game.ts";
+import type { GameEvent, Rng } from "../game.ts";
+import type { Beat } from "../fights.ts";
 import { BONUS_SPECIES, SPECIES } from "../species.ts";
-import type { Rarity } from "../species.ts";
 
 function seeded(seed: number): Rng {
   return () => {
@@ -33,10 +32,10 @@ function run(game: Game, seconds: number): GameEvent[] {
   return events;
 }
 
-/** Casts at a fish of this rarity and stops when it bites. */
-function gameAtBite(rarity: Rarity): Game {
+/** Casts at a fish of this species and stops when it bites. */
+function gameAtBite(id: string): Game {
   const game = new Game([], seeded(1));
-  const species = SPECIES.find((s) => s.rarity === rarity)!;
+  const species = SPECIES.find((s) => s.id === id)!;
   game.fish = game.fish.slice(0, 1);
   Object.assign(game.fish[0], {
     species,
@@ -52,54 +51,47 @@ function gameAtBite(rarity: Rarity): Game {
   return game;
 }
 
-type Reeling = Extract<Phase, { name: "reeling" }>;
-
 describe("a single attempt", () => {
-  it("lands a common fish in four taps", () => {
-    const game = gameAtBite("common");
+  it("lands a bluegill in four taps", () => {
+    const game = gameAtBite("bluegill");
     game.tap(null);
     const events: GameEvent[] = [];
-    for (let i = 0; i < RULES.common.taps; i++) {
+    for (let i = 0; i < 4; i++) {
       events.push(...run(game, 0.3));
       game.tap(null);
     }
     events.push(...game.takeEvents());
     expect(events.at(-1)).toMatchObject({
       type: "caught",
-      result: { species: { rarity: "common" } },
+      result: { species: { id: "bluegill" } },
     });
     expect(game.phase.name).toBe("idle");
     expect(game.fish).toHaveLength(1);
   });
 
   it("loses the fish when the bite is missed", () => {
-    const game = gameAtBite("legendary");
+    const game = gameAtBite("rabid-squirrel-fish");
     expect(run(game, RULES.legendary.hookSeconds + 0.1)).toContainEqual({
       type: "escaped",
       reason: "missed",
     });
   });
 
-  it("snaps the line when tapping through a pull", () => {
-    const game = gameAtBite("rare");
+  it("snaps the line after too many mistakes", () => {
+    const game = gameAtBite("dolphin-fish");
     game.tap(null);
-    while ((game.phase as Reeling).pull === 0) {
-      run(game, 0.2);
-      game.tap(null);
+    const events: GameEvent[] = [];
+    for (let i = 0; i < 100 && game.phase.name === "reeling"; i++) {
+      // Mashes, but never while the fish is in the air
+      if (game.phase.fight.beat !== "leap") game.tap(null);
+      events.push(...run(game, 0.1));
     }
-    (game.phase as Reeling).pull = 5;
-    run(game, 0.5);
-    game.takeEvents();
-    for (let i = 0; i < MAX_STRAIN; i++) {
-      game.tap(null);
-      run(game, 0.2);
-      if (i < MAX_STRAIN - 1) expect(game.phase.name).toBe("reeling");
-    }
-    expect(game.phase.name).toBe("idle");
+    expect(events.filter((e) => e.type === "strain")).toHaveLength(3);
+    expect(events).toContainEqual({ type: "escaped", reason: "snapped" });
   });
 
   it("loses the fish when nobody reels", () => {
-    const game = gameAtBite("common");
+    const game = gameAtBite("bluegill");
     game.tap(null);
     expect(run(game, 4)).toContainEqual({ type: "escaped", reason: "slack" });
   });
@@ -213,7 +205,8 @@ describe("rollWeight", () => {
 describe("game length", () => {
   /**
    * Plays like a person who is new to this: aims at a big fish about half of
-   * the time, misses some bites, and is slow to notice some of the pulls.
+   * the time, misses some bites and cues, miscounts bubbles, and sometimes
+   * keeps tapping when the fish says no.
    */
   function minutesToComplete(seed: number): number {
     const rng = seeded(seed);
@@ -221,6 +214,32 @@ describe("game length", () => {
     const caught = new Set<string>();
     let seconds = 0;
     let wait = 0;
+
+    /** How long until the next tap. Another beat can cut it short. */
+    function react(beat: Beat): number {
+      const sharp = rng();
+      switch (beat) {
+        case "calm":
+        case "heavy":
+        case "flush":
+        case "leap":
+        case "sputter":
+        case "answer":
+          return 0.35 + rng() * 0.3;
+        case "flash":
+          return sharp < 0.2 ? 9 : 0.3 + rng() * 0.45;
+        case "climb":
+          return sharp < 0.25 ? 9 : 0.6;
+        case "fake":
+          return sharp < 0.5 ? 0.6 : 9;
+        case "ask":
+        case "rush":
+          return 9;
+        default:
+          return sharp < 0.25 ? 0.4 : 9;
+      }
+    }
+
     while (caught.size < SPECIES.length && seconds < 3600) {
       game.tick(STEP);
       seconds += STEP;
@@ -231,8 +250,8 @@ describe("game length", () => {
           seconds += 5; // Reading the catch card
         }
         if (event.type === "bite") wait = rng() < 0.2 ? 9 : 0.5;
-        if (event.type === "pull") wait = rng() < 0.25 ? 0.4 : 1.9;
-        if (event.type === "strain") wait = rng() < 0.5 ? 0.35 : 1.2;
+        if (event.type === "beat") wait = react(event.beat);
+        if (event.type === "strain") wait = rng() < 0.5 ? 0.45 : 9;
         if (event.type === "escaped") wait = 2;
       }
       if (wait > 0) continue;
@@ -251,11 +270,16 @@ describe("game length", () => {
     return seconds / 60;
   }
 
-  it("lets nine in ten new players finish within about ten minutes", () => {
-    const times = Array.from({ length: 200 }, (_, i) =>
-      minutesToComplete(i),
-    ).sort((a, b) => a - b);
+  const times = Array.from({ length: 200 }, (_, i) =>
+    minutesToComplete(i),
+  ).sort((a, b) => a - b);
+
+  it("lets half of all new players finish within five minutes", () => {
     expect(times[100]).toBeGreaterThan(2);
+    expect(times[100]).toBeLessThan(5);
+  });
+
+  it("lets nine in ten finish within ten minutes", () => {
     expect(times[180]).toBeLessThan(10);
   });
 });

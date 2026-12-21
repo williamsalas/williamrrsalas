@@ -96,7 +96,10 @@ export class Sprite {
 }
 
 /** Reads a sprite from rows of letters. Letters not in the palette are empty. */
-function fromRows(rows: string[], palette: Record<string, string>): Sprite {
+export function fromRows(
+  rows: string[],
+  palette: Record<string, string>,
+): Sprite {
   const width = Math.max(...rows.map((row) => row.length));
   const sprite = new Sprite(width, rows.length);
   rows.forEach((row, y) => {
@@ -846,23 +849,49 @@ const COLLIE = {
   /** An edge around the white fur, so it stands out against snow. */
   o: "#a8743f",
   k: "#1f1512",
+  p: "#e8788a",
 };
+
+const COLLIE_EARS = [
+  ".........SD.SD...",
+  "........SsDSssD..",
+  "........DDssDDs..",
+  ".....owwssssssS..",
+];
+const COLLIE_EYES = [".....lwskkssssSS.", "...llwwsksssssSSo"];
+const COLLIE_CHEEKS = [
+  ".lllswwsssllsSSwo",
+  "kslsswwwllllsSwwo",
+  "kwwwwwwwwllssWwwo",
+  ".wwwwwwwwwwWwwwww",
+];
+const COLLIE_CHIN = ["..ooooWWwwwwwwwww", ".......oWwwwwwwww"];
 
 /** Folded ear tips, a long muzzle and a big white ruff make it a collie. */
 export const COLLIE_HEAD = fromRows(
+  [...COLLIE_EARS, ...COLLIE_EYES, ...COLLIE_CHEEKS, ...COLLIE_CHIN],
+  COLLIE,
+);
+
+export const COLLIE_HEAD_BLINKING = fromRows(
   [
-    ".........SD.SD...",
-    "........SsDSssD..",
-    "........DDssDDs..",
-    ".....owwssssssS..",
-    ".....lwskkssssSS.",
-    "...llwwsksssssSSo",
-    ".lllswwsssllsSSwo",
-    "kslsswwwllllsSwwo",
-    "kwwwwwwwwllssWwwo",
-    ".wwwwwwwwwwWwwwww",
-    "..ooooWWwwwwwwwww",
-    ".......oWwwwwwwww",
+    ...COLLIE_EARS,
+    ".....lwsssssssSS.",
+    "...llwwDDDssssSSo",
+    ...COLLIE_CHEEKS,
+    ...COLLIE_CHIN,
+  ],
+  COLLIE,
+);
+
+export const COLLIE_HEAD_PANTING = fromRows(
+  [
+    ...COLLIE_EARS,
+    ...COLLIE_EYES,
+    ...COLLIE_CHEEKS,
+    "..oppoWWwwwwwwwww",
+    "...pp..oWwwwwwwww",
+    "...pp............",
   ],
   COLLIE,
 );
@@ -913,44 +942,125 @@ export const COLLIE_TAIL_LOW = fromRows(
   COLLIE,
 );
 
+const FISHER_COLORS = {
+  H: "#5e4326",
+  h: "#8a673c",
+  b: "#3a2718",
+  d: "#3a241a",
+  f: "#d29a6c",
+  k: "#1f1512",
+  r: "#a8432c",
+  R: "#6e2a20",
+  t: "#4a4a3c",
+  T: "#37372d",
+};
+
+const FISHER_HEAD = [
+  ".....HHHHHH.....",
+  "....HhhhhhhH....",
+  "....HhhhhhhH....",
+  "....bbbbbbbb....",
+  "..HhhhhhhhhhhH..",
+  "....dfffffff....",
+  "....ddffffkf....",
+  "....ddffffff....",
+  "....ddfffff.....",
+];
+const FISHER_LEGS = [
+  "..tttttttttttt..",
+  "..tttttttttttt..",
+  "..TTTTTTTTTTTT..",
+];
+
+const FISHER_ROWS = [
+  ...FISHER_HEAD,
+  ".....dffff......",
+  "....RrrrrrR.....",
+  "...RrRrrRrrR....",
+  "..rrrRrrRrrrr...",
+  "..rRRRRRRRRRr...",
+  "..rrrRrrRrrrrr..",
+  "..rrrRrrRRrrrrr.",
+  "..rRRRRRRrRRRrff",
+  "..rrrRrrRrrrrrff",
+  "..RrrRrrRrr.....",
+  ...FISHER_LEGS,
+];
+
 /** Faces right, towards the rod, unlike the other sprites. */
-export const FISHERMAN = fromRows(
+export const FISHERMAN = fromRows(FISHER_ROWS, FISHER_COLORS);
+
+export const FISHERMAN_BLINKING = fromRows(
+  FISHER_ROWS.map((row, y) => (y === 6 ? row.replace("k", "f") : row)),
+  FISHER_COLORS,
+);
+
+/** With the rod arm up, for a cast. */
+export const FISHERMAN_CASTING = fromRows(
   [
-    ".....HHHHHH.....",
-    "....HhhhhhhH....",
-    "....HhhhhhhH....",
-    "....bbbbbbbb....",
-    "..HhhhhhhhhhhH..",
-    "....dfffffff....",
-    "....ddffffkf....",
-    "....ddffffff....",
-    "....ddfffff.....",
-    ".....dffff......",
-    "....RrrrrrR.....",
-    "...RrRrrRrrR....",
-    "..rrrRrrRrrrr...",
-    "..rRRRRRRRRRr...",
+    ...FISHER_HEAD,
+    ".....dffff....ff",
+    "....RrrrrrR..rff",
+    "...RrRrrRrrRrrr.",
     "..rrrRrrRrrrrr..",
-    "..rrrRrrRRrrrrr.",
-    "..rRRRRRRrRRRrff",
-    "..rrrRrrRrrrrrff",
+    "..rRRRRRRRRRR...",
+    "..rrrRrrRrrr....",
+    "..rrrRrrRrrr....",
+    "..rRRRRRRRRr....",
+    "..rrrRrrRrrr....",
     "..RrrRrrRrr.....",
-    "..tttttttttttt..",
-    "..tttttttttttt..",
-    "..TTTTTTTTTTTT..",
+    ...FISHER_LEGS,
   ],
-  {
-    H: "#5e4326",
-    h: "#8a673c",
-    b: "#3a2718",
-    d: "#3a241a",
-    f: "#d29a6c",
-    k: "#1f1512",
-    r: "#a8432c",
-    R: "#6e2a20",
-    t: "#4a4a3c",
-    T: "#37372d",
-  },
+  FISHER_COLORS,
+);
+
+/** Together with the cast, this makes a wave. */
+export const FISHERMAN_WAVING = fromRows(
+  [
+    ...FISHER_HEAD.slice(0, 6),
+    "....ddffffkf..ff",
+    "....ddffffff..ff",
+    "....ddfffff...rr",
+    ".....dffff...rrr",
+    "....RrrrrrR.rrr.",
+    "...RrRrrRrrRrr..",
+    "..rrrRrrRrrrr...",
+    "..rRRRRRRRRR....",
+    "..rrrRrrRrrr....",
+    "..rrrRrrRrrr....",
+    "..rRRRRRRRRr....",
+    "..rrrRrrRrrr....",
+    "..RrrRrrRrr.....",
+    ...FISHER_LEGS,
+  ],
+  FISHER_COLORS,
+);
+
+/** With both arms up, to show off a catch. */
+export const FISHERMAN_CHEERING = fromRows(
+  [
+    "ff...HHHHHH...ff",
+    "ff..HhhhhhhH..ff",
+    "rr..HhhhhhhH..rr",
+    "rr..bbbbbbbb..rr",
+    "RRHhhhhhhhhhhHRR",
+    "rr..dfffffff..rr",
+    "rr..ddffffkf..rr",
+    "RR..ddffffff..RR",
+    "rrr.ddfffff..rrr",
+    ".rrr.dffff..rrr.",
+    ".RRrRrrrrrRrrRR.",
+    "..rrrRrrRrrrrr..",
+    "...rrRrrRrrrr...",
+    "..rRRRRRRRRRr...",
+    "..rrrRrrRrrr....",
+    "..rrrRrrRrrr....",
+    "..rRRRRRRRRr....",
+    "..rrrRrrRrrr....",
+    "..RrrRrrRrr.....",
+    ...FISHER_LEGS,
+  ],
+  FISHER_COLORS,
 );
 
 /** Worn by the collie in winter. The tip hangs over the back of the head. */
@@ -968,6 +1078,24 @@ export const SANTA_HAT = fromRows(
   { r: "#d23b32", R: "#96231f", w: "#ffffff", W: "#cfdbe4" },
 );
 
+/** What the collie says. */
+export const WOOF = fromRows(
+  [
+    ".kkkkkkkkkkkkkkkkkkkkkkkk.",
+    "kwwwwwwwwwwwwwwwwwwwwwwwwk",
+    "kwkwwwkwwkkwwwkkwwkkkwkwwk",
+    "kwkwwwkwkwwkwkwwkwkwwwkwwk",
+    "kwkwkwkwkwwkwkwwkwkkwwkwwk",
+    "kwkkwkkwkwwkwkwwkwkwwwwwwk",
+    "kwkwwwkwwkkwwwkkwwkwwwkwwk",
+    "kwwwwwwwwwwwwwwwwwwwwwwwwk",
+    ".kkkkkkkkkkkkkkkkkkwwkkkk.",
+    "..................kwk.....",
+    "...................k......",
+  ],
+  { k: INK, w: "#f2e6c4" },
+);
+
 const ICON_COLORS = {
   k: INK,
   p: "#c9527f",
@@ -975,6 +1103,40 @@ const ICON_COLORS = {
   y: "#e8a835",
   o: "#c9632a",
   b: "#4f86a8",
+};
+
+const SOUND_COLORS = { k: INK, r: "#9c3a24" };
+
+/** For the button that turns the sound on and off. */
+export const SOUND_ICONS = {
+  on: fromRows(
+    [
+      "...k...k.",
+      "..kk....k",
+      "kkkk.k..k",
+      "kkkk..k.k",
+      "kkkk..k.k",
+      "kkkk..k.k",
+      "kkkk.k..k",
+      "..kk....k",
+      "...k...k.",
+    ],
+    SOUND_COLORS,
+  ),
+  off: fromRows(
+    [
+      "...k.....",
+      "..kk.....",
+      "kkkkr...r",
+      "kkkk.r.r.",
+      "kkkk..r..",
+      "kkkk.r.r.",
+      "kkkkr...r",
+      "..kk.....",
+      "...k.....",
+    ],
+    SOUND_COLORS,
+  ),
 };
 
 /** One for each season, for the button that changes it. */

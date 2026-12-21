@@ -7,7 +7,7 @@ import { MenuButton } from "./components/MenuButton.tsx";
 import { BtcPage } from "./components/btc/BtcPage.tsx";
 import { useRoute } from "./hooks/useRoute.ts";
 
-function HomePage({ navigate }: { navigate: (to: string) => void }) {
+function AboutPage({ navigate }: { navigate: (to: string) => void }) {
   return (
     <>
       <Header navigate={navigate} />
@@ -29,13 +29,13 @@ export default function App() {
     const titles: Record<string, string> = {
       "/btc": "BTC Visualizer",
     };
-    document.title = titles[path] ?? "william salas | software dev";
+    document.title = titles[path] ?? "about william salas";
   }, [path]);
 
   return (
     <>
       <MenuButton navigate={navigate} />
-      {path === "/btc" ? <BtcPage /> : <HomePage navigate={navigate} />}
+      {path === "/btc" ? <BtcPage /> : <AboutPage navigate={navigate} />}
     </>
   );
 }

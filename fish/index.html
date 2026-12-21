@@ -2,37 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
-    />
     <title>william salas | software dev</title>
-    <!-- Remove this line when the game becomes the homepage -->
-    <meta name="robots" content="noindex" />
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#4d6470" />
+    <!-- The game lived here before it became the homepage -->
+    <link rel="canonical" href="https://williamrrsalas.com/" />
+    <script>
+      location.replace("/" + location.search + location.hash);
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=/" /></noscript>
   </head>
   <body>
-    <h1 class="visually-hidden">william salas</h1>
-    <canvas
-      id="scene"
-      tabindex="0"
-      role="application"
-      aria-label="Fishing game. Use the arrow keys to aim, and space to cast, hook and reel."
-    ></canvas>
-    <header>
-      <button id="open-compendium" type="button">
-        compendium <span id="progress"></span>
-      </button>
-      <button id="season" type="button"></button>
-      <a href="/">main site</a>
-    </header>
-    <p id="hint" role="status"></p>
-    <dialog id="catch" aria-labelledby="catch-name"></dialog>
-    <dialog id="compendium" aria-labelledby="compendium-title"></dialog>
-    <dialog id="complete" aria-labelledby="complete-title"></dialog>
-    <noscript>This page is a small game, so it needs JavaScript.</noscript>
-    <script type="module" src="/src/fish/main.ts"></script>
+    <a href="/">The game moved to the homepage</a>
   </body>
 </html>

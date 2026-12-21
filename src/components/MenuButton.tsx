@@ -39,8 +39,12 @@ export function MenuButton({ navigate }: MenuButtonProps) {
       {open && (
         <ul className="menu-dropdown">
           <li>
-            <a href="/" onClick={(e) => handleNav(e, "/")}>
-              Home
+            {/* The homepage is the fishing game, which isn't part of this app */}
+            <a href="/">Home</a>
+          </li>
+          <li>
+            <a href="/about" onClick={(e) => handleNav(e, "/about")}>
+              About
             </a>
           </li>
           <li>

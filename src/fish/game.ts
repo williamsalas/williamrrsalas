@@ -1,3 +1,5 @@
+import { Fight, fightSpot } from "./fights.ts";
+import type { Beat } from "./fights.ts";
 import { BONUS_SPECIES, SPECIES } from "./species.ts";
 import type { Rarity, Species } from "./species.ts";
 
@@ -21,10 +23,6 @@ interface RarityRules {
   weight: number;
   /** Seconds to react to a bite. */
   hookSeconds: number;
-  /** Taps needed to land it. */
-  taps: number;
-  /** How many times it pulls while being reeled in. */
-  pulls: number;
   depth: [min: number, max: number];
   speed: number;
 }
@@ -33,24 +31,18 @@ export const RULES: Record<Rarity, RarityRules> = {
   common: {
     weight: 65,
     hookSeconds: 1.2,
-    taps: 4,
-    pulls: 0,
     depth: [16, 50],
     speed: 9,
   },
   rare: {
     weight: 30,
     hookSeconds: 0.9,
-    taps: 8,
-    pulls: 2,
     depth: [44, 76],
     speed: 13,
   },
   legendary: {
     weight: 5,
     hookSeconds: 0.7,
-    taps: 12,
-    pulls: 4,
     depth: [78, 90],
     speed: 17,
   },
@@ -58,30 +50,21 @@ export const RULES: Record<Rarity, RarityRules> = {
   glitch: {
     weight: 0,
     hookSeconds: 1,
-    taps: 8,
-    pulls: 2,
     depth: [16, 90],
     speed: 6,
   },
 };
 
-const CAST_SECONDS = 0.7;
+/** From the tap until the hook hits the water. */
+export const CAST_SECONDS = 0.7;
 const SINK_SPEED = 70;
 const APPROACH_SPEED = 60;
-/** Stops one long mash of the screen from landing a fish instantly. */
-const TAP_COOLDOWN = 0.13;
-/** A tap this soon after a pull starts was already on its way, so it's free. */
-const PULL_GRACE = 0.35;
-/** Taps during pulls before the line snaps. */
-export const MAX_STRAIN = 3;
 /**
  * The bonus species comes to anyone who casts up and down along the eastern
  * shore this many times in a row, like the glitch it is named after.
  */
 export const SHORE_CASTS = 5;
 const SHORE = { from: EDGE - 30, upOrDown: 20 };
-/** Leave the line alone this long and the fish takes some of it back. */
-const SLACK_SECONDS = 3;
 
 export interface Point {
   x: number;
@@ -107,25 +90,17 @@ export type Phase =
   | { name: "waiting"; time: number; delay: number }
   | { name: "approaching"; fish: Swimmer }
   | { name: "bite"; time: number; fish: Swimmer }
-  | {
-      name: "reeling";
-      fish: Swimmer;
-      progress: number;
-      strain: number;
-      pullsLeft: number;
-      /** Seconds left in the current pull, or 0 when the fish is calm. */
-      pull: number;
-      pullAge: number;
-      sinceTap: number;
-      from: Point;
-    };
+  | { name: "reeling"; fish: Swimmer; fight: Fight; from: Point };
 
 export type GameEvent =
+  | { type: "cast" }
   | { type: "splash" }
   | { type: "bite" }
   | { type: "hooked" }
-  | { type: "pull" }
-  | { type: "strain" }
+  | { type: "beat"; beat: Beat }
+  /** A tap that did what the beat asked for. */
+  | { type: "worked"; beat: Beat }
+  | { type: "strain"; beat: Beat }
   | { type: "escaped"; reason: "missed" | "snapped" | "slack" }
   | { type: "caught"; result: Catch };
 
@@ -262,14 +237,10 @@ export class Game {
         this.phase = {
           name: "reeling",
           fish: phase.fish,
-          progress: 0,
-          strain: 0,
-          pullsLeft: RULES[phase.fish.species.rarity].pulls,
-          pull: 0,
-          pullAge: 0,
-          sinceTap: 0,
+          fight: new Fight(phase.fish.species.id, this.rng),
           from: { ...this.hook },
         };
+        this.events.push({ type: "beat", beat: this.phase.fight.beat });
         break;
       case "reeling":
         this.reelTap(phase);
@@ -331,6 +302,7 @@ export class Game {
       depth: clamp(point.depth, MIN_CAST_DEPTH, MAX_CAST_DEPTH),
     };
     this.phase = { name: "casting", time: 0 };
+    this.events.push({ type: "cast" });
 
     if (this.target.x < SHORE.from) {
       this.shoreCasts = 0;
@@ -363,58 +335,43 @@ export class Game {
   }
 
   private reelTap(phase: Extract<Phase, { name: "reeling" }>) {
-    if (phase.sinceTap < TAP_COOLDOWN) return;
-    phase.sinceTap = 0;
-    if (phase.pull > 0) {
-      if (phase.pullAge < PULL_GRACE) return;
-      phase.strain += 1;
-      this.events.push({ type: "strain" });
-      if (phase.strain >= MAX_STRAIN) this.escape(phase.fish, "snapped");
-      return;
-    }
-
-    const { taps, pulls } = RULES[phase.fish.species.rarity];
-    phase.progress += 1;
-    if (phase.progress >= taps) {
-      this.land(phase.fish);
-      return;
-    }
-    // Pulls are spread evenly over the reel
-    const pullsDone = pulls - phase.pullsLeft;
-    const nextPullAt = Math.round((taps * (pullsDone + 1)) / (pulls + 1));
-    if (phase.pullsLeft > 0 && phase.progress >= nextPullAt) {
-      phase.pullsLeft -= 1;
-      phase.pull = 1.1 + this.rng() * 0.7;
-      phase.pullAge = 0;
-      this.events.push({ type: "pull" });
-    }
+    const { fight } = phase;
+    const { step, beat } = fight;
+    const outcome = fight.tap();
+    if (outcome === "worked") this.events.push({ type: "worked", beat });
+    if (outcome === "strained") this.events.push({ type: "strain", beat });
+    this.settle(phase, step);
   }
 
   private tickReel(phase: Extract<Phase, { name: "reeling" }>, dt: number) {
-    phase.sinceTap += dt;
-    if (phase.pull > 0) {
-      phase.pull = Math.max(0, phase.pull - dt);
-      phase.pullAge += dt;
-      if (phase.pull === 0) phase.sinceTap = TAP_COOLDOWN;
-    } else if (phase.sinceTap >= SLACK_SECONDS) {
-      phase.sinceTap = TAP_COOLDOWN;
-      phase.progress -= 1;
-      if (phase.progress < 0) {
-        this.escape(phase.fish, "slack");
-        return;
-      }
+    const { fight, fish, from } = phase;
+    const { step, beat } = fight;
+    const outcome = fight.tick(dt);
+    if (outcome === "strained") this.events.push({ type: "strain", beat });
+    if (outcome === "slack") {
+      this.escape(fish, "slack");
+      return;
     }
+    if (this.settle(phase, step)) return;
 
-    // Bring the fish up towards the boat as the reel goes on
-    const done = phase.progress / RULES[phase.fish.species.rarity].taps;
-    const goal = {
-      x: phase.from.x + (30 - phase.from.x) * done * 0.7,
-      depth: phase.from.depth * (1 - done) + 4 * done,
-    };
-    if (phase.pull > 0) goal.depth += 5;
-    moveTowards(this.hook, goal, 55 * dt);
-    phase.fish.x = this.hook.x;
-    phase.fish.depth = this.hook.depth;
+    const spot = fightSpot(fight, from);
+    spot.x = clamp(spot.x, -EDGE + 4, EDGE - 4);
+    moveTowards(this.hook, spot, spot.speed * dt);
+    fish.x = this.hook.x;
+    fish.depth = this.hook.depth;
+  }
+
+  /** Ends the fight if it is over, and otherwise reports a new beat. */
+  private settle(
+    { fight, fish }: Extract<Phase, { name: "reeling" }>,
+    before: Fight["step"],
+  ): boolean {
+    if (fight.landed) this.land(fish);
+    else if (fight.snapped) this.escape(fish, "snapped");
+    else if (fight.step.beat !== before.beat) {
+      this.events.push({ type: "beat", beat: fight.beat });
+    }
+    return fight.landed || fight.snapped;
   }
 
   private land(fish: Swimmer) {
