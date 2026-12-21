@@ -297,7 +297,7 @@ function shore(
     const distance = Math.abs(offset);
     const size = Math.min(1, 0.22 + Math.max(0, distance - 26) / 95);
     if (x < -30 || x > width + 30) continue;
-    const ground = base - Math.round(shoreHeight(offset) * back * 0.8);
+    const ground = base - 5 - Math.round(shoreHeight(offset) * back * 0.7);
     const treeRandom = seededRandom(Math.floor(seed * 1e6) + 1);
     if (seed < 0.3) {
       pine(paint, x, ground, Math.round(20 + 34 * size), look);
@@ -307,24 +307,140 @@ function shore(
     }
   }
 
-  // Reeds along the water
-  const reeds = seededRandom(23);
+  meadow(paint, center, width, base, look);
+}
+
+/** The grass between the trees and the lake. */
+function meadow(
+  paint: Paint,
+  center: number,
+  width: number,
+  base: number,
+  { grass: [light, middle, dark], flowers }: Look,
+) {
+  const random = seededRandom(23);
   for (let offset = -440; offset < 440; offset++) {
-    const roll = reeds();
     const x = Math.round(center + offset);
+    const roll = random();
+    const tuft = random();
     if (x < 0 || x >= width) continue;
-    const h = Math.round(2 + roll * 3 + Math.min(5, Math.abs(offset) / 28));
-    const color = look.reeds[roll < 0.4 ? 0 : roll < 0.75 ? 1 : 2];
-    paint(x, base - h, 1, h + 1, color);
-    if (look.snow && roll > 0.35) paint(x, base - h, 1, 2, look.snow);
-    if (look.flowers.length > 0 && roll > 0.82) {
-      const flower = Math.floor(roll * 1000) % look.flowers.length;
-      paint(x, base - h, 1, 2, look.flowers[flower]);
+    const swell =
+      Math.sin(offset * 0.045 + 1) * 1.6 + Math.sin(offset * 0.12) * 1.1;
+    const top = Math.round(8 + swell + Math.min(5, Math.abs(offset) / 36));
+    // Shade under the trees, then grass that gets darker towards the water
+    paint(x, base - top - 1, 1, 2, dark);
+    paint(x, base - top + 1, 1, top, middle);
+    paint(x, base - 2 - (roll < 0.5 ? 1 : 0), 1, 4, dark);
+    // Sunny patches, wider than they are high
+    if (Math.sin(offset * 0.16 + 2) + roll > 0.9) {
+      paint(x, base - top + 2 + Math.round(tuft * 2), 2, 1, light);
+    }
+    // Single blades catch the light, or stick out over the edge
+    if (tuft < 0.3)
+      paint(x, base - top - 1 - (tuft < 0.1 ? 1 : 0), 1, 2, middle);
+    if (roll > 0.72) paint(x, base - 2 - Math.round(tuft * 4), 1, 2, light);
+    if (flowers.length > 0 && roll < 0.13) {
+      const color = flowers[Math.floor(tuft * flowers.length)];
+      paint(x, base - 3 - Math.round(roll * 38), 1, 1, color);
     }
   }
 }
 
-function cabin(paint: Paint, x: number, base: number, snow: string | null) {
+/** How far the bank reaches into the lake here. */
+function bankEdge(offset: number): number {
+  return Math.round(
+    1.6 + Math.sin(offset * 0.06) * 1.2 + Math.sin(offset * 0.19 + 2) * 0.9,
+  );
+}
+
+/**
+ * Where the bank meets the lake. Painted after the reflection, because it lies
+ * on top of it.
+ */
+function waterside(
+  ctx: CanvasRenderingContext2D,
+  center: number,
+  width: number,
+  base: number,
+  look: Look,
+) {
+  const paint = painter(ctx);
+  const random = seededRandom(61);
+  for (let x = 0; x < width; x++) {
+    const edge = bankEdge(x - center);
+    paint(x, base - 1, 1, edge + 1, look.grass[2]);
+    paint(x, base + edge, 1, 1, look.mud);
+    // The bank's shadow on the water
+    ctx.globalAlpha = 0.4;
+    paint(x, base + edge + 1, 1, 2, look.mud);
+    ctx.globalAlpha = 1;
+  }
+
+  // Stones, and reeds in clumps with open shore between them
+  let offset = -440;
+  while (offset < 440) {
+    offset += 3 + random() * 17;
+    const size = 4 + Math.floor(random() * 13);
+    const isStone = random() < 0.22;
+    const start = Math.round(center + offset);
+    if (isStone) {
+      const wide = 3 + (size % 4);
+      const y = base + bankEdge(offset) - 1;
+      paint(start, y, wide, 3, look.stones[0]);
+      paint(start, y - 1, wide - 1, 3, look.stones[1]);
+      paint(start + 1, y - 1, wide - 2, 1, look.snow ?? look.stones[2]);
+      offset += wide;
+      continue;
+    }
+    // Keep the view of the cabin and its dock clear
+    if (offset + size > 60 && offset < 84) {
+      offset = 84;
+      continue;
+    }
+    const tallest = 6 + random() * 4 + Math.min(6, Math.abs(offset) / 26);
+    for (let i = 0; i < size; i++) {
+      const x = start + i;
+      const roll = random();
+      // Tallest in the middle of a clump
+      const middle = 1 - Math.abs((i + 0.5) / size - 0.5) * 1.3;
+      const h = Math.round(tallest * middle * (0.65 + roll * 0.5));
+      if (h < 2 || random() < 0.38) continue;
+      const foot = base + bankEdge(offset + i) + (roll < 0.5 ? 1 : 0);
+      const lean = roll < 0.3 ? -1 : roll > 0.75 ? 1 : 0;
+      const color = look.reeds[Math.floor(random() * 3)];
+      const bent = Math.round(h * 0.4);
+      paint(x, foot - h + bent, 1, h - bent, color);
+      paint(x + lean, foot - h, 1, bent, color);
+      if (look.snow) paint(x + lean, foot - h, 1, 1, look.snow);
+      else if (h > 6 && i % 4 === 1) {
+        paint(x + lean, foot - h - 1, 1, 3, "#5a3a24");
+      }
+      ctx.globalAlpha = 0.3;
+      paint(x, foot, 1, Math.round(h * 0.5), color);
+      ctx.globalAlpha = 1;
+    }
+    offset += size;
+  }
+}
+
+/** A few planks that lead from the cabin into the lake. */
+function dock(paint: Paint, x: number, base: number, snow: string | null) {
+  paint(x + 1, base + 7, 1, 4, "#2f1f18");
+  paint(x + 6, base + 7, 1, 4, "#2f1f18");
+  for (let y = 0; y < 8; y++) {
+    const wide = y > 3 ? 8 : 7;
+    paint(x, base + y, wide, 1, y % 2 ? "#6b4a30" : "#94683f");
+    if (snow && y % 4 < 2) paint(x + 1 + (y % 3), base + y, wide - 4, 1, snow);
+  }
+  paint(x, base + 8, 8, 1, "#40291f");
+}
+
+function cabin(
+  paint: Paint,
+  x: number,
+  base: number,
+  { snow, grass, mud }: Look,
+) {
   paint(x + 15, base - 18, 3, 7, "#4a3226");
   paint(x + 2, base - 9, 18, 9, "#6b4529");
   for (let y = 0; y < 9; y += 3) paint(x + 2, base - 9 + y, 18, 1, "#563620");
@@ -336,6 +452,18 @@ function cabin(paint: Paint, x: number, base: number, snow: string | null) {
   paint(x + 5, base - 7, 4, 4, "#ffd873");
   paint(x + 7, base - 7, 1, 4, "#8a5a2a");
   paint(x + 13, base - 7, 4, 7, "#3a241a");
+  // Its shade, and grass that grows up against the wall
+  paint(x + 1, base, 21, 1, grass[2]);
+  for (let i = 0; i < 19; i++) {
+    const tall = [2, 1, 0, 1, 3, 1, 0, 2, 1, 0][(i * 7) % 10];
+    if (i < 10 || i > 15) {
+      paint(x + 2 + i, base - tall, 1, tall + 1, grass[i % 3 ? 1 : 0]);
+    }
+  }
+  // A path from the door to the dock
+  paint(x + 13, base, 4, 1, mud);
+  paint(x + 12, base + 1, 5, 2, mud);
+  paint(x + 13, base + 1, 2, 1, grass[0]);
 }
 
 export interface View {
@@ -476,7 +604,7 @@ function backdrop(view: View, look: Look): HTMLCanvasElement {
   }
   ctx.globalAlpha = 1;
   shore(paint, center, width, horizon, look);
-  cabin(paint, center + 62, horizon - 2, look.snow);
+  cabin(paint, center + 62, horizon - 6, look);
 
   // The lake mirrors the shore
   for (let y = 0; y < LAKE; y++) {
@@ -495,10 +623,13 @@ function backdrop(view: View, look: Look): HTMLCanvasElement {
         3 + Math.sin(offset * 0.09) * 2 + Math.sin(offset * 0.23 + 1) * 1.5,
       );
       if (reach <= 0) continue;
-      paint(x, horizon, 1, reach, "#dce8f0");
-      paint(x, horizon + reach, 1, 1, "#9fb8c8");
+      const edge = horizon + bankEdge(offset) + 1;
+      paint(x, edge, 1, reach, "#dce8f0");
+      paint(x, edge + reach, 1, 1, "#9fb8c8");
     }
   }
+  waterside(ctx, center, width, horizon, look);
+  dock(paint, center + 73, horizon - 3, look.snow);
   underwater(ctx, view, look);
   return canvas;
 }

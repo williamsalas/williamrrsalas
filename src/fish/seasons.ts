@@ -68,8 +68,12 @@ export interface Look {
   leaves: string[][];
   bark: [light: string, dark: string];
   pine: [dark: string, light: string];
+  /** The bank between the trees and the lake. */
+  grass: [light: string, middle: string, dark: string];
+  /** The wet strip where the bank meets the lake. */
+  mud: string;
   reeds: [dark: string, middle: string, light: string];
-  /** Colors of the flowers between the reeds. */
+  /** Colors of the flowers in the grass. */
   flowers: string[];
   /** Snow on trees, reeds and the roof, and ice along the shore. */
   snow: string | null;
@@ -115,6 +119,8 @@ export const LOOKS: Record<Season, Look> = {
     ],
     bark: ["#a58a74", "#6f5648"],
     pine: ["#3a5a42", "#4f7350"],
+    grass: ["#b9d474", "#8db057", "#638743"],
+    mud: "#5d4f36",
     reeds: ["#5f8038", "#82a548", "#aec763"],
     flowers: ["#f7b6cb", "#fff3f5", "#f6d764"],
     snow: null,
@@ -163,6 +169,8 @@ export const LOOKS: Record<Season, Look> = {
     ],
     bark: ["#d8ccb0", "#9b8c70"],
     pine: ["#2b4a35", "#3c6044"],
+    grass: ["#94ba50", "#688f3e", "#466a31"],
+    mud: "#574a31",
     reeds: ["#4b6e2c", "#6b9138", "#93b44c"],
     flowers: ["#fbf6e0", "#f2c84b"],
     snow: null,
@@ -211,6 +219,8 @@ export const LOOKS: Record<Season, Look> = {
     ],
     bark: ["#d9c4a0", "#a68c68"],
     pine: ["#3b4634", "#4d5a3d"],
+    grass: ["#c79f52", "#a07a3b", "#76572d"],
+    mud: "#49351f",
     reeds: ["#7a5426", "#a87732", "#cf9d48"],
     flowers: [],
     snow: null,
@@ -255,6 +265,8 @@ export const LOOKS: Record<Season, Look> = {
     leaves: [],
     bark: ["#8d7f7c", "#5d5154"],
     pine: ["#33504c", "#456560"],
+    grass: ["#f7fafd", "#dce6ef", "#b9c8d9"],
+    mud: "#7c8c9e",
     reeds: ["#8a7a62", "#a8987c", "#c4b69a"],
     flowers: [],
     snow: "#f7fafd",
