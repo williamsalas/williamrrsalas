@@ -30,6 +30,7 @@ class FakeContext {
   suspend = vi.fn(async () => {
     this.state = "suspended";
   });
+  close = vi.fn(async () => {});
 
   constructor() {
     contexts.push(this);
@@ -96,6 +97,75 @@ describe("Speaker", () => {
     await speaker.wake();
     speaker.play(sound);
     expect(sound).toHaveBeenCalledOnce();
+    expect(contexts).toHaveLength(1);
+  });
+
+  it("comes back when the visitor returns before Safari has paused", async () => {
+    const speaker = new Speaker(true);
+    await speaker.wake();
+    const [context] = contexts;
+    let paused = () => {};
+    context.suspend.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          paused = () => {
+            context.state = "suspended";
+            resolve();
+          };
+        }),
+    );
+    speaker.sleep();
+    await speaker.wake();
+    paused();
+    await vi.waitFor(() => expect(context.state).toBe("running"));
+  });
+
+  it("stays paused while the visitor is away", async () => {
+    const speaker = new Speaker(true);
+    await speaker.wake();
+    speaker.sleep();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(contexts[0].state).toBe("suspended");
+  });
+
+  it("starts over at a tap when the audio is stuck", async () => {
+    vi.useFakeTimers();
+    const speaker = new Speaker(true);
+    await speaker.wake();
+    // Tapping quickly may not hide that the clock stands still
+    for (let i = 0; i < 6; i++) {
+      vi.advanceTimersByTime(300);
+      await speaker.wake();
+    }
+    expect(contexts).toHaveLength(2);
+    expect(contexts[0].close).toHaveBeenCalledOnce();
+    const sound = vi.fn();
+    speaker.play(sound);
+    expect(sound).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the same audio after a long time away", async () => {
+    vi.useFakeTimers();
+    const speaker = new Speaker(true);
+    await speaker.wake();
+    // Back for a moment, too short for the clock to move
+    speaker.sleep();
+    await speaker.wake();
+    speaker.sleep();
+    vi.advanceTimersByTime(60_000);
+    await speaker.wake();
+    expect(contexts).toHaveLength(1);
+  });
+
+  it("keeps the same audio while its clock runs", async () => {
+    vi.useFakeTimers();
+    const speaker = new Speaker(true);
+    await speaker.wake();
+    for (let i = 0; i < 6; i++) {
+      vi.advanceTimersByTime(3000);
+      contexts[0].currentTime += 3;
+      await speaker.wake();
+    }
     expect(contexts).toHaveLength(1);
   });
 

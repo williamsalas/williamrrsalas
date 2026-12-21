@@ -5,6 +5,8 @@ const SOUND_KEY = "gone-fishing-sound";
 const VOLUME = 0.65;
 /** Long enough to not click, short enough to feel instant. */
 const FADE_SECONDS = 0.03;
+/** Audio whose clock stands still for this long while it should play is stuck. */
+const STUCK_MS = 1000;
 
 /** The game is silent until the visitor turns the sound on. */
 export function loadSound(): boolean {
@@ -33,6 +35,10 @@ export class Speaker {
   private volume: GainNode | null = null;
   /** The sound that lasts as long as the current beat of a fight. */
   private beat: GainNode | null = null;
+  /** Whether the visitor is somewhere else. */
+  private away = false;
+  /** The last new time on the audio's clock, and when that was. */
+  private clock = { time: -1, seen: 0 };
 
   constructor(on: boolean) {
     this.on = on;
@@ -53,7 +59,7 @@ export class Speaker {
     volume.gain.setTargetAtTime(0, context.currentTime, FADE_SECONDS);
     // The lake would keep the processor busy for nothing
     setTimeout(() => {
-      if (!this.on) void context.suspend();
+      if (!this.on) this.pause();
     }, FADE_SECONDS * 8000);
   }
 
@@ -63,6 +69,12 @@ export class Speaker {
    */
   wake(): Promise<void> | null {
     if (!this.on || typeof AudioContext === "undefined") return null;
+    this.away = false;
+    if (this.isStuck()) {
+      void this.context!.close().catch(() => {});
+      this.context = null;
+      this.beat = null;
+    }
     if (!this.context) this.start();
     const context = this.context!;
     const { gain } = this.volume!;
@@ -75,7 +87,33 @@ export class Speaker {
 
   /** While the tab is hidden. */
   sleep() {
-    void this.context?.suspend();
+    this.away = true;
+    this.pause();
+  }
+
+  private pause() {
+    // Its clock is meant to stand still from here
+    this.clock = { time: -1, seen: 0 };
+    this.context?.suspend().then(
+      () => {
+        // Safari takes a moment to pause. Whoever is back by then found the
+        // audio still running, so nothing else would start it again.
+        if (this.on && !this.away) void this.wake();
+      },
+      () => {},
+    );
+  }
+
+  /** Phones can leave the audio dead after another app, whatever it says. */
+  private isStuck(): boolean {
+    if (!this.context) return false;
+    const { currentTime } = this.context;
+    const now = performance.now();
+    if (currentTime !== this.clock.time) {
+      this.clock = { time: currentTime, seen: now };
+      return false;
+    }
+    return now - this.clock.seen > STUCK_MS;
   }
 
   /** `delay` is in seconds. */
@@ -109,6 +147,7 @@ export class Speaker {
     const { audioSession } = navigator as { audioSession?: { type: string } };
     if (audioSession) audioSession.type = "ambient";
     this.context = new AudioContext();
+    this.clock = { time: -1, seen: 0 };
     this.volume = this.context.createGain();
     this.volume.gain.value = 0;
     this.volume.connect(this.context.destination);
