@@ -1,20 +1,27 @@
 export const SEASONS = ["spring", "summer", "fall", "winter"] as const;
 export type Season = (typeof SEASONS)[number];
 
-const DEFAULT_SEASON: Season = "fall";
 const SEASON_KEY = "gone-fishing-season";
 
 export function nextSeason(season: Season): Season {
   return SEASONS[(SEASONS.indexOf(season) + 1) % SEASONS.length];
 }
 
-/** Kept apart from the catches, so resetting progress keeps the season. */
-export function loadSeason(): Season {
+/** Whole months, for the northern hemisphere: spring starts in March. */
+export function seasonOn(date: Date): Season {
+  return SEASONS[Math.floor(((date.getMonth() + 10) % 12) / 3)];
+}
+
+/**
+ * The season the visitor picked, or today's until they pick one. Kept apart
+ * from the catches, so resetting progress keeps the season.
+ */
+export function loadSeason(today = new Date()): Season {
   try {
     const stored = localStorage.getItem(SEASON_KEY);
-    return SEASONS.find((season) => season === stored) ?? DEFAULT_SEASON;
+    return SEASONS.find((season) => season === stored) ?? seasonOn(today);
   } catch {
-    return DEFAULT_SEASON;
+    return seasonOn(today);
   }
 }
 
@@ -22,7 +29,7 @@ export function storeSeason(season: Season) {
   try {
     localStorage.setItem(SEASON_KEY, season);
   } catch {
-    // The season goes back to the default on the next visit
+    // The next visit starts in today's season again
   }
 }
 
