@@ -12,9 +12,13 @@ _Avoid_: Fish type, item
 One individual fish that was landed, with its own weight.
 _Avoid_: Fish (when the species is meant)
 
+**Bio**:
+William's resume, on the **about me page**: summary, experience, education, skills and interests. Anyone can read all of it from the start.
+_Avoid_: Biography, CV
+
 **Story**:
-A piece of William's life or work that belongs to a species, such as a school or a job. The compendium tells it once that species is caught. The **about page** tells every story from the start. The joke about a species is its **note**, not its story.
-_Avoid_: Bio, description
+A part of the bio that belongs to a species, such as a school or a job. The compendium shows it once that species is caught. The joke about a species is its **note**, not its story.
+_Avoid_: Description
 
 **Bonus species**:
 The one species that is hidden until it is caught. Completion does not need it.

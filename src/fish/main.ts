@@ -173,9 +173,13 @@ byId("open-compendium").addEventListener("click", () => {
   compendium.showModal();
 });
 
+about
+  .querySelector("footer button")!
+  .addEventListener("click", () => about.close());
 byId("open-about").addEventListener("click", () => {
-  renderAbout(about, save);
+  renderAbout(save);
   about.showModal();
+  about.querySelector(".page")!.scrollTop = 0;
 });
 
 const seasonButton = byId("season");

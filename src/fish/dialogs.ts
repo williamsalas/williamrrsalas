@@ -60,7 +60,7 @@ export function renderCatch(
     el("p", { className: "weight" }, formatWeight(weight)),
     el("p", {}, rarityLabel(species)),
     el("p", { className: "tag" }, tag),
-    ...(isNew && species.story
+    ...(isNew && storyOf(species)
       ? [el("p", {}, "read its story in the compendium")]
       : []),
     closeButton(dialog, "keep fishing"),
@@ -93,49 +93,23 @@ export function renderComplete(dialog: HTMLDialogElement, save: Save) {
   );
 }
 
-/** Every story on one page, for people who would rather not fish. */
-export function renderAbout(dialog: HTMLDialogElement, save: Save) {
-  const stories = [...SPECIES].reverse().flatMap((species) => {
-    const { story } = species;
-    if (!story) return [];
+/** A species' story is its article in the bio, in fish/index.html. */
+function storyOf({ id }: Species) {
+  return document.querySelector<HTMLElement>(`#about [data-species="${id}"]`);
+}
+
+/** Puts each fish next to its story in the bio. */
+export function renderAbout(save: Save) {
+  for (const species of SPECIES) {
+    const story = storyOf(species);
+    if (!story) continue;
+    story.querySelector(".frame")?.remove();
     // Still only a shape until it is caught, so there is something left to find
     const caught = !!save.records[species.id];
-    return [
-      el(
-        "li",
-        {},
-        el("div", { className: "frame" }, picture(species, 2, caught)),
-        el(
-          "div",
-          {},
-          el("h3", {}, story.title),
-          el("p", { className: "detail" }, story.detail),
-          el("p", {}, story.text),
-        ),
-      ),
-    ];
-  });
-  const link = (href: string, label: string) =>
-    el("a", { href, target: "_blank", rel: "noopener noreferrer" }, label);
-  const close = closeButton(dialog, "close");
-  // Otherwise the first link gets the focus when the page opens
-  close.autofocus = true;
-  dialog.replaceChildren(
-    el(
-      "div",
-      { className: "page" },
-      el("h2", { id: "about-title" }, "hi, i'm william salas"),
-      el("p", {}, "software developer from southern california"),
-      el("ul", {}, ...stories),
-    ),
-    el(
-      "footer",
-      {},
-      link("https://linkedin.com/in/williamsalas", "linkedin"),
-      link("https://github.com/williamsalas", "github"),
-      close,
-    ),
-  );
+    story.prepend(
+      el("div", { className: "frame" }, picture(species, 2, caught)),
+    );
+  }
 }
 
 function renderEntry(species: Species, save: Save): Child[] {
@@ -153,7 +127,7 @@ function renderEntry(species: Species, save: Save): Child[] {
       el(
         "p",
         { className: "note" },
-        species.story
+        storyOf(species)
           ? "Not caught yet. It knows a part of my story."
           : "Not caught yet.",
       ),
@@ -169,13 +143,11 @@ function renderEntry(species: Species, save: Save): Child[] {
   ];
 }
 
-function renderStory({ id, story }: Species, save: Save): Child[] {
-  if (!story || !save.records[id]) return [];
-  return [
-    el("h3", {}, story.title),
-    el("p", { className: "detail" }, story.detail),
-    el("p", {}, story.text),
-  ];
+function renderStory(species: Species, save: Save): Child[] {
+  if (!save.records[species.id]) return [];
+  const story = storyOf(species)?.cloneNode(true) as HTMLElement | undefined;
+  story?.querySelector(".frame")?.remove();
+  return story ? [...story.childNodes] : [];
 }
 
 export function renderCompendium(

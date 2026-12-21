@@ -1,10 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import page from "../../../fish/index.html?raw";
 import { renderAbout, renderCompendium } from "../dialogs.ts";
 import { addCatch, emptySave } from "../save.ts";
 import { BONUS_SPECIES, SPECIES } from "../species.ts";
 
 // jsdom can't draw, and what is drawn doesn't matter here
 beforeEach(() => {
+  document.body.innerHTML = new DOMParser().parseFromString(
+    page,
+    "text/html",
+  ).body.innerHTML;
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
     fillRect() {},
   } as unknown as null);
@@ -14,7 +19,7 @@ afterEach(() => {
 });
 
 describe("the compendium", () => {
-  const withStory = SPECIES.find((species) => species.story)!;
+  const goldfin = SPECIES.find(({ id }) => id === "goldfin-sacks")!;
 
   function open(caught: typeof SPECIES) {
     const dialog = document.createElement("dialog");
@@ -25,8 +30,8 @@ describe("the compendium", () => {
   }
 
   it("tells a story only once its fish is caught", () => {
-    expect(open([]).textContent).not.toContain(withStory.story!.text);
-    expect(open([withStory]).textContent).toContain(withStory.story!.text);
+    expect(open([]).textContent).not.toContain("Goldman Sachs");
+    expect(open([goldfin]).textContent).toContain("Goldman Sachs");
   });
 
   it("hides the bonus species until it is caught", () => {
@@ -39,12 +44,23 @@ describe("the compendium", () => {
   });
 });
 
-describe("the about page", () => {
-  it("tells every story without a single catch", () => {
-    const dialog = document.createElement("dialog");
-    renderAbout(dialog, emptySave());
-    for (const { story } of SPECIES) {
-      if (story) expect(dialog.textContent).toContain(story.text);
+describe("the bio", () => {
+  const articles = () => [
+    ...document.querySelectorAll<HTMLElement>("#about article"),
+  ];
+
+  it("belongs to species that exist", () => {
+    const ids = SPECIES.map(({ id }) => id);
+    expect(articles()).not.toHaveLength(0);
+    for (const { dataset } of articles())
+      expect(ids).toContain(dataset.species);
+  });
+
+  it("shows one fish per story, however often it is opened", () => {
+    renderAbout(emptySave());
+    renderAbout(emptySave());
+    for (const article of articles()) {
+      expect(article.querySelectorAll("canvas")).toHaveLength(1);
     }
   });
 });
