@@ -269,166 +269,160 @@ function bluegill(): Sprite {
   return s;
 }
 
-function codeCod(): Sprite {
-  const s = new Sprite(32, 15);
+function raiderSwordfish(): Sprite {
+  const s = new Sprite(42, 23);
+  const black = "#14161d";
+  const navy = "#1d4f86";
+  const blue = "#2f7cc0";
+  // Tail
   s.poly(
     [
-      [25, 6],
-      [30, 2],
-      [30, 12],
-      [25, 8],
+      [32, 13],
+      [40, 5],
+      [37, 14],
+      [40, 22],
+      [32, 15],
     ],
-    "#3a4a52",
+    (x) => (x > 36 ? navy : blue),
   );
   s.poly(
     [
-      [9, 3],
-      [12, 0],
-      [16, 3],
+      [19, 17],
+      [25, 17],
+      [27, 22],
     ],
-    "#3a4a52",
-  );
-  s.poly(
-    [
-      [17, 3],
-      [20, 1],
-      [23, 5],
-    ],
-    "#3a4a52",
-  );
-  s.poly(
-    [
-      [12, 10],
-      [17, 10],
-      [15, 14],
-    ],
-    "#3a4a52",
+    navy,
   );
   paintBody(s, {
-    from: 1,
-    to: 26,
-    center: 6,
-    up: [0, 3.4, 4, 3, 1],
-    down: [2, 4, 4.4, 2.6, 1],
-    bands: ["#46565e", "#26313a", "#26313a", "#26313a", "#8b9a92"],
+    from: 12,
+    to: 34,
+    center: 13,
+    up: [2, 4.4, 4, 2.6, 1],
+    down: [2, 4, 4.4, 2.8, 1],
+    bands: [blue, "#4a97d3", "#86c1ec", "#d3ebf9"],
   });
-  // Lines of code instead of scales
-  s.rect(9, 4, 3, 1, "#e39a4b");
-  s.rect(13, 4, 5, 1, "#8fc77a");
-  s.rect(11, 6, 4, 1, "#7ac0c4");
-  s.rect(16, 6, 3, 1, "#e8d9a8");
-  s.rect(20, 6, 2, 1, "#e39a4b");
-  s.rect(11, 8, 6, 1, "#8fc77a");
-  s.rect(18, 8, 2, 1, "#7ac0c4");
-  s.dots("#fff3d6", [
-    [4, 4],
-    [5, 4],
-    [4, 5],
+  // The cape is tied at the neck and flies out behind it
+  s.poly(
+    [
+      [19, 8],
+      [24, 5],
+      [29, 4],
+      [33, 1],
+      [32, 5],
+      [34, 7],
+      [29, 9],
+      [21, 12],
+    ],
+    (x, y) => ((x + y * 3) % 11 < 2 ? black : navy),
+  );
+  s.rect(19, 9, 2, 7, navy);
+  s.rect(19, 13, 2, 2, "#86c1ec");
+  // A sword for a bill, with a guard where it meets the face
+  s.rect(1, 13, 10, 1, "#eef7fc");
+  s.rect(3, 14, 8, 1, "#8fbfe4");
+  s.rect(10, 11, 2, 6, blue);
+  s.rect(10, 11, 1, 6, "#86c1ec");
+  // Mask
+  s.rect(12, 10, 7, 3, black);
+  s.dots("#ffffff", [
+    [14, 11],
+    [15, 11],
   ]);
+  s.dots(blue, [[14, 11]]);
+  // Hat
+  s.rect(9, 8, 15, 1, black);
+  s.rect(8, 7, 2, 1, black);
+  s.rect(23, 7, 2, 1, black);
+  s.rect(13, 3, 7, 5, black);
+  s.rect(13, 6, 7, 1, blue);
+  s.rect(14, 3, 4, 1, "#3b4150");
   s.dots(INK, [
-    [5, 5],
-    [1, 8],
-    [2, 8],
-    [3, 9],
-  ]);
-  s.dots("#8b9a92", [
-    [3, 11],
-    [3, 12],
+    [13, 16],
+    [14, 16],
   ]);
   s.outline(INK);
   return s;
 }
 
-function bitKoi(): Sprite {
-  const s = new Sprite(32, 16);
-  const orange = "#e8892b";
+function tutorTuna(): Sprite {
+  const s = new Sprite(35, 20);
+  const back = "#33435f";
+  const yellow = "#f0b93a";
   s.poly(
     [
-      [23, 7],
-      [31, 1],
-      [28, 8],
-      [31, 15],
-      [23, 9],
+      [26, 9],
+      [33, 1],
+      [31, 10],
+      [33, 19],
+      [26, 11],
     ],
-    (x) => (x > 27 ? "#f7e3c0" : orange),
+    (x) => (x > 30 ? back : "#566a8a"),
   );
   s.poly(
     [
-      [10, 4],
-      [14, 0],
-      [19, 4],
+      [14, 5],
+      [19, 0],
+      [20, 5],
     ],
-    "#f2b663",
+    back,
   );
   s.poly(
     [
-      [8, 11],
-      [13, 11],
-      [13, 15],
+      [16, 14],
+      [21, 14],
+      [22, 19],
     ],
-    "#f2b663",
+    yellow,
   );
   paintBody(s, {
     from: 2,
-    to: 24,
-    center: 7,
-    up: [1, 3.4, 4, 3, 1],
-    down: [1, 3.6, 4.4, 3, 1],
-    bands: ["#fff6e2", "#fdeccb", "#f7e3c0", "#ecd0a4"],
+    to: 28,
+    center: 10,
+    up: [1, 5.4, 6, 4, 1],
+    down: [1, 4.6, 5.4, 3.4, 1],
+    bands: [back, "#4b5f80", "#9fb2c0", "#d9e2e4", "#f3f1e6"],
   });
-  s.poly(
-    [
-      [3, 6],
-      [6, 3],
-      [9, 4],
-      [7, 8],
-      [4, 8],
-    ],
-    orange,
-  );
-  s.poly(
-    [
-      [18, 4],
-      [24, 5],
-      [24, 9],
-      [20, 9],
-    ],
-    orange,
-  );
-  // A coin where other koi have a spot
-  s.poly(
-    [
-      [11, 4],
-      [15, 4],
-      [17, 6],
-      [17, 10],
-      [15, 11],
-      [11, 11],
-      [10, 9],
-      [10, 6],
-    ],
-    "#f7931a",
-  );
-  s.dots("#fff6e2", [
-    [12, 5],
-    [13, 5],
-    [14, 5],
-    [12, 6],
-    [15, 6],
-    [12, 7],
-    [13, 7],
-    [14, 7],
-    [12, 8],
-    [15, 8],
-    [12, 9],
-    [13, 9],
-    [14, 9],
+  // The small fins that run down to a tuna's tail
+  s.dots(yellow, [
+    [22, 5],
+    [24, 6],
+    [26, 7],
+    [23, 15],
+    [25, 14],
+    [27, 13],
   ]);
-  s.dots(INK, [[5, 6]]);
-  s.dots("#c9722f", [
-    [1, 9],
-    [1, 10],
-    [3, 11],
+  // A pencil, tucked behind the fin
+  s.rect(13, 11, 9, 1, "#ffd45c");
+  s.rect(13, 12, 9, 1, "#e0a02e");
+  s.rect(11, 11, 2, 2, "#f0d6a8");
+  s.dots(INK, [
+    [10, 12],
+    [11, 12],
+    [11, 13],
+  ]);
+  s.rect(22, 11, 1, 2, "#b9c2c6");
+  s.rect(23, 11, 3, 2, "#e8737f");
+  s.poly(
+    [
+      [16, 10],
+      [19, 10],
+      [21, 15],
+      [18, 15],
+    ],
+    back,
+  );
+  // Round brass glasses
+  const brass = "#e9b44c";
+  s.rect(5, 4, 5, 7, brass);
+  s.rect(4, 5, 7, 5, brass);
+  s.rect(5, 5, 5, 5, "#ffffff");
+  s.rect(6, 7, 2, 2, INK);
+  s.rect(11, 7, 4, 1, brass);
+  s.rect(3, 7, 1, 1, brass);
+  s.dots(INK, [
+    [3, 12],
+    [4, 12],
+    [5, 13],
   ]);
   s.outline(INK);
   return s;
@@ -797,8 +791,8 @@ function rabidSquirrelFish(): Sprite {
 export const FISH_SPRITES: Record<string, Sprite> = {
   "rainbow-trout": rainbowTrout(),
   bluegill: bluegill(),
-  "code-cod": codeCod(),
-  "bit-koi": bitKoi(),
+  "raider-swordfish": raiderSwordfish(),
+  "tutor-tuna": tutorTuna(),
   "dolphin-fish": dolphinFish(),
   "goldfin-sacks": goldfinSacks(),
   "rocket-fish": rocketFish(),

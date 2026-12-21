@@ -85,7 +85,7 @@ describe("parseSave", () => {
       JSON.stringify({
         records: {
           bluegill: { count: 2, best: 1.5 },
-          "code-cod": { count: "2", best: 1 },
+          "tutor-tuna": { count: "2", best: 1 },
           "not-a-fish": { count: 1, best: 1 },
         },
         seconds: -4,
