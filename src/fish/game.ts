@@ -93,6 +93,7 @@ export type Phase =
   | { name: "reeling"; fish: Swimmer; fight: Fight; from: Point };
 
 export type GameEvent =
+  | { type: "cast" }
   | { type: "splash" }
   | { type: "bite" }
   | { type: "hooked" }
@@ -301,6 +302,7 @@ export class Game {
       depth: clamp(point.depth, MIN_CAST_DEPTH, MAX_CAST_DEPTH),
     };
     this.phase = { name: "casting", time: 0 };
+    this.events.push({ type: "cast" });
 
     if (this.target.x < SHORE.from) {
       this.shoreCasts = 0;

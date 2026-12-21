@@ -4,7 +4,7 @@ import type { Beat } from "./fights.ts";
 import { Game, ZONE } from "./game.ts";
 import type { GameEvent, Point } from "./game.ts";
 import { settleText, showScrambled } from "./glitch.ts";
-import { landing, parade } from "./moments.ts";
+import { LEAP_SECONDS, landing, parade } from "./moments.ts";
 import type { Moment } from "./moments.ts";
 import {
   addCatch,
@@ -17,8 +17,22 @@ import {
 } from "./save.ts";
 import { Scene } from "./scene.ts";
 import { LOOKS, loadSeason, nextSeason, storeSeason } from "./seasons.ts";
+import {
+  bark,
+  beatSound,
+  bite,
+  cast,
+  fanfare,
+  jingle,
+  slipped,
+  snap,
+  splash,
+  strain,
+  tapSound,
+} from "./sounds.ts";
+import { Speaker, loadSound, storeSound } from "./speaker.ts";
 import { BONUS_SPECIES, SPECIES } from "./species.ts";
-import { SEASON_ICONS } from "./sprites.ts";
+import { SEASON_ICONS, SOUND_ICONS } from "./sprites.ts";
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -36,6 +50,7 @@ const game = new Game(Object.keys(save.records));
 let season = loadSeason();
 const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const scene = new Scene(canvas, still, season);
+const speaker = new Speaker(loadSound());
 /** Only set once someone plays with the keyboard. */
 let aim: Point | null = null;
 /** A short message that replaces the hint, and when it goes away. */
@@ -165,23 +180,38 @@ function hintText(): string {
 }
 
 function handle(event: GameEvent) {
+  const fight = game.phase.name === "reeling" ? game.phase.fight : null;
   switch (event.type) {
+    case "cast":
+      speaker.play(cast);
+      break;
     case "splash":
       scene.splash(game.hook.x);
+      speaker.play(splash(0.2));
+      break;
+    case "bite":
+      speaker.play(bite);
       break;
     case "hooked":
       notice.until = 0;
       break;
+    case "beat":
+      speaker.playBeat(fight && beatSound(fight, isBroken()));
+      break;
     case "worked":
       scene.react(event.beat, game);
+      speaker.play(tapSound(event.beat, fight));
       break;
     case "strain":
       say(MISTAKES[event.beat] ?? "easy, the line is straining!", 0.9);
+      speaker.play(strain);
       break;
     case "escaped":
       scene.splash(game.hook.x);
       scene.sigh();
       say(ESCAPED[event.reason]);
+      speaker.playBeat(null);
+      speaker.play(event.reason === "snapped" ? snap : slipped);
       break;
     case "caught": {
       const news = addCatch(save, event.result);
@@ -191,6 +221,10 @@ function handle(event: GameEvent) {
       scene.cheer(3);
       celebrate = news.justCompleted;
       const { species } = event.result;
+      const special = news.isNew || news.isRecord;
+      speaker.playBeat(null);
+      speaker.play(splash(1));
+      speaker.play(jingle(species.rarity, special), still ? 0 : LEAP_SECONDS);
       landed = landing(species, game.hook.x, news.isNew);
       play(landed, () => {
         renderCatch(catchDialog, event.result, news);
@@ -227,6 +261,7 @@ for (const dialog of dialogs) {
     canvas.focus({ preventScroll: true });
     if (!celebrate || moment) return;
     celebrate = false;
+    speaker.play(fanfare);
     play(parade(), () => {
       renderComplete(complete, save);
       open(complete);
@@ -259,6 +294,8 @@ function cheat() {
 }
 
 byId("open-compendium").addEventListener("click", () => {
+  // The fight pauses, so the fish should be quiet too
+  speaker.playBeat(null);
   renderCompendium(compendium, save, resetProgress, cheat);
   compendium.showModal();
 });
@@ -288,6 +325,28 @@ seasonButton.addEventListener("click", (e) => {
   if (e.detail > 0) canvas.focus({ preventScroll: true });
 });
 
+const soundButton = byId("sound");
+function showSound() {
+  const icon = SOUND_ICONS[speaker.on ? "on" : "off"].toCanvas();
+  icon.setAttribute("aria-hidden", "true");
+  soundButton.replaceChildren(icon);
+  soundButton.setAttribute("aria-label", "Sound");
+  soundButton.setAttribute("aria-pressed", String(speaker.on));
+  soundButton.title = speaker.on ? "turn sound off" : "turn sound on";
+}
+
+soundButton.addEventListener("click", (e) => {
+  if (speaker.on) speaker.turnOff();
+  else speaker.turnOn(bark);
+  storeSound(speaker.on);
+  showSound();
+  if (e.detail > 0) canvas.focus({ preventScroll: true });
+});
+// Someone who left the sound on still has to tap or press something first
+for (const type of ["pointerup", "keydown"]) {
+  window.addEventListener(type, () => void speaker.wake());
+}
+
 canvas.addEventListener("pointerdown", (e) => {
   if (!e.isPrimary || e.button !== 0) return;
   if (skipMoment()) return;
@@ -296,6 +355,7 @@ canvas.addEventListener("pointerdown", (e) => {
   const calm = game.phase.name === "idle" || game.phase.name === "waiting";
   if (calm && scene.isDog(spot)) {
     scene.cheer(2);
+    speaker.play(bark);
     say("woof!", 1.2);
     return;
   }
@@ -329,7 +389,10 @@ canvas.addEventListener("keydown", (e) => {
 // loaded, and the lake would keep the canvas's first size and look squished
 new ResizeObserver(() => scene.resize()).observe(canvas);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) storeSave(save);
+  if (document.hidden) {
+    storeSave(save);
+    speaker.sleep();
+  } else void speaker.wake();
 });
 
 let last = performance.now();
@@ -354,5 +417,6 @@ function frame(now: number) {
 
 showProgress();
 showSeason();
+showSound();
 canvas.focus({ preventScroll: true });
 requestAnimationFrame(frame);

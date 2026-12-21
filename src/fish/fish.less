@@ -69,9 +69,14 @@ header {
   justify-content: space-between;
   pointer-events: none;
 
-  > * {
+  a,
+  button {
     pointer-events: auto;
   }
+}
+
+.tools {
+  display: flex;
 }
 
 button,
@@ -130,7 +135,7 @@ header a {
   color: @rust;
 }
 
-#season {
+.tools button {
   // The icon is 9 art pixels wide, plus room for a finger
   padding: 0;
   width: 44px;
@@ -143,6 +148,15 @@ header a {
 }
 
 @media (max-width: 370px) {
+  header {
+    left: 12px;
+    right: 12px;
+  }
+
+  .tools button {
+    width: 40px;
+  }
+
   header a,
   #open-compendium {
     padding: 9px 8px;
@@ -369,7 +383,7 @@ dialog {
       top: calc(25px + env(safe-area-inset-top));
     }
 
-    #season {
+    .tools {
       margin-left: auto;
     }
   }

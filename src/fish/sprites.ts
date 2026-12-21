@@ -1083,6 +1083,40 @@ const ICON_COLORS = {
   b: "#4f86a8",
 };
 
+const SOUND_COLORS = { k: INK, r: "#9c3a24" };
+
+/** For the button that turns the sound on and off. */
+export const SOUND_ICONS = {
+  on: fromRows(
+    [
+      "...k...k.",
+      "..kk....k",
+      "kkkk.k..k",
+      "kkkk..k.k",
+      "kkkk..k.k",
+      "kkkk..k.k",
+      "kkkk.k..k",
+      "..kk....k",
+      "...k...k.",
+    ],
+    SOUND_COLORS,
+  ),
+  off: fromRows(
+    [
+      "...k.....",
+      "..kk.....",
+      "kkkkr...r",
+      "kkkk.r.r.",
+      "kkkk..r..",
+      "kkkk.r.r.",
+      "kkkkr...r",
+      "..kk.....",
+      "...k.....",
+    ],
+    SOUND_COLORS,
+  ),
+};
+
 /** One for each season, for the button that changes it. */
 export const SEASON_ICONS = {
   spring: fromRows(

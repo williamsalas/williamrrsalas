@@ -44,6 +44,14 @@ _Avoid_: Map, viewport
 The look of the lake: spring, summer, fall or winter. The visitor picks it, and it never changes which fish are in the lake.
 _Avoid_: Theme, weather
 
+**Sound**:
+Everything that can be heard, all of it made in code. It is off until the visitor turns it on, and it only repeats what the screen already shows.
+_Avoid_: Music, soundtrack
+
+**Jingle**:
+The few notes that play for a landed fish. Each rarity has its own.
+_Avoid_: Theme, song
+
 ### A single attempt
 
 **Cast**:
