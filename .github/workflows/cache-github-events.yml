@@ -6,8 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
 
 concurrency:
   group: cache-github-events
@@ -16,8 +15,13 @@ concurrency:
 jobs:
   fetch-and-cache:
     runs-on: ubuntu-latest
+    # Only main can use this environment, so other branches can't read the key
+    environment: data-refresh
     steps:
+      # main only takes PRs. This deploy key is the one exception to that rule.
       - uses: actions/checkout@v4
+        with:
+          ssh-key: ${{ secrets.DATA_DEPLOY_KEY }}
 
       - name: Fetch current events from GitHub API
         run: |
@@ -38,13 +42,6 @@ jobs:
             echo "No changes to commit."
           else
             git commit -m "chore: refresh cached GitHub events"
+            # A push with a deploy key starts deploy.yml by itself
             git push
-            echo "has_changes=true" >> "$GITHUB_OUTPUT"
           fi
-        id: commit
-
-      - name: Trigger deploy
-        if: steps.commit.outputs.has_changes == 'true'
-        run: gh workflow run deploy.yml --ref main
-        env:
-          GH_TOKEN: ${{ github.token }}
