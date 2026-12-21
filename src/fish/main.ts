@@ -1,0 +1,210 @@
+import "./fish.less";
+import { renderCatch, renderCompendium, renderComplete } from "./dialogs.ts";
+import { Game, ZONE } from "./game.ts";
+import type { GameEvent, Point } from "./game.ts";
+import {
+  addCatch,
+  caughtCount,
+  emptySave,
+  loadSave,
+  storeSave,
+  totalCatches,
+} from "./save.ts";
+import { Scene } from "./scene.ts";
+import { SPECIES } from "./species.ts";
+
+function byId<T extends HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
+}
+
+const canvas = byId<HTMLCanvasElement>("scene");
+const hint = byId("hint");
+const catchDialog = byId<HTMLDialogElement>("catch");
+const compendium = byId<HTMLDialogElement>("compendium");
+const complete = byId<HTMLDialogElement>("complete");
+const dialogs = [catchDialog, compendium, complete];
+
+let save = loadSave();
+const game = new Game(Object.keys(save.records));
+const scene = new Scene(
+  canvas,
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+);
+/** Only set once someone plays with the keyboard. */
+let aim: Point | null = null;
+/** A short message that replaces the hint, and when it goes away. */
+let notice = { text: "", until: 0 };
+
+const ESCAPED: Record<
+  Extract<GameEvent, { type: "escaped" }>["reason"],
+  string
+> = {
+  missed: "too slow, it got away",
+  snapped: "the line snapped!",
+  slack: "it slipped off the hook",
+};
+
+function say(text: string, seconds = 2) {
+  notice = { text, until: performance.now() + seconds * 1000 };
+}
+
+function isPaused() {
+  return dialogs.some((dialog) => dialog.open);
+}
+
+function showProgress() {
+  byId("progress").textContent = `${caughtCount(save)}/${SPECIES.length}`;
+}
+
+function hintText(): string {
+  if (performance.now() < notice.until) return notice.text;
+  const { phase } = game;
+  // The pull is worth repeating, because it only comes with rarer fish
+  if (phase.name === "reeling" && phase.pull > 0) return "it's pulling, wait!";
+  if (totalCatches(save) >= 3) return "";
+  switch (phase.name) {
+    case "idle":
+      return "tap the water to cast near a fish";
+    case "waiting":
+    case "approaching":
+      return "wait for a bite...";
+    case "bite":
+      return "tap now!";
+    case "reeling":
+      return "tap to reel it in";
+    default:
+      return "";
+  }
+}
+
+function handle(event: GameEvent) {
+  switch (event.type) {
+    case "splash":
+      scene.splash(game.hook.x);
+      break;
+    case "hooked":
+      notice.until = 0;
+      break;
+    case "strain":
+      say("easy, the line is straining!", 0.8);
+      break;
+    case "escaped":
+      scene.splash(game.hook.x);
+      say(ESCAPED[event.reason]);
+      break;
+    case "caught": {
+      const news = addCatch(save, event.result);
+      storeSave(save);
+      showProgress();
+      scene.splash(game.hook.x);
+      scene.cheer(3);
+      renderCatch(catchDialog, event.result, news);
+      catchDialog.showModal();
+      openedAt = performance.now();
+      if (news.justCompleted) {
+        catchDialog.addEventListener(
+          "close",
+          () => {
+            renderComplete(complete, save);
+            complete.showModal();
+            openedAt = performance.now();
+          },
+          { once: true },
+        );
+      }
+      break;
+    }
+  }
+}
+
+// The taps that land a fish must not also close its card
+let openedAt = 0;
+for (const dialog of [catchDialog, complete]) {
+  dialog.addEventListener(
+    "click",
+    (e) => {
+      e.stopPropagation();
+      if (performance.now() - openedAt > 600) dialog.close();
+    },
+    { capture: true },
+  );
+}
+for (const dialog of dialogs) {
+  dialog.addEventListener("close", () => canvas.focus({ preventScroll: true }));
+}
+compendium.addEventListener("click", (e) => {
+  // Only the area around the page is the dialog itself
+  if (e.target === compendium) compendium.close();
+});
+
+byId("open-compendium").addEventListener("click", () => {
+  renderCompendium(compendium, save, () => {
+    save = emptySave();
+    storeSave(save);
+    game.reset();
+    showProgress();
+    compendium.close();
+  });
+  compendium.showModal();
+});
+
+canvas.addEventListener("pointerdown", (e) => {
+  if (!e.isPrimary || e.button !== 0) return;
+  aim = null;
+  const spot = scene.toArt(e.clientX, e.clientY);
+  const calm = game.phase.name === "idle" || game.phase.name === "waiting";
+  if (calm && scene.isDog(spot)) {
+    scene.cheer(2);
+    say("woof!", 1.2);
+    return;
+  }
+  game.tap(scene.toWater(spot));
+});
+
+const ARROWS: Record<string, [number, number]> = {
+  ArrowLeft: [-6, 0],
+  ArrowRight: [6, 0],
+  ArrowUp: [0, -6],
+  ArrowDown: [0, 6],
+};
+
+canvas.addEventListener("keydown", (e) => {
+  const move = ARROWS[e.key];
+  if (move) {
+    e.preventDefault();
+    aim ??= { ...game.target };
+    const edge = ZONE.width / 2 - 8;
+    aim.x = Math.min(edge, Math.max(-edge, aim.x + move[0]));
+    aim.depth = Math.min(ZONE.depth - 6, Math.max(12, aim.depth + move[1]));
+  } else if (e.key === " " || e.key === "Enter") {
+    e.preventDefault();
+    if (e.repeat) return;
+    aim ??= { ...game.target };
+    game.tap({ ...aim });
+  }
+});
+
+window.addEventListener("resize", () => scene.resize());
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) storeSave(save);
+});
+
+let last = performance.now();
+function frame(now: number) {
+  // A long gap means that the tab was hidden, which shouldn't count
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  if (!isPaused()) {
+    game.tick(dt);
+    save.seconds += dt;
+    for (const event of game.takeEvents()) handle(event);
+    const text = hintText();
+    if (hint.textContent !== text) hint.textContent = text;
+  }
+  scene.draw(game, dt, aim);
+  requestAnimationFrame(frame);
+}
+
+showProgress();
+canvas.focus({ preventScroll: true });
+requestAnimationFrame(frame);

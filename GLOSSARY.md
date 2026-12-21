@@ -1,0 +1,46 @@
+# Fishing game
+
+A small pixel art fishing game that will grow into the homepage of this site. Visitors fish from a fixed boat until they have caught every species.
+
+## Language
+
+**Species**:
+A kind of fish that can be caught, with one entry in the compendium.
+_Avoid_: Fish type, item
+
+**Catch**:
+One individual fish that was landed, with its own weight.
+_Avoid_: Fish (when the species is meant)
+
+**Rarity**:
+How hard a species is to find and land: common, rare or legendary.
+_Avoid_: Tier, level
+
+**Compendium**:
+The visitor's record of every species, showing which ones they have caught.
+_Avoid_: Collection, inventory, fishdex
+
+**Completion**:
+The point where the visitor has at least one catch of every species.
+_Avoid_: Winning, 100%
+
+**Fishing zone**:
+The stretch of water where fish swim and the line can reach. It is the same size on every screen.
+_Avoid_: Map, viewport
+
+### A single attempt
+
+**Cast**:
+Dropping the line at a chosen spot in the fishing zone.
+
+**Bite**:
+The short moment when a fish takes the hook and can be hooked.
+_Avoid_: Nibble, strike
+
+**Reel**:
+The struggle between hooking a fish and landing it, where pulling at the wrong time can snap the line.
+_Avoid_: Fight, minigame
+
+**Escape**:
+An attempt that ends without a catch, because the bite was missed or the line snapped.
+_Avoid_: Loss, failure

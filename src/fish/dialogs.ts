@@ -1,0 +1,190 @@
+import { SPECIES, formatWeight } from "./species.ts";
+import type { Species } from "./species.ts";
+import type { Catch } from "./game.ts";
+import { caughtCount, formatDuration } from "./save.ts";
+import type { Save } from "./save.ts";
+import { FISH_SPRITES } from "./sprites.ts";
+
+type Child = Node | string;
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  props: Partial<HTMLElementTagNameMap[K]> = {},
+  ...children: Child[]
+): HTMLElementTagNameMap[K] {
+  const element = Object.assign(document.createElement(tag), props);
+  element.append(...children);
+  return element;
+}
+
+/** The fish, or only its shape while it hasn't been caught. */
+function picture(species: Species, scale: number, caught = true) {
+  const sprite = FISH_SPRITES[species.id];
+  const canvas = sprite.toCanvas(caught ? undefined : "#8f7a58");
+  canvas.className = "fish-picture";
+  canvas.style.width = `${sprite.width * scale}px`;
+  canvas.setAttribute("aria-hidden", "true");
+  return canvas;
+}
+
+function rarityLabel(species: Species) {
+  return el(
+    "span",
+    { className: `rarity rarity--${species.rarity}` },
+    species.rarity,
+  );
+}
+
+function closeButton(dialog: HTMLDialogElement, label: string) {
+  return el(
+    "button",
+    { type: "button", className: "primary", onclick: () => dialog.close() },
+    label,
+  );
+}
+
+export function renderCatch(
+  dialog: HTMLDialogElement,
+  { species, weight }: Catch,
+  { isNew, isRecord }: { isNew: boolean; isRecord: boolean },
+) {
+  const tag = isNew ? "new species!" : isRecord ? "new record!" : "";
+  dialog.replaceChildren(
+    el("p", { className: "lead" }, "you caught a"),
+    el("h2", { id: "catch-name" }, species.name),
+    el("div", { className: "frame" }, picture(species, 5)),
+    el("p", { className: "weight" }, formatWeight(weight)),
+    el("p", {}, rarityLabel(species)),
+    el("p", { className: "tag" }, tag),
+    closeButton(dialog, "keep fishing"),
+  );
+}
+
+export function renderComplete(dialog: HTMLDialogElement, save: Save) {
+  const { seconds, catches } = save.completed!;
+  dialog.replaceChildren(
+    el("p", { className: "lead" }, "compendium complete"),
+    el("h2", { id: "complete-title" }, "that's every fish in the lake"),
+    el(
+      "div",
+      { className: "frame parade" },
+      ...SPECIES.map((species) => picture(species, 2)),
+    ),
+    el(
+      "p",
+      {},
+      `${formatDuration(seconds)} on the water, ${catches} fish caught`,
+    ),
+    el("p", {}, "the lake stays open if you want bigger ones."),
+    closeButton(dialog, "keep fishing"),
+  );
+}
+
+function renderEntry(species: Species, save: Save): Child[] {
+  const record = save.records[species.id];
+  const frame = el(
+    "div",
+    { className: "frame" },
+    picture(species, 4, !!record),
+  );
+  if (!record) {
+    return [
+      frame,
+      el("h3", {}, "???"),
+      el("p", {}, rarityLabel(species)),
+      el("p", { className: "note" }, "not caught yet"),
+    ];
+  }
+  return [
+    frame,
+    el("h3", {}, species.name),
+    el("p", {}, rarityLabel(species)),
+    el("p", {}, `biggest: ${formatWeight(record.best)}`),
+    el("p", {}, `caught: ${record.count}`),
+    el("p", { className: "note" }, species.note),
+  ];
+}
+
+export function renderCompendium(
+  dialog: HTMLDialogElement,
+  save: Save,
+  onReset: () => void,
+) {
+  const entry = el("section", { className: "entry" });
+  entry.setAttribute("aria-live", "polite");
+  const buttons = new Map<Species, HTMLButtonElement>();
+
+  function select(species: Species) {
+    entry.replaceChildren(...renderEntry(species, save));
+    for (const [other, button] of buttons) {
+      button.setAttribute("aria-pressed", String(other === species));
+    }
+  }
+
+  const grid = el("div", { className: "grid" });
+  for (const species of SPECIES) {
+    const scale = Math.min(2, 66 / FISH_SPRITES[species.id].width);
+    const caught = !!save.records[species.id];
+    const button = el(
+      "button",
+      { type: "button", onclick: () => select(species) },
+      caught ? picture(species, scale) : "?",
+    );
+    button.setAttribute(
+      "aria-label",
+      caught ? species.name : `Not caught yet, ${species.rarity}`,
+    );
+    buttons.set(species, button);
+    grid.append(button);
+  }
+
+  const footer = el("footer");
+  function showReset() {
+    const reset = el(
+      "button",
+      { type: "button", className: "quiet", onclick: confirmReset },
+      "reset",
+    );
+    reset.disabled = caughtCount(save) === 0;
+    footer.replaceChildren(reset, closeButton(dialog, "back to the lake"));
+  }
+  function confirmReset() {
+    const keep = el(
+      "button",
+      { type: "button", className: "primary", onclick: showReset },
+      "keep it",
+    );
+    footer.replaceChildren(
+      el("span", {}, "erase everything you caught?"),
+      el(
+        "button",
+        { type: "button", className: "quiet", onclick: onReset },
+        "erase",
+      ),
+      keep,
+    );
+    keep.focus();
+  }
+  showReset();
+
+  dialog.replaceChildren(
+    el(
+      "div",
+      { className: "pages" },
+      entry,
+      el(
+        "section",
+        {},
+        el("h2", { id: "compendium-title" }, "compendium"),
+        el(
+          "p",
+          { className: "count" },
+          `${caughtCount(save)} of ${SPECIES.length} species`,
+        ),
+        grid,
+      ),
+    ),
+    footer,
+  );
+  select(SPECIES.find((species) => save.records[species.id]) ?? SPECIES[0]);
+}

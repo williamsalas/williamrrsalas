@@ -1,0 +1,922 @@
+/**
+ * All of the pixel art, drawn in code so there are no images to download.
+ * Every sprite faces left.
+ */
+export class Sprite {
+  readonly width: number;
+  readonly height: number;
+  private pixels: (string | null)[];
+
+  constructor(width: number, height: number) {
+    this.width = width;
+    this.height = height;
+    this.pixels = new Array(width * height).fill(null);
+  }
+
+  get(x: number, y: number): string | null {
+    if (x < 0 || y < 0 || x >= this.width || y >= this.height) return null;
+    return this.pixels[y * this.width + x];
+  }
+
+  set(x: number, y: number, color: string | null) {
+    if (x < 0 || y < 0 || x >= this.width || y >= this.height) return;
+    this.pixels[y * this.width + x] = color;
+  }
+
+  /** Paints a list of [x, y] pixels. */
+  dots(color: string, points: [number, number][]) {
+    for (const [x, y] of points) this.set(x, y, color);
+  }
+
+  rect(x: number, y: number, w: number, h: number, color: string) {
+    for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) this.set(x + i, y + j, color);
+    }
+  }
+
+  /** Fills a polygon. The color can depend on the position. */
+  poly(
+    points: [number, number][],
+    color: string | ((x: number, y: number) => string),
+  ) {
+    for (let y = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++) {
+        let inside = false;
+        for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+          const [xi, yi] = points[i];
+          const [xj, yj] = points[j];
+          if (
+            yi > y + 0.01 !== yj > y + 0.01 &&
+            x < ((xj - xi) * (y + 0.01 - yi)) / (yj - yi) + xi
+          ) {
+            inside = !inside;
+          }
+        }
+        if (inside) {
+          this.set(x, y, typeof color === "string" ? color : color(x, y));
+        }
+      }
+    }
+  }
+
+  /** Adds a dark edge around everything painted so far. */
+  outline(color: string) {
+    const edge: [number, number][] = [];
+    for (let y = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++) {
+        if (this.get(x, y)) continue;
+        if (
+          this.get(x - 1, y) ||
+          this.get(x + 1, y) ||
+          this.get(x, y - 1) ||
+          this.get(x, y + 1)
+        ) {
+          edge.push([x, y]);
+        }
+      }
+    }
+    this.dots(color, edge);
+  }
+
+  toCanvas(tint?: string): HTMLCanvasElement {
+    const canvas = document.createElement("canvas");
+    canvas.width = this.width;
+    canvas.height = this.height;
+    const ctx = canvas.getContext("2d")!;
+    for (let y = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++) {
+        const color = this.get(x, y);
+        if (!color) continue;
+        ctx.fillStyle = tint ?? color;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    return canvas;
+  }
+}
+
+/** Reads a sprite from rows of letters. Letters not in the palette are empty. */
+function fromRows(rows: string[], palette: Record<string, string>): Sprite {
+  const width = Math.max(...rows.map((row) => row.length));
+  const sprite = new Sprite(width, rows.length);
+  rows.forEach((row, y) => {
+    [...row].forEach((letter, x) => sprite.set(x, y, palette[letter] ?? null));
+  });
+  return sprite;
+}
+
+function interpolate(values: number[], t: number): number {
+  const at = t * (values.length - 1);
+  const i = Math.min(values.length - 2, Math.floor(at));
+  const f = (1 - Math.cos((at - i) * Math.PI)) / 2;
+  return values[i] * (1 - f) + values[i + 1] * f;
+}
+
+interface Body {
+  from: number;
+  to: number;
+  /** The row that the heights are measured from. */
+  center: number;
+  /** Heights above and below the center, evenly spaced from nose to tail. */
+  up: number[];
+  down: number[];
+  /** Colors from the back to the belly. */
+  bands: string[];
+}
+
+function paintBody(sprite: Sprite, body: Body) {
+  const { from, to, center, up, down, bands } = body;
+  for (let x = from; x <= to; x++) {
+    const t = (x - from) / (to - from);
+    const top = Math.round(center - interpolate(up, t));
+    const bottom = Math.round(center + interpolate(down, t));
+    for (let y = top; y <= bottom; y++) {
+      const v = (y - top + 0.5) / (bottom - top + 1);
+      // Dither where two bands meet
+      const nudge = (x + y) % 2 === 0 ? 0.05 : -0.05;
+      const band = Math.floor((v + nudge) * bands.length);
+      sprite.set(x, y, bands[Math.min(bands.length - 1, Math.max(0, band))]);
+    }
+  }
+}
+
+const INK = "#2a1d1a";
+
+function rainbowTrout(): Sprite {
+  const s = new Sprite(30, 14);
+  const fin = "#b5673a";
+  s.poly(
+    [
+      [23, 6],
+      [29, 1],
+      [27, 7],
+      [29, 13],
+      [23, 8],
+    ],
+    "#8a7a45",
+  );
+  s.poly(
+    [
+      [12, 4],
+      [15, 0],
+      [18, 1],
+      [18, 4],
+    ],
+    "#6f7a45",
+  );
+  s.poly(
+    [
+      [15, 9],
+      [18, 9],
+      [18, 13],
+    ],
+    fin,
+  );
+  s.poly(
+    [
+      [8, 9],
+      [12, 9],
+      [12, 13],
+    ],
+    fin,
+  );
+  paintBody(s, {
+    from: 1,
+    to: 24,
+    center: 6,
+    up: [0, 3, 3.6, 3, 1],
+    down: [1, 3, 3.6, 2.6, 1],
+    bands: ["#5f7042", "#8d9a58", "#d9776a", "#e8c9a4", "#f3e6cb"],
+  });
+  s.dots("#3f4a2c", [
+    [10, 3],
+    [13, 4],
+    [16, 4],
+    [19, 4],
+    [21, 5],
+    [8, 4],
+    [26, 5],
+    [26, 9],
+  ]);
+  s.dots("#c25b52", [
+    [6, 6],
+    [6, 7],
+    [5, 7],
+  ]);
+  s.dots("#fff3d6", [[4, 4]]);
+  s.dots(INK, [
+    [4, 5],
+    [1, 7],
+    [2, 7],
+  ]);
+  s.outline(INK);
+  return s;
+}
+
+function bluegill(): Sprite {
+  const s = new Sprite(24, 18);
+  s.poly(
+    [
+      [17, 8],
+      [22, 4],
+      [21, 9],
+      [22, 14],
+      [17, 10],
+    ],
+    "#4c6b73",
+  );
+  s.poly(
+    [
+      [6, 4],
+      [8, 1],
+      [15, 2],
+      [17, 6],
+    ],
+    "#3d5660",
+  );
+  s.poly(
+    [
+      [10, 14],
+      [16, 12],
+      [15, 17],
+    ],
+    "#c9722f",
+  );
+  paintBody(s, {
+    from: 1,
+    to: 18,
+    center: 9,
+    up: [0, 4.5, 6, 4.5, 1],
+    down: [1, 4.2, 5.4, 3.8, 1],
+    bands: ["#3d5660", "#537f86", "#6b9a94", "#d98f3e", "#efb14f"],
+  });
+  for (const x of [8, 11, 14]) {
+    for (let y = 5; y < 11; y++) if (y % 2) s.set(x, y, "#3f636b");
+  }
+  s.dots("#1c2830", [
+    [6, 8],
+    [6, 9],
+    [7, 8],
+    [7, 9],
+  ]);
+  s.dots("#fff3d6", [[4, 7]]);
+  s.dots(INK, [
+    [4, 8],
+    [1, 10],
+    [2, 10],
+  ]);
+  s.outline(INK);
+  return s;
+}
+
+function codeCod(): Sprite {
+  const s = new Sprite(32, 15);
+  s.poly(
+    [
+      [25, 6],
+      [30, 2],
+      [30, 12],
+      [25, 8],
+    ],
+    "#3a4a52",
+  );
+  s.poly(
+    [
+      [9, 3],
+      [12, 0],
+      [16, 3],
+    ],
+    "#3a4a52",
+  );
+  s.poly(
+    [
+      [17, 3],
+      [20, 1],
+      [23, 5],
+    ],
+    "#3a4a52",
+  );
+  s.poly(
+    [
+      [12, 10],
+      [17, 10],
+      [15, 14],
+    ],
+    "#3a4a52",
+  );
+  paintBody(s, {
+    from: 1,
+    to: 26,
+    center: 6,
+    up: [0, 3.4, 4, 3, 1],
+    down: [2, 4, 4.4, 2.6, 1],
+    bands: ["#46565e", "#26313a", "#26313a", "#26313a", "#8b9a92"],
+  });
+  // Lines of code instead of scales
+  s.rect(9, 4, 3, 1, "#e39a4b");
+  s.rect(13, 4, 5, 1, "#8fc77a");
+  s.rect(11, 6, 4, 1, "#7ac0c4");
+  s.rect(16, 6, 3, 1, "#e8d9a8");
+  s.rect(20, 6, 2, 1, "#e39a4b");
+  s.rect(11, 8, 6, 1, "#8fc77a");
+  s.rect(18, 8, 2, 1, "#7ac0c4");
+  s.dots("#fff3d6", [
+    [4, 4],
+    [5, 4],
+    [4, 5],
+  ]);
+  s.dots(INK, [
+    [5, 5],
+    [1, 8],
+    [2, 8],
+    [3, 9],
+  ]);
+  s.dots("#8b9a92", [
+    [3, 11],
+    [3, 12],
+  ]);
+  s.outline(INK);
+  return s;
+}
+
+function bitKoi(): Sprite {
+  const s = new Sprite(32, 16);
+  const orange = "#e8892b";
+  s.poly(
+    [
+      [23, 7],
+      [31, 1],
+      [28, 8],
+      [31, 15],
+      [23, 9],
+    ],
+    (x) => (x > 27 ? "#f7e3c0" : orange),
+  );
+  s.poly(
+    [
+      [10, 4],
+      [14, 0],
+      [19, 4],
+    ],
+    "#f2b663",
+  );
+  s.poly(
+    [
+      [8, 11],
+      [13, 11],
+      [13, 15],
+    ],
+    "#f2b663",
+  );
+  paintBody(s, {
+    from: 2,
+    to: 24,
+    center: 7,
+    up: [1, 3.4, 4, 3, 1],
+    down: [1, 3.6, 4.4, 3, 1],
+    bands: ["#fff6e2", "#fdeccb", "#f7e3c0", "#ecd0a4"],
+  });
+  s.poly(
+    [
+      [3, 6],
+      [6, 3],
+      [9, 4],
+      [7, 8],
+      [4, 8],
+    ],
+    orange,
+  );
+  s.poly(
+    [
+      [18, 4],
+      [24, 5],
+      [24, 9],
+      [20, 9],
+    ],
+    orange,
+  );
+  // A coin where other koi have a spot
+  s.poly(
+    [
+      [11, 4],
+      [15, 4],
+      [17, 6],
+      [17, 10],
+      [15, 11],
+      [11, 11],
+      [10, 9],
+      [10, 6],
+    ],
+    "#f7931a",
+  );
+  s.dots("#fff6e2", [
+    [12, 5],
+    [13, 5],
+    [14, 5],
+    [12, 6],
+    [15, 6],
+    [12, 7],
+    [13, 7],
+    [14, 7],
+    [12, 8],
+    [15, 8],
+    [12, 9],
+    [13, 9],
+    [14, 9],
+  ]);
+  s.dots(INK, [[5, 6]]);
+  s.dots("#c9722f", [
+    [1, 9],
+    [1, 10],
+    [3, 11],
+  ]);
+  s.outline(INK);
+  return s;
+}
+
+function dolphinFish(): Sprite {
+  const s = new Sprite(42, 22);
+  const back = "#5b7f91";
+  s.poly(
+    [
+      [33, 9],
+      [40, 2],
+      [39, 10],
+      [41, 18],
+      [33, 12],
+    ],
+    (x) => (x > 37 ? "#3e6375" : back),
+  );
+  s.poly(
+    [
+      [17, 5],
+      [24, 0],
+      [25, 5],
+    ],
+    "#3e6375",
+  );
+  s.poly(
+    [
+      [14, 14],
+      [20, 14],
+      [21, 20],
+    ],
+    "#3e6375",
+  );
+  paintBody(s, {
+    from: 6,
+    to: 34,
+    center: 10,
+    up: [1, 6, 6, 4.6, 1],
+    down: [2, 4.4, 5, 3.4, 1.4],
+    bands: [back, "#6f95a3", "#8fb2b8", "#e9e0cc", "#f7f0dd"],
+  });
+  s.rect(1, 10, 7, 2, "#8fb2b8");
+  s.rect(2, 12, 6, 1, "#f7f0dd");
+  // Scales, so nobody mistakes it for a dolphin
+  for (let x = 20; x < 32; x += 3) {
+    s.dots("#4a7082", [
+      [x, 8],
+      [x + 1, 9],
+      [x, 10],
+      [x + 1, 6],
+    ]);
+  }
+  s.dots(INK, [
+    [2, 12],
+    [3, 12],
+    [4, 12],
+    [5, 12],
+    [6, 12],
+    [7, 12],
+    [8, 13],
+    [11, 9],
+    [11, 10],
+  ]);
+  s.dots("#fff3d6", [[10, 9]]);
+  s.outline(INK);
+  return s;
+}
+
+function goldfinSacks(): Sprite {
+  const s = new Sprite(42, 26);
+  const gold = "#e6b032";
+  s.poly(
+    [
+      [29, 10],
+      [40, 3],
+      [36, 11],
+      [40, 20],
+      [29, 13],
+    ],
+    (x, y) => ((x + y) % 4 === 0 ? "#f7dd7a" : "#d9962a"),
+  );
+  s.poly(
+    [
+      [12, 6],
+      [16, 1],
+      [26, 3],
+      [27, 8],
+    ],
+    (x) => (x % 3 === 0 ? "#f7dd7a" : "#d9962a"),
+  );
+  paintBody(s, {
+    from: 2,
+    to: 31,
+    center: 11,
+    up: [1, 5, 6.4, 5, 1],
+    down: [2, 5, 6, 4, 1],
+    bands: ["#c98a22", gold, "#f0c64c", "#f7dd7a", "#fdf0b8"],
+  });
+  for (let x = 13; x < 27; x += 3) {
+    s.dots("#c98a22", [
+      [x, 8],
+      [x + 1, 11],
+    ]);
+  }
+  s.dots("#fff8e0", [
+    [6, 8],
+    [7, 8],
+    [6, 9],
+  ]);
+  s.dots(INK, [
+    [7, 9],
+    [2, 12],
+    [3, 13],
+    [4, 13],
+  ]);
+  // The sack
+  s.poly(
+    [
+      [14, 15],
+      [21, 15],
+      [24, 19],
+      [24, 23],
+      [22, 25],
+      [13, 25],
+      [11, 23],
+      [11, 19],
+    ],
+    (x) => (x > 20 ? "#7d5a36" : "#a07a4a"),
+  );
+  s.rect(14, 15, 7, 1, "#5b3f25");
+  s.dots("#f7dd7a", [
+    [17, 17],
+    [16, 18],
+    [17, 18],
+    [18, 18],
+    [16, 19],
+    [17, 20],
+    [18, 21],
+    [16, 22],
+    [17, 22],
+    [18, 22],
+    [17, 23],
+  ]);
+  s.outline(INK);
+  return s;
+}
+
+function rocketFish(): Sprite {
+  const s = new Sprite(46, 20);
+  const red = "#b8372e";
+  s.poly(
+    [
+      [34, 6],
+      [40, 4],
+      [38, 7],
+      [45, 9],
+      [38, 12],
+      [40, 15],
+      [34, 13],
+    ],
+    "#e8892b",
+  );
+  s.poly(
+    [
+      [34, 7],
+      [40, 9],
+      [34, 12],
+    ],
+    "#f9dd7c",
+  );
+  s.poly(
+    [
+      [23, 5],
+      [31, 0],
+      [34, 0],
+      [32, 7],
+    ],
+    red,
+  );
+  s.poly(
+    [
+      [23, 13],
+      [32, 12],
+      [34, 19],
+      [31, 19],
+    ],
+    "#8f2a26",
+  );
+  paintBody(s, {
+    from: 1,
+    to: 33,
+    center: 9,
+    up: [0, 4.6, 5, 4.8, 3.4],
+    down: [1, 4.6, 5.2, 4.8, 3.4],
+    bands: ["#fbf3e0", "#f1e4c9", "#e3d0ac", "#c4ab84"],
+  });
+  for (let x = 1; x < 8; x++) {
+    for (let y = 0; y < 20; y++) if (s.get(x, y)) s.set(x, y, red);
+  }
+  s.rect(31, 6, 3, 7, "#6b5a52");
+  s.rect(21, 5, 1, 9, "#c4ab84");
+  // The porthole is its eye
+  s.poly(
+    [
+      [12, 5],
+      [16, 5],
+      [18, 7],
+      [18, 11],
+      [16, 12],
+      [12, 12],
+      [10, 10],
+      [10, 7],
+    ],
+    "#6b5a52",
+  );
+  s.rect(12, 6, 4, 5, "#a9d3d0");
+  s.rect(13, 7, 2, 3, INK);
+  s.set(13, 7, "#fbf3e0");
+  s.dots(INK, [
+    [3, 11],
+    [4, 12],
+    [5, 12],
+    [6, 12],
+  ]);
+  s.outline(INK);
+  return s;
+}
+
+function rabidSquirrelFish(): Sprite {
+  const s = new Sprite(56, 38);
+  const fur = "#a8482a";
+  const shade = "#83351f";
+  const light = "#cf6f3a";
+  // A squirrel's tail: up along the back, then curling out at the top
+  s.poly(
+    [
+      [37, 24],
+      [38, 17],
+      [41, 13],
+      [39, 11],
+      [41, 8],
+      [39, 6],
+      [42, 4],
+      [42, 1],
+      [46, 2],
+      [48, 0],
+      [51, 2],
+      [54, 3],
+      [53, 6],
+      [55, 9],
+      [52, 11],
+      [49, 10],
+      [48, 13],
+      [51, 16],
+      [48, 18],
+      [48, 22],
+      [44, 23],
+      [42, 26],
+    ],
+    (x, y) => {
+      // Lighter hair along the middle of the tail
+      const middle = y < 9 ? 47 : 45 - (y - 9) * 0.3;
+      const from = Math.abs(x - middle) + ((x * 3 + y * 5) % 4) * 0.6;
+      return from < 2 ? "#e8b98a" : from < 4 ? light : fur;
+    },
+  );
+  // Ears with tufts
+  s.poly(
+    [
+      [11, 12],
+      [10, 3],
+      [17, 10],
+    ],
+    fur,
+  );
+  s.poly(
+    [
+      [17, 11],
+      [19, 3],
+      [23, 11],
+    ],
+    shade,
+  );
+  s.dots("#e9a27a", [
+    [12, 8],
+    [12, 9],
+    [13, 10],
+  ]);
+  // Fins
+  s.poly(
+    [
+      [24, 12],
+      [28, 6],
+      [31, 9],
+      [34, 15],
+    ],
+    "#d9962a",
+  );
+  s.poly(
+    [
+      [19, 27],
+      [26, 28],
+      [27, 36],
+      [22, 33],
+    ],
+    "#d9962a",
+  );
+  s.poly(
+    [
+      [31, 27],
+      [36, 25],
+      [38, 32],
+    ],
+    "#d9962a",
+  );
+  paintBody(s, {
+    from: 3,
+    to: 42,
+    center: 19,
+    up: [2, 8.6, 9, 7, 2],
+    down: [4, 9, 9.4, 7.4, 3],
+    bands: [shade, fur, light, "#e8b98a", "#f7e3c0"],
+  });
+  // Scales
+  for (let x = 23; x < 39; x += 4) {
+    s.dots(shade, [
+      [x, 16],
+      [x + 1, 17],
+      [x + 2, 16],
+      [x + 2, 20],
+      [x + 3, 21],
+      [x + 4, 20],
+    ]);
+  }
+  // Wild eyes, one bigger than the other
+  s.rect(12, 14, 5, 5, "#fff8e0");
+  s.rect(7, 14, 3, 4, "#fff8e0");
+  s.rect(14, 16, 2, 2, "#c22a1e");
+  s.set(8, 15, "#c22a1e");
+  s.rect(11, 13, 6, 1, INK);
+  s.rect(7, 13, 3, 1, INK);
+  s.dots(INK, [
+    [2, 18],
+    [3, 18],
+    [3, 19],
+    [2, 19],
+  ]);
+  // Teeth and foam
+  s.rect(5, 23, 9, 2, INK);
+  s.rect(6, 23, 2, 3, "#fff8e0");
+  s.rect(9, 23, 2, 3, "#fff8e0");
+  s.outline(INK);
+  s.rect(3, 25, 3, 2, "#ffffff");
+  s.rect(4, 27, 2, 2, "#e6f0ee");
+  s.rect(11, 25, 4, 2, "#ffffff");
+  s.rect(12, 27, 2, 3, "#e6f0ee");
+  s.dots("#ffffff", [
+    [8, 27],
+    [5, 31],
+    [12, 32],
+  ]);
+  return s;
+}
+
+export const FISH_SPRITES: Record<string, Sprite> = {
+  "rainbow-trout": rainbowTrout(),
+  bluegill: bluegill(),
+  "code-cod": codeCod(),
+  "bit-koi": bitKoi(),
+  "dolphin-fish": dolphinFish(),
+  "goldfin-sacks": goldfinSacks(),
+  "rocket-fish": rocketFish(),
+  "rabid-squirrel-fish": rabidSquirrelFish(),
+};
+
+const COLLIE = {
+  s: "#b06a2c",
+  S: "#7a431d",
+  D: "#432616",
+  l: "#d6964b",
+  w: "#fdf4e1",
+  W: "#d9c6a6",
+  k: "#1f1512",
+};
+
+/** Folded ear tips, a long muzzle and a big white ruff make it a collie. */
+export const COLLIE_HEAD = fromRows(
+  [
+    ".........SD..SD...",
+    "........SssDSssD..",
+    "........DDsssDDs..",
+    ".......wwsssssssS.",
+    "......wwssssssssSD",
+    ".....lwskksssssSSS",
+    "...llwwskssssssSSw",
+    ".lllswwssssllsSSww",
+    "kslsswwwlllllsSwww",
+    "kwwwwwwwwlllssWwww",
+    ".wwwwwwwwwwwWwwwww",
+    "..WWWWWWwwwwwwwwww",
+    ".......WWwwwwwwwww",
+  ],
+  COLLIE,
+);
+
+export const COLLIE_BODY = fromRows(
+  [
+    "......wwwwwwwwwwwW........",
+    ".....wwwwwwwwwwwwwsS......",
+    "....wwwwwwwwwwwwwwsSSD....",
+    "....wwwwwwwwwwwwwWssSDD...",
+    "...wwwwwwwwwwwwwwWssSSDD..",
+    "...wwwwwwwwwwwwwWsssSSSDD.",
+    "...WwwwwwwwWwwwwWsslssSSD.",
+    "....WwwwwwwwWwwWsssllssSSD",
+    "....WwwwWwwwwwwWssssllssSS",
+    ".....WwwwWwwwwWsssssslsssS",
+    "......WwwwwWwWssssssssssss",
+    "......www.wwWssssssssssssS",
+    "......www.wwwWsssssssssSS.",
+    "......www.wwwwwwwsssssSS..",
+  ],
+  COLLIE,
+);
+
+export const COLLIE_TAIL = fromRows(
+  [
+    ".......ww",
+    "......www",
+    ".....sww.",
+    "...sssw..",
+    "ssssss...",
+    "sssss....",
+    "SSS......",
+  ],
+  COLLIE,
+);
+
+export const COLLIE_TAIL_LOW = fromRows(
+  [
+    ".........",
+    ".........",
+    "ss.......",
+    "sssss....",
+    "ssssssww.",
+    "SSssswwww",
+    "..SSSwww.",
+  ],
+  COLLIE,
+);
+
+/** Faces right, towards the rod, unlike the other sprites. */
+export const FISHERMAN = fromRows(
+  [
+    ".....HHHHHH.....",
+    "....HhhhhhhH....",
+    "....HhhhhhhH....",
+    "....bbbbbbbb....",
+    "..HhhhhhhhhhhH..",
+    "....dfffffff....",
+    "....ddffffkf....",
+    "....ddffffff....",
+    "....ddfffff.....",
+    ".....dffff......",
+    "....RrrrrrR.....",
+    "...RrRrrRrrR....",
+    "..rrrRrrRrrrr...",
+    "..rRRRRRRRRRr...",
+    "..rrrRrrRrrrrr..",
+    "..rrrRrrRRrrrrr.",
+    "..rRRRRRRrRRRrff",
+    "..rrrRrrRrrrrrff",
+    "..RrrRrrRrr.....",
+    "..tttttttttttt..",
+    "..tttttttttttt..",
+    "..TTTTTTTTTTTT..",
+  ],
+  {
+    H: "#5e4326",
+    h: "#8a673c",
+    b: "#3a2718",
+    d: "#3a241a",
+    f: "#d29a6c",
+    k: "#1f1512",
+    r: "#a8432c",
+    R: "#6e2a20",
+    t: "#4a4a3c",
+    T: "#37372d",
+  },
+);

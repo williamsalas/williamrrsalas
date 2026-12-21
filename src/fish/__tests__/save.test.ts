@@ -1,0 +1,83 @@
+import { describe, it, expect } from "vitest";
+import {
+  addCatch,
+  caughtCount,
+  emptySave,
+  formatDuration,
+  parseSave,
+} from "../save.ts";
+import { SPECIES } from "../species.ts";
+
+describe("addCatch", () => {
+  it("tells a new species from a new record", () => {
+    const save = emptySave();
+    const [species] = SPECIES;
+    expect(addCatch(save, { species, weight: 2 })).toMatchObject({
+      isNew: true,
+      isRecord: false,
+    });
+    expect(addCatch(save, { species, weight: 1 })).toMatchObject({
+      isNew: false,
+      isRecord: false,
+    });
+    expect(addCatch(save, { species, weight: 3 })).toMatchObject({
+      isNew: false,
+      isRecord: true,
+    });
+    expect(save.records[species.id]).toEqual({ count: 3, best: 3 });
+  });
+
+  it("completes once, on the last species", () => {
+    const save = emptySave();
+    save.seconds = 61;
+    const results = SPECIES.map((species) =>
+      addCatch(save, { species, weight: 1 }),
+    );
+    expect(results.map((r) => r.justCompleted).indexOf(true)).toBe(
+      SPECIES.length - 1,
+    );
+    expect(save.completed).toEqual({ seconds: 61, catches: SPECIES.length });
+    expect(
+      addCatch(save, { species: SPECIES[0], weight: 1 }).justCompleted,
+    ).toBe(false);
+  });
+});
+
+describe("parseSave", () => {
+  it("reads back what was stored", () => {
+    const save = emptySave();
+    addCatch(save, { species: SPECIES[0], weight: 2 });
+    save.seconds = 12;
+    expect(parseSave(JSON.stringify(save))).toEqual(save);
+  });
+
+  it.each([null, "", "nope", "null", "[]", "3", '{"records":null}'])(
+    "starts over from %j",
+    (raw) => {
+      expect(parseSave(raw)).toEqual(emptySave());
+    },
+  );
+
+  it("keeps good records next to bad ones", () => {
+    const save = parseSave(
+      JSON.stringify({
+        records: {
+          bluegill: { count: 2, best: 1.5 },
+          "code-cod": { count: "2", best: 1 },
+          "not-a-fish": { count: 1, best: 1 },
+        },
+        seconds: -4,
+      }),
+    );
+    expect(caughtCount(save)).toBe(1);
+    expect(save.records.bluegill).toEqual({ count: 2, best: 1.5 });
+    expect(save.seconds).toBe(0);
+  });
+});
+
+describe("formatDuration", () => {
+  it("pads the seconds", () => {
+    expect(formatDuration(0)).toBe("0m 00s");
+    expect(formatDuration(425.9)).toBe("7m 05s");
+  });
+});
