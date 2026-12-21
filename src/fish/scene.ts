@@ -895,10 +895,10 @@ export class Scene {
     const wag = wagging ? Math.floor(performance.now() / 120) % 2 === 0 : false;
     const lift = alert ? 1 : 0;
     ctx.drawImage(wag ? TAIL : TAIL_LOW, cx - 20, deck - 6);
-    ctx.drawImage(BODY, cx - 43, deck - 9);
+    ctx.drawImage(BODY, cx - 42, deck - 8);
     const breath = Math.sin(time * 2) > 0.4 && !alert ? 1 : 0;
-    const headTop = deck - 20 - lift + breath;
-    ctx.drawImage(HEAD, cx - 46, headTop);
+    const headTop = deck - 17 - lift + breath;
+    ctx.drawImage(HEAD, cx - 45, headTop);
     if (this.season === "winter") ctx.drawImage(HAT, cx - 39, headTop - 5);
 
     // The fisherman sits at the exact center of the screen
