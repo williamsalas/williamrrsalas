@@ -58,7 +58,7 @@ export const SPECIES: readonly Species[] = [
     name: "Rocket Fish",
     rarity: "rare",
     weight: [10, 35],
-    note: "Leaves the lake faster than it came in.",
+    note: "Already pre-approved for a bigger lake.",
   },
   {
     id: "rabid-squirrel-fish",
