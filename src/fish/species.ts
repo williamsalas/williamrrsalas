@@ -19,6 +19,7 @@ export interface Species {
   story?: Story;
 }
 
+/** The stories run from the oldest to the newest, apart from the first. */
 export const SPECIES: readonly Species[] = [
   {
     id: "red-snapper",
@@ -103,7 +104,7 @@ export const SPECIES: readonly Species[] = [
     story: {
       title: "Redfin",
       detail: "Software Developer II",
-      text: "I'm a full stack developer on the Search Foundations team, working with Java, React, Postgres and AWS. I joined in January 2022.",
+      text: "I'm a full stack developer on the Search Foundations team, working with Java, React, Postgres and AWS. I also work with AI coding tools such as Claude and Cursor. I joined in January 2022.",
     },
   },
 ];

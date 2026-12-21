@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderCompendium } from "../dialogs.ts";
+import { renderAbout, renderCompendium } from "../dialogs.ts";
 import { addCatch, emptySave } from "../save.ts";
 import { BONUS_SPECIES, SPECIES } from "../species.ts";
 
@@ -36,6 +36,16 @@ describe("the compendium", () => {
     expect(open([BONUS_SPECIES]).querySelectorAll(".grid button")).toHaveLength(
       SPECIES.length + 1,
     );
+  });
+});
+
+describe("the about page", () => {
+  it("tells every story without a single catch", () => {
+    const dialog = document.createElement("dialog");
+    renderAbout(dialog, emptySave());
+    for (const { story } of SPECIES) {
+      if (story) expect(dialog.textContent).toContain(story.text);
+    }
   });
 });
 

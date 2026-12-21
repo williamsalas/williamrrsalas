@@ -93,6 +93,51 @@ export function renderComplete(dialog: HTMLDialogElement, save: Save) {
   );
 }
 
+/** Every story on one page, for people who would rather not fish. */
+export function renderAbout(dialog: HTMLDialogElement, save: Save) {
+  const stories = [...SPECIES].reverse().flatMap((species) => {
+    const { story } = species;
+    if (!story) return [];
+    // Still only a shape until it is caught, so there is something left to find
+    const caught = !!save.records[species.id];
+    return [
+      el(
+        "li",
+        {},
+        el("div", { className: "frame" }, picture(species, 2, caught)),
+        el(
+          "div",
+          {},
+          el("h3", {}, story.title),
+          el("p", { className: "detail" }, story.detail),
+          el("p", {}, story.text),
+        ),
+      ),
+    ];
+  });
+  const link = (href: string, label: string) =>
+    el("a", { href, target: "_blank", rel: "noopener noreferrer" }, label);
+  const close = closeButton(dialog, "close");
+  // Otherwise the first link gets the focus when the page opens
+  close.autofocus = true;
+  dialog.replaceChildren(
+    el(
+      "div",
+      { className: "page" },
+      el("h2", { id: "about-title" }, "hi, i'm william salas"),
+      el("p", {}, "software developer from southern california"),
+      el("ul", {}, ...stories),
+    ),
+    el(
+      "footer",
+      {},
+      link("https://linkedin.com/in/williamsalas", "linkedin"),
+      link("https://github.com/williamsalas", "github"),
+      close,
+    ),
+  );
+}
+
 function renderEntry(species: Species, save: Save): Child[] {
   const record = save.records[species.id];
   const frame = el(

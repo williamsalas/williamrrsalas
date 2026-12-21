@@ -1,5 +1,10 @@
 import "./fish.less";
-import { renderCatch, renderCompendium, renderComplete } from "./dialogs.ts";
+import {
+  renderAbout,
+  renderCatch,
+  renderCompendium,
+  renderComplete,
+} from "./dialogs.ts";
 import { Game, ZONE } from "./game.ts";
 import type { GameEvent, Point } from "./game.ts";
 import {
@@ -25,7 +30,8 @@ const hint = byId("hint");
 const catchDialog = byId<HTMLDialogElement>("catch");
 const compendium = byId<HTMLDialogElement>("compendium");
 const complete = byId<HTMLDialogElement>("complete");
-const dialogs = [catchDialog, compendium, complete];
+const about = byId<HTMLDialogElement>("about");
+const dialogs = [catchDialog, compendium, complete, about];
 
 let save = loadSave();
 const game = new Game(Object.keys(save.records));
@@ -136,10 +142,12 @@ for (const dialog of dialogs) {
     openedAt = performance.now();
   });
 }
-compendium.addEventListener("click", (e) => {
-  // Only the area around the page is the dialog itself
-  if (e.target === compendium) compendium.close();
-});
+for (const dialog of [compendium, about]) {
+  dialog.addEventListener("click", (e) => {
+    // Only the area around the page is the dialog itself
+    if (e.target === dialog) dialog.close();
+  });
+}
 
 function resetProgress() {
   save = emptySave();
@@ -163,6 +171,11 @@ function cheat() {
 byId("open-compendium").addEventListener("click", () => {
   renderCompendium(compendium, save, resetProgress, cheat);
   compendium.showModal();
+});
+
+byId("open-about").addEventListener("click", () => {
+  renderAbout(about, save);
+  about.showModal();
 });
 
 const seasonButton = byId("season");

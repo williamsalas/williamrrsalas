@@ -13,7 +13,7 @@ One individual fish that was landed, with its own weight.
 _Avoid_: Fish (when the species is meant)
 
 **Story**:
-A piece of William's life or work that some species unlock when caught, such as a school or a job. The joke about a species is its **note**, not its story.
+A piece of William's life or work that belongs to a species, such as a school or a job. The compendium tells it once that species is caught. The **about page** tells every story from the start. The joke about a species is its **note**, not its story.
 _Avoid_: Bio, description
 
 **Bonus species**:
