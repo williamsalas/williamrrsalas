@@ -1056,6 +1056,24 @@ export const SANTA_HAT = fromRows(
   { r: "#d23b32", R: "#96231f", w: "#ffffff", W: "#cfdbe4" },
 );
 
+/** What the collie says. */
+export const WOOF = fromRows(
+  [
+    ".kkkkkkkkkkkkkkkkkkkkkkkk.",
+    "kwwwwwwwwwwwwwwwwwwwwwwwwk",
+    "kwkwwwkwwkkwwwkkwwkkkwkwwk",
+    "kwkwwwkwkwwkwkwwkwkwwwkwwk",
+    "kwkwkwkwkwwkwkwwkwkkwwkwwk",
+    "kwkkwkkwkwwkwkwwkwkwwwwwwk",
+    "kwkwwwkwwkkwwwkkwwkwwwkwwk",
+    "kwwwwwwwwwwwwwwwwwwwwwwwwk",
+    ".kkkkkkkkkkkkkkkkkkwwkkkk.",
+    "..................kwk.....",
+    "...................k......",
+  ],
+  { k: INK, w: "#f2e6c4" },
+);
+
 const ICON_COLORS = {
   k: INK,
   p: "#c9527f",

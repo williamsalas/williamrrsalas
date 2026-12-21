@@ -1,7 +1,9 @@
 import "./fish.less";
 import { renderCatch, renderCompendium, renderComplete } from "./dialogs.ts";
+import type { Beat } from "./fights.ts";
 import { Game, ZONE } from "./game.ts";
 import type { GameEvent, Point } from "./game.ts";
+import { settleText, showScrambled } from "./glitch.ts";
 import { landing, parade } from "./moments.ts";
 import type { Moment } from "./moments.ts";
 import {
@@ -15,7 +17,7 @@ import {
 } from "./save.ts";
 import { Scene } from "./scene.ts";
 import { LOOKS, loadSeason, nextSeason, storeSeason } from "./seasons.ts";
-import { SPECIES } from "./species.ts";
+import { BONUS_SPECIES, SPECIES } from "./species.ts";
 import { SEASON_ICONS } from "./sprites.ts";
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -46,6 +48,37 @@ const ESCAPED: Record<
   missed: "too slow, it got away",
   snapped: "the line snapped!",
   slack: "it slipped off the hook",
+};
+
+/** What the fish on the line wants. */
+const BEAT_HINTS: Record<Beat, string> = {
+  calm: "tap to reel it in",
+  pull: "it's pulling, wait!",
+  flush: "it's turning red...",
+  ask: "count the bubbles...",
+  answer: "tap once for each bubble",
+  check: "now wait, it's checking",
+  guard: "wait for the flash...",
+  flash: "tap now!",
+  dive: "it's diving, wait!",
+  leap: "it's in the air, reel!",
+  heavy: "tap fast, that sack is heavy",
+  chase: "it wants its coin back, wait!",
+  burn: "it's burning, wait!",
+  sputter: "it's sputtering, reel!",
+  dart: "it's darting, wait!",
+  fake: "it looks calm...",
+  rush: "it's coming for the boat!",
+  climb: "tap to make the collie bark!",
+};
+
+/** Other mistakes only get the plain warning. */
+const MISTAKES: Partial<Record<Beat, string>> = {
+  check: "too many, it asks again",
+  guard: "too early!",
+  flash: "too slow!",
+  fake: "it was only pretending!",
+  climb: "it reached the boat!",
 };
 
 function say(text: string, seconds = 2) {
@@ -92,13 +125,30 @@ function showProgress() {
   byId("progress").textContent = `${caughtCount(save)}/${SPECIES.length}`;
 }
 
+/** Whether the fish that breaks the game's text is at the hook. */
+function isBroken(): boolean {
+  return "fish" in game.phase && game.phase.fish.species === BONUS_SPECIES;
+}
+
+function showHint() {
+  const text = hintText();
+  if (text && isBroken()) {
+    showScrambled(hint, text, still ? 1 : Math.floor(performance.now() / 110));
+  } else if (hint.textContent !== text) {
+    hint.textContent = text;
+  }
+}
+
 function hintText(): string {
   if (moment) return "";
-  if (performance.now() < notice.until) return notice.text;
   const { phase } = game;
-  // The pull is worth repeating, because it only comes with rarer fish
-  if (phase.name === "reeling" && phase.pull > 0) return "it's pulling, wait!";
-  if (totalCatches(save) >= 3) return "";
+  const fight = phase.name === "reeling" ? phase.fight : null;
+  // A cue that is about to pass can't wait for a message
+  if (fight?.step.tap === "answer") return BEAT_HINTS[fight.beat];
+  if (performance.now() < notice.until) return notice.text;
+  // Each fight belongs to one species, so its hints are always worth repeating
+  if (fight && fight.beat !== "calm") return BEAT_HINTS[fight.beat];
+  if (totalCatches(save) >= 3 && !isBroken()) return "";
   switch (phase.name) {
     case "idle":
       return "tap the water to cast near a fish";
@@ -108,7 +158,7 @@ function hintText(): string {
     case "bite":
       return "tap now!";
     case "reeling":
-      return "tap to reel it in";
+      return BEAT_HINTS.calm;
     default:
       return "";
   }
@@ -122,8 +172,11 @@ function handle(event: GameEvent) {
     case "hooked":
       notice.until = 0;
       break;
+    case "worked":
+      scene.react(event.beat, game);
+      break;
     case "strain":
-      say("easy, the line is straining!", 0.8);
+      say(MISTAKES[event.beat] ?? "easy, the line is straining!", 0.9);
       break;
     case "escaped":
       scene.splash(game.hook.x);
@@ -142,6 +195,13 @@ function handle(event: GameEvent) {
       play(landed, () => {
         renderCatch(catchDialog, event.result, news);
         open(catchDialog);
+        if (species === BONUS_SPECIES && !still) {
+          for (const text of catchDialog.querySelectorAll<HTMLElement>(
+            "h2, .weight",
+          )) {
+            settleText(text, text.textContent);
+          }
+        }
       });
       break;
     }
@@ -282,8 +342,7 @@ function frame(now: number) {
     if (!moment) save.seconds += dt;
     else if ((moment.time += dt) >= moment.length) endMoment();
     for (const event of game.takeEvents()) handle(event);
-    const text = hintText();
-    if (hint.textContent !== text) hint.textContent = text;
+    showHint();
   }
   scene.draw(game, dt, {
     aim,

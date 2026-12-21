@@ -363,6 +363,17 @@ dialog {
     top: calc(68px + env(safe-area-inset-top));
   }
 
+  // Below the buttons it would cover the reel's meter, so it sits between them
+  @media (min-width: 660px) {
+    #hint {
+      top: calc(25px + env(safe-area-inset-top));
+    }
+
+    #season {
+      margin-left: auto;
+    }
+  }
+
   dialog {
     padding: 12px 20px;
   }

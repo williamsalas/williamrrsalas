@@ -1,5 +1,15 @@
-import { CAST_SECONDS, MAX_STRAIN, RULES, ZONE } from "./game.ts";
+import { MAX_STRAIN, climbed } from "./fights.ts";
+import type { Beat, Fight } from "./fights.ts";
+import { CAST_SECONDS, ZONE } from "./game.ts";
 import type { Game, Point } from "./game.ts";
+import {
+  FISH_IMAGES,
+  bubblePlaces,
+  drawHooked,
+  drawSwimmer,
+  isWild,
+  sparkle,
+} from "./hooked.ts";
 import { LEAP_SECONDS, PARADE_EDGE, paradeFish } from "./moments.ts";
 import type { Moment } from "./moments.ts";
 import {
@@ -13,9 +23,11 @@ import {
   FISHERMAN_BLINKING,
   FISHERMAN_CASTING,
   FISHERMAN_CHEERING,
-  FISH_SPRITES,
   SANTA_HAT,
+  WOOF,
 } from "./sprites.ts";
+import { line, painter } from "./paint.ts";
+import type { Paint } from "./paint.ts";
 import { LOOKS } from "./seasons.ts";
 import type { Look, Season } from "./seasons.ts";
 import { underwater } from "./underwater.ts";
@@ -31,17 +43,6 @@ const MURK = 16;
 /** Height of the boat's deck above the water. */
 const DECK = 13;
 
-const FISH_IMAGES = Object.fromEntries(
-  Object.entries(FISH_SPRITES).map(([id, sprite]) => [
-    id,
-    {
-      shadow: sprite.toCanvas("#141a17"),
-      color: sprite.toCanvas(),
-      width: sprite.width,
-      height: sprite.height,
-    },
-  ]),
-);
 const HEAD = COLLIE_HEAD.toCanvas();
 const BODY = COLLIE_BODY.toCanvas();
 const TAIL = COLLIE_TAIL.toCanvas();
@@ -53,6 +54,7 @@ const MAN_BLINKING = FISHERMAN_BLINKING.toCanvas();
 const MAN_CASTING = FISHERMAN_CASTING.toCanvas();
 const MAN_CHEERING = FISHERMAN_CHEERING.toCanvas();
 const HAT = SANTA_HAT.toCanvas();
+const BARK = WOOF.toCanvas();
 
 type Rgb = [number, number, number];
 
@@ -92,35 +94,6 @@ function gradient(
     }
   }
   ctx.putImageData(image, 0, y);
-}
-
-type Paint = (x: number, y: number, w: number, h: number, c: string) => void;
-
-function painter(ctx: CanvasRenderingContext2D): Paint {
-  return (x, y, w, h, color) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x), Math.round(y), w, h);
-  };
-}
-
-function line(
-  paint: Paint,
-  from: { x: number; y: number },
-  to: { x: number; y: number },
-  color: string,
-  thickness = 1,
-) {
-  const steps = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y), 1);
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    paint(
-      from.x + (to.x - from.x) * t,
-      from.y + (to.y - from.y) * t,
-      thickness,
-      thickness,
-      color,
-    );
-  }
 }
 
 function mountains(
@@ -611,9 +584,13 @@ const THROW_SECONDS = 0.12;
 /** How long the crew looks sad after an escape. */
 const SIGH_SECONDS = 1.6;
 
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
 /** Slow at both ends. */
 function ease(t: number): number {
-  const at = Math.min(1, Math.max(0, t));
+  const at = clamp01(t);
   return at * at * (3 - 2 * at);
 }
 
@@ -625,6 +602,7 @@ interface Particle {
   life: number;
   color: string;
   gravity: number;
+  size?: number;
 }
 
 export class Scene {
@@ -640,6 +618,13 @@ export class Scene {
   private time = 0;
   private happy = 0;
   private sad = 0;
+  private barking = 0;
+  /** How much the hooked fish stands out from the others, from 0 to 1. */
+  private focus = 0;
+  /** Where the hooked fish was, to notice when it breaks the surface. */
+  private lastDepth = 0;
+  /** The bubbles that the tuna still wanted, to pop the right one. */
+  private bubbles: number[] = [];
   private still: boolean;
 
   /** With `still` set, only the fish and the line move. */
@@ -722,6 +707,51 @@ export class Scene {
     this.sad = SIGH_SECONDS;
   }
 
+  /** Shows that a tap did what the fight asked for. */
+  react(beat: Beat, game: Game) {
+    const { x, depth } = game.hook;
+    switch (beat) {
+      case "answer":
+        this.burst(x + this.bubbles[0], depth - 18, 8, "#d8f3ef", 0);
+        break;
+      case "flash":
+        this.burst(x, depth, 14, "#ffe98a", 30);
+        break;
+      case "heavy":
+        this.burst(x, depth + 18, 3, "#f0c64c", 90, 2);
+        break;
+      case "climb":
+        this.barking = 0.4;
+        break;
+    }
+  }
+
+  /** Bits that fly off in every direction. */
+  private burst(
+    x: number,
+    depth: number,
+    count: number,
+    color: string,
+    gravity: number,
+    size = 1,
+  ) {
+    if (this.still) return;
+    for (let i = 0; i < count; i++) {
+      const angle = ((i + Math.random()) / count) * Math.PI * 2;
+      const speed = 18 + Math.random() * 26;
+      this.particles.push({
+        x: this.view.center + x,
+        y: this.view.water + depth,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.35 + gravity / 150,
+        color,
+        gravity,
+        size,
+      });
+    }
+  }
+
   splash(x: number) {
     if (this.still) return;
     for (let i = 0; i < 10; i++) {
@@ -741,15 +771,18 @@ export class Scene {
     if (!this.still) this.time += dt;
     this.happy = Math.max(0, this.happy - dt);
     this.sad = Math.max(0, this.sad - dt);
+    this.barking = Math.max(0, this.barking - dt);
     const { ctx, view, time } = this;
     const { aim, moment } = extras;
     const paint = painter(ctx);
     const { phase } = game;
-    const pulling = phase.name === "reeling" && phase.pull > 0;
+    const fight = phase.name === "reeling" ? phase.fight : null;
+    const pulling = !!fight && isWild(fight);
     const resting = !moment && phase.name === "idle";
     // A strong fish pulls the whole boat down a little
     const bob = Math.round(Math.sin(time * 1.3) * 0.9) + (pulling ? 1 : 0);
     const pose = this.pose(game, bob, moment);
+    const mouth = this.mouth(game, pose.tip);
 
     ctx.drawImage(this.background, 0, 0);
     const sway = Math.floor(time * 2.2) % this.weeds.length;
@@ -761,9 +794,11 @@ export class Scene {
     this.wildlife.draw(ctx, place, this.season, time, alarmed);
 
     this.drawBubbles(paint);
-    this.drawFish(game, extras);
+    this.drawFish(game, extras, mouth, dt);
+    if (fight) this.followFish(fight, game.hook, dt);
+    else this.lastDepth = 1;
     if (moment?.name === "parade") this.drawParade(moment);
-    this.drawLine(paint, game, pose.tip, pulling, moment);
+    this.drawLine(paint, game, pose.tip, mouth, pulling, moment);
     this.drawBoat(paint, game, bob, pose, extras);
     if (moment?.name === "landing") this.drawLanding(paint, moment, bob, dt);
     if (this.season === "summer") {
@@ -772,15 +807,15 @@ export class Scene {
       this.wildlife.drawFlies(ctx, place, seconds, perch);
     }
     this.drawSurface(paint);
-    if (phase.name === "bite") this.drawBite(paint, game.hook.x);
+    if (phase.name === "bite" || fight?.beat === "flash") {
+      this.drawBite(paint, game.hook.x);
+    }
     if (aim && (phase.name === "idle" || phase.name === "waiting")) {
       this.drawAim(paint, aim);
     }
     this.drawParticles(paint, dt);
     this.drawWeather(paint, dt);
-    if (phase.name === "reeling") {
-      this.drawMeter(paint, phase, view.water - 52 + bob);
-    }
+    if (fight) this.drawMeter(paint, fight, view.water - 52 + bob);
   }
 
   /** From the chimney of the cabin. */
@@ -837,70 +872,92 @@ export class Scene {
     }
   }
 
-  private drawFish(game: Game, { caught, moment }: Extras) {
+  /** Where the hook is, on the canvas. The squirrel climbs up from there. */
+  private mouth({ phase, hook }: Game, tip: Spot): Spot {
+    const { center, water } = this.view;
+    const spot = { x: center + hook.x, y: water + hook.depth };
+    if (phase.name !== "reeling") return spot;
+    const up = climbed(phase.fight);
+    return {
+      x: spot.x + (tip.x - spot.x) * up,
+      y: spot.y + (tip.y - spot.y) * up,
+    };
+  }
+
+  /** Splashes and trails of the fish on the line. */
+  private followFish(fight: Fight, hook: Point, dt: number) {
+    const { beat } = fight;
+    this.bubbles = bubblePlaces(fight);
+    if (hook.depth <= 0 !== this.lastDepth <= 0) this.splash(hook.x);
+    this.lastDepth = hook.depth;
+    if (this.still || dt === 0) return;
+    const smoking = beat === "sputter";
+    const trailing = beat === "burn" || beat === "dart";
+    if (Math.random() > (smoking ? 0.3 : trailing ? 0.5 : 0)) return;
+    // Smoke rises from the tail, which hangs below the hook
+    this.particles.push({
+      x: this.view.center + hook.x + (Math.random() - 0.5) * 8,
+      y: this.view.water + hook.depth + (smoking ? 32 : 0),
+      vx: (Math.random() - 0.5) * 10,
+      vy: smoking ? -26 : -8,
+      life: smoking ? 0.9 : 0.5,
+      color: smoking ? "#b9b3a8" : this.look.surface[0],
+      gravity: 0,
+      size: smoking ? 3 : 1,
+    });
+  }
+
+  private drawFish(
+    game: Game,
+    { caught, moment }: Extras,
+    mouth: Spot,
+    dt: number,
+  ) {
     const { ctx, view, time } = this;
     const { phase } = game;
     const busy = "fish" in phase ? phase.fish : null;
-    // They make room for the parade
+    // The others make room for the parade, and don't distract from a fight
+    this.focus = clamp01(
+      this.focus + (phase.name === "reeling" ? dt : -dt) / 0.3,
+    );
     const room =
       moment?.name === "parade"
         ? 1 - Math.min(1, moment.time * 2, (moment.length - moment.time) * 2)
-        : 1;
+        : 1 - this.focus * 0.65;
     for (const fish of game.fish) {
+      if (fish === busy && phase.name === "reeling") continue;
       const image = FISH_IMAGES[fish.species.id];
       // A species shows its colors once it has been caught
       const known = caught.has(fish.species.id);
       const picture = known ? image.color : image.shadow;
       // Fish fade in and out of the murk at the edges of the zone
-      const edge = ZONE.width / 2 - Math.abs(fish.x);
-      const hooked = fish === busy && phase.name === "reeling";
-      ctx.globalAlpha = hooked
-        ? 0.9
-        : (known ? 0.85 : 0.72) * Math.min(1, Math.max(0, edge / MURK)) * room;
-      const pulling = hooked && phase.pull > 0;
-      const shake = pulling ? Math.round(Math.sin(performance.now() / 30)) : 0;
+      const edge = (ZONE.width / 2 - Math.abs(fish.x)) / MURK;
+      ctx.globalAlpha = (known ? 0.85 : 0.72) * clamp01(edge) * room;
       ctx.save();
       ctx.translate(
-        Math.round(view.center + fish.x + shake),
+        Math.round(view.center + fish.x),
         Math.round(view.water + fish.depth),
       );
       if (fish.direction === 1) ctx.scale(-1, 1);
-      if (hooked) {
-        // Hangs from the hook by its mouth, and beats its tail
-        ctx.rotate(Math.PI / 2);
-        const speed = pulling ? 38 : 110;
-        const beat = Math.round(Math.sin(performance.now() / speed) * 1.4);
-        this.drawSwimmer(picture, 0, beat);
-      } else {
-        // The mouth is at the fish's position when it reaches the hook
-        const nose = fish === busy ? 0 : -Math.round(image.width / 2);
-        const wiggle = Math.round(Math.sin(time * 5 + fish.key) * 0.6);
-        this.drawSwimmer(picture, nose, wiggle);
-      }
+      // The mouth is at the fish's position when it reaches the hook
+      const nose = fish === busy ? 0 : -Math.round(image.width / 2);
+      const wiggle = Math.round(Math.sin(time * 5 + fish.key) * 0.6);
+      drawSwimmer(ctx, picture, nose, wiggle);
       ctx.restore();
     }
     ctx.globalAlpha = 1;
-  }
-
-  /** A fish that faces left. The back part moves up and down by `beat`. */
-  private drawSwimmer(image: HTMLCanvasElement, nose: number, beat: number) {
-    const { width, height } = image;
-    const front = Math.round(width * 0.6);
-    const back = width - front;
-    const top = -Math.round(height / 2);
-    const { ctx } = this;
-    ctx.drawImage(image, 0, 0, front, height, nose, top, front, height);
-    ctx.drawImage(
-      image,
-      front,
-      0,
-      back,
-      height,
-      nose + front,
-      top + beat,
-      back,
-      height,
-    );
+    if (phase.name !== "reeling") return;
+    const { fight, from, fish } = phase;
+    drawHooked(ctx, {
+      ...mouth,
+      id: fish.species.id,
+      fight,
+      side: from.x < 0 ? -1 : 1,
+      direction: fish.direction,
+      water: view.water,
+      known: caught.has(fish.species.id),
+      still: this.still,
+    });
   }
 
   private drawParade({ time }: Moment) {
@@ -914,9 +971,9 @@ export class Scene {
       );
       if (fish.direction === 1) ctx.scale(-1, 1);
       const edge = (PARADE_EDGE - Math.abs(fish.x)) / MURK;
-      ctx.globalAlpha = Math.min(1, Math.max(0, edge));
+      ctx.globalAlpha = clamp01(edge);
       const beat = Math.round(Math.sin(time * 9 + i) * 1.2);
-      this.drawSwimmer(image, -Math.round(image.width / 2), beat);
+      drawSwimmer(ctx, image, -Math.round(image.width / 2), beat);
       ctx.restore();
     });
   }
@@ -946,7 +1003,7 @@ export class Scene {
     const upright = leap < 0.5;
     if (upright) ctx.rotate(Math.PI / 2);
     const beat = Math.round(Math.sin(time * (wild ? 40 : 14)) * 1.3);
-    this.drawSwimmer(image, upright ? 0 : -Math.round(width / 2), beat);
+    drawSwimmer(ctx, image, upright ? 0 : -Math.round(width / 2), beat);
     ctx.restore();
 
     // It drips
@@ -970,9 +1027,7 @@ export class Scene {
       const sx = x + Math.cos(angle) * (width / 2 + 7);
       const sy = held + Math.sin(angle) * (height / 2 + 5);
       const color = i % 2 ? "#fff6d8" : "#ffd23f";
-      const size = twinkle > 0.6 ? 2 : 1;
-      paint(sx - size, sy, size * 2 + 1, 1, color);
-      paint(sx, sy - size, 1, size * 2 + 1, color);
+      sparkle(paint, sx, sy, twinkle > 0.6 ? 2 : 1, color);
     }
   }
 
@@ -1021,9 +1076,11 @@ export class Scene {
     } else if (phase.name === "bite") {
       pose.bend = 5;
     } else if (phase.name === "reeling") {
-      const pulling = phase.pull > 0;
+      const { fight } = phase;
+      const wary = fight.beat === "guard" || fight.beat === "check";
+      const pulling = isWild(fight) && !wary;
       // Each tap lifts the rod, and a pull drags it down
-      const lift = pulling ? 0 : Math.max(0, 1 - phase.sinceTap / 0.22);
+      const lift = pulling ? 0 : Math.max(0, 1 - fight.sinceTap / 0.22);
       pose.lean = pulling || lift > 0.4 ? -1 : 0;
       pose.bend = pulling ? 13 : 7 + lift * 3;
       angle += lift * 9;
@@ -1045,10 +1102,12 @@ export class Scene {
     const { phase } = game;
     const cx = view.center;
     const alert = phase.name === "bite" || phase.name === "reeling";
+    const climber =
+      phase.name === "reeling" && /rush|climb/.test(phase.fight.beat);
     const happy = this.happy > 0 || moment !== null;
     const wag = happy && Math.floor(performance.now() / 120) % 2 === 0;
     // It hops when there is something to see
-    const excited = moment !== null || phase.name === "bite";
+    const excited = moment !== null || phase.name === "bite" || climber;
     const hop =
       excited && !this.still
         ? Math.round(Math.abs(Math.sin(performance.now() / 95)) * 2)
@@ -1059,6 +1118,8 @@ export class Scene {
     // Looks back at the fisherman now and then, and always at a landed fish
     const back =
       moment?.name === "landing" ||
+      climber ||
+      this.barking > 0 ||
       (!alert && !happy && this.sad === 0 && time % 11 > 8.6);
     const breath = Math.sin(time * 2) > 0.4 && !alert ? 1 : 0;
     const droop = Math.round(this.droop() * 4);
@@ -1071,9 +1132,15 @@ export class Scene {
     } else {
       ctx.translate(cx - 45, top);
     }
-    ctx.drawImage(happy ? HEAD_PANTING : blinking ? HEAD_BLINKING : HEAD, 0, 0);
+    const mouthOpen = happy || this.barking > 0.2;
+    ctx.drawImage(
+      mouthOpen ? HEAD_PANTING : blinking ? HEAD_BLINKING : HEAD,
+      0,
+      0,
+    );
     if (this.season === "winter") ctx.drawImage(HAT, 6, -5);
     ctx.restore();
+    if (this.barking > 0) ctx.drawImage(BARK, cx - 64, top - 14);
   }
 
   private drawBoat(
@@ -1143,6 +1210,7 @@ export class Scene {
     paint: Paint,
     game: Game,
     tip: Spot,
+    mouth: Spot,
     pulling: boolean,
     moment: Moment | null,
   ) {
@@ -1175,9 +1243,17 @@ export class Scene {
       paint(end.x, end.y, 2, 2, "#c93f2a");
       return;
     }
+    if (mouth.y < water) {
+      line(paint, tip, mouth, color);
+      return;
+    }
     const surface = { x: center + hook.x, y: water };
     line(paint, tip, surface, color);
     const end = { x: center + hook.x, y: water + hook.depth };
+    if (phase.name === "reeling" && phase.fight.beat === "fake") {
+      // Too tight for a fish that is really calm
+      end.x += Math.round(Math.sin(performance.now() / 28) * 1.2);
+    }
     line(paint, surface, end, pulling ? color : "#d8cfa4");
     if (phase.name !== "reeling") {
       const dip = phase.name === "bite" ? 3 : 0;
@@ -1207,24 +1283,22 @@ export class Scene {
   }
 
   /** Shows how far the reel is, and how much strain the line can still take. */
-  private drawMeter(
-    paint: Paint,
-    phase: Extract<Game["phase"], { name: "reeling" }>,
-    y: number,
-  ) {
+  private drawMeter(paint: Paint, fight: Fight, y: number) {
     const { center } = this.view;
-    const { taps } = RULES[phase.fish.species.rarity];
     const width = 60;
     const left = center - width / 2;
-    const pulling = phase.pull > 0;
+    const pulling = isWild(fight);
+    // The fish wants an answer
+    const urgent = fight.step.tap === "answer";
+    const edge = pulling ? "#e2452f" : urgent ? "#ffd23f" : "#8a673c";
     paint(left - 2, y - 2, width + 4, 9, "#2a1d1a");
-    paint(left - 1, y - 1, width + 2, 7, pulling ? "#e2452f" : "#8a673c");
+    paint(left - 1, y - 1, width + 2, 7, edge);
     paint(left, y, width, 5, "#40291f");
-    const filled = Math.round((width * phase.progress) / taps);
+    const filled = Math.round(width * fight.progress);
     paint(left, y, filled, 5, pulling ? "#e2452f" : "#f0c64c");
     if (filled) paint(left, y, filled, 1, pulling ? "#f58a6e" : "#fdf0b8");
     for (let i = 0; i < MAX_STRAIN; i++) {
-      const left = i < MAX_STRAIN - phase.strain;
+      const left = i < MAX_STRAIN - fight.strain;
       paint(center - 8 + i * 6, y + 9, 5, 3, "#2a1d1a");
       paint(center - 7 + i * 6, y + 10, 3, 1, left ? "#fdf3d8" : "#7a2a20");
     }
@@ -1236,7 +1310,8 @@ export class Scene {
       p.vy += p.gravity * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      paint(p.x, p.y, 1, 1, p.color);
+      const { size = 1 } = p;
+      paint(p.x, p.y, size, size, p.color);
     }
     this.particles = this.particles.filter((p) => p.life > 0);
   }
