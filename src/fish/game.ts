@@ -1,4 +1,4 @@
-import { SPECIES } from "./species.ts";
+import { BONUS_SPECIES, SPECIES } from "./species.ts";
 import type { Rarity, Species } from "./species.ts";
 
 /**
@@ -54,6 +54,15 @@ export const RULES: Record<Rarity, RarityRules> = {
     depth: [78, 90],
     speed: 17,
   },
+  // Never swims in by itself
+  glitch: {
+    weight: 0,
+    hookSeconds: 1,
+    taps: 8,
+    pulls: 2,
+    depth: [16, 90],
+    speed: 6,
+  },
 };
 
 const CAST_SECONDS = 0.7;
@@ -65,6 +74,12 @@ const TAP_COOLDOWN = 0.13;
 const PULL_GRACE = 0.35;
 /** Taps during pulls before the line snaps. */
 export const MAX_STRAIN = 3;
+/**
+ * The bonus species comes to anyone who casts up and down along the eastern
+ * shore this many times in a row, like the glitch it is named after.
+ */
+export const SHORE_CASTS = 5;
+const SHORE = { from: EDGE - 30, upOrDown: 20 };
 /** Leave the line alone this long and the fish takes some of it back. */
 const SLACK_SECONDS = 3;
 
@@ -143,7 +158,8 @@ export function pickSpecies(
   allowLegendary = true,
 ): Species {
   const rarities = (Object.keys(RULES) as Rarity[]).filter(
-    (rarity) => allowLegendary || rarity !== "legendary",
+    (rarity) =>
+      rarity !== "glitch" && (allowLegendary || rarity !== "legendary"),
   );
   const missing = SPECIES.filter((species) => !caught.has(species.id));
   const rarity = pickWeighted(
@@ -200,6 +216,7 @@ export class Game {
   hook: Point = { x: 40, depth: 0 };
   private events: GameEvent[] = [];
   private nextKey = 0;
+  private shoreCasts = 0;
   private caught: Set<string>;
   private rng: Rng;
 
@@ -212,6 +229,7 @@ export class Game {
   /** Starts over with these species caught, after a reset or the cheat. */
   reset(caught: Iterable<string> = []) {
     this.caught = new Set(caught);
+    this.shoreCasts = 0;
     this.phase = { name: "idle" };
     this.events = [];
     this.fish = [];
@@ -307,11 +325,41 @@ export class Game {
   }
 
   private cast(point: Point) {
+    const previous = this.target;
     this.target = {
       x: clamp(point.x, -EDGE + 8, EDGE - 8),
       depth: clamp(point.depth, MIN_CAST_DEPTH, MAX_CAST_DEPTH),
     };
     this.phase = { name: "casting", time: 0 };
+
+    if (this.target.x < SHORE.from) {
+      this.shoreCasts = 0;
+    } else if (
+      this.shoreCasts === 0 ||
+      Math.abs(this.target.depth - previous.depth) >= SHORE.upOrDown
+    ) {
+      this.shoreCasts += 1;
+    }
+    if (this.shoreCasts >= SHORE_CASTS) {
+      this.shoreCasts = 0;
+      this.addBonusFish();
+    }
+  }
+
+  /** Takes the place of another fish, so the lake never holds more. */
+  private addBonusFish() {
+    const { depth } = this.target;
+    this.fish = this.fish.filter((fish) => fish.species !== BONUS_SPECIES);
+    this.fish.length = Math.min(this.fish.length, FISH_COUNT - 1);
+    this.fish.push({
+      key: this.nextKey++,
+      species: BONUS_SPECIES,
+      homeDepth: depth,
+      depth,
+      direction: -1,
+      x: EDGE,
+      age: 0,
+    });
   }
 
   private reelTap(phase: Extract<Phase, { name: "reeling" }>) {
@@ -427,6 +475,9 @@ export class Game {
   }
 
   private nearestFish(reach: number): Swimmer | null {
+    // Whoever found the bonus species shouldn't lose it to a passing fish
+    const bonus = this.fish.find((fish) => fish.species === BONUS_SPECIES);
+    if (bonus) return bonus;
     let nearest: Swimmer | null = null;
     let best = reach;
     for (const fish of this.fish) {

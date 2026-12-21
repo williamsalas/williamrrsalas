@@ -4,12 +4,13 @@ import {
   Game,
   MAX_STRAIN,
   RULES,
+  SHORE_CASTS,
   ZONE,
   pickSpecies,
   rollWeight,
 } from "../game.ts";
 import type { GameEvent, Phase, Rng } from "../game.ts";
-import { SPECIES } from "../species.ts";
+import { BONUS_SPECIES, SPECIES } from "../species.ts";
 import type { Rarity } from "../species.ts";
 
 function seeded(seed: number): Rng {
@@ -132,6 +133,43 @@ describe("the fishing zone", () => {
       );
       expect(legendary.length).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe("the bonus species", () => {
+  const isBonus = (f: { species: unknown }) => f.species === BONUS_SPECIES;
+
+  /** Casts at each depth in turn, before anything can bite. */
+  function castAt(game: Game, x: number, depths: number[]) {
+    for (const depth of depths) {
+      game.tap({ x, depth });
+      run(game, 1.2);
+    }
+  }
+  const upAndDown = Array.from({ length: SHORE_CASTS }, (_, i) =>
+    i % 2 ? 70 : 30,
+  );
+
+  it("takes the hook after casting up and down along the eastern shore", () => {
+    const game = new Game([], seeded(1));
+    castAt(game, 80, upAndDown);
+    expect(game.fish.filter(isBonus)).toHaveLength(1);
+    expect(game.fish).toHaveLength(FISH_COUNT);
+    for (let i = 0; i < 1000 && game.phase.name !== "bite"; i++) {
+      game.tick(STEP);
+    }
+    expect(game.phase).toMatchObject({ fish: { species: BONUS_SPECIES } });
+  });
+
+  it.each([
+    ["too few casts", 80, upAndDown.slice(1)],
+    ["casts at one depth", 80, upAndDown.map(() => 50)],
+    ["casts elsewhere", 0, upAndDown],
+    ["the western shore", -80, upAndDown],
+  ])("stays away after %s", (_, x, depths) => {
+    const game = new Game([], seeded(1));
+    castAt(game, x, depths);
+    expect(game.fish.some(isBonus)).toBe(false);
   });
 });
 

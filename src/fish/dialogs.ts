@@ -1,7 +1,7 @@
-import { SPECIES, formatWeight } from "./species.ts";
+import { BONUS_SPECIES, SPECIES, formatWeight } from "./species.ts";
 import type { Species } from "./species.ts";
 import type { Catch } from "./game.ts";
-import { caughtCount, formatDuration } from "./save.ts";
+import { caughtCount, formatDuration, totalCatches } from "./save.ts";
 import type { Save } from "./save.ts";
 import { FISH_SPRITES } from "./sprites.ts";
 
@@ -60,6 +60,9 @@ export function renderCatch(
     el("p", { className: "weight" }, formatWeight(weight)),
     el("p", {}, rarityLabel(species)),
     el("p", { className: "tag" }, tag),
+    ...(isNew && species.story
+      ? [el("p", {}, "read its story in the compendium")]
+      : []),
     closeButton(dialog, "keep fishing"),
   );
 }
@@ -79,7 +82,13 @@ export function renderComplete(dialog: HTMLDialogElement, save: Save) {
       {},
       `${formatDuration(seconds)} on the water, ${catches} fish caught`,
     ),
-    el("p", {}, "the lake stays open if you want bigger ones."),
+    el(
+      "p",
+      {},
+      save.records[BONUS_SPECIES.id]
+        ? "the lake stays open if you want bigger ones."
+        : "but they say something odd bites if you keep casting up and down the eastern shore.",
+    ),
     closeButton(dialog, "keep fishing"),
   );
 }
@@ -96,7 +105,13 @@ function renderEntry(species: Species, save: Save): Child[] {
       frame,
       el("h3", {}, "???"),
       el("p", {}, rarityLabel(species)),
-      el("p", { className: "note" }, "not caught yet"),
+      el(
+        "p",
+        { className: "note" },
+        species.story
+          ? "Not caught yet. It knows a part of my story."
+          : "Not caught yet.",
+      ),
     ];
   }
   return [
@@ -109,6 +124,15 @@ function renderEntry(species: Species, save: Save): Child[] {
   ];
 }
 
+function renderStory({ id, story }: Species, save: Save): Child[] {
+  if (!story || !save.records[id]) return [];
+  return [
+    el("h3", {}, story.title),
+    el("p", { className: "detail" }, story.detail),
+    el("p", {}, story.text),
+  ];
+}
+
 export function renderCompendium(
   dialog: HTMLDialogElement,
   save: Save,
@@ -117,17 +141,22 @@ export function renderCompendium(
 ) {
   const entry = el("section", { className: "entry" });
   entry.setAttribute("aria-live", "polite");
+  // Below the grid, so the grid stays put whatever the length of the story
+  const story = el("section", { className: "story" });
+  story.setAttribute("aria-live", "polite");
   const buttons = new Map<Species, HTMLButtonElement>();
 
   function select(species: Species) {
     entry.replaceChildren(...renderEntry(species, save));
+    story.replaceChildren(...renderStory(species, save));
     for (const [other, button] of buttons) {
       button.setAttribute("aria-pressed", String(other === species));
     }
   }
 
   const grid = el("div", { className: "grid" });
-  for (const species of SPECIES) {
+  const hasBonus = !!save.records[BONUS_SPECIES.id];
+  for (const species of hasBonus ? [...SPECIES, BONUS_SPECIES] : SPECIES) {
     const scale = Math.min(2, 66 / FISH_SPRITES[species.id].width);
     const caught = !!save.records[species.id];
     const button = el(
@@ -158,7 +187,7 @@ export function renderCompendium(
       { type: "button", className: "quiet", onclick: confirmReset },
       "reset",
     );
-    reset.disabled = caughtCount(save) === 0;
+    reset.disabled = totalCatches(save) === 0;
     footer.replaceChildren(reset, closeButton(dialog, "back to the lake"));
   }
   function confirmReset() {
@@ -192,9 +221,10 @@ export function renderCompendium(
         el(
           "p",
           { className: "count" },
-          `${caughtCount(save)} of ${SPECIES.length} species`,
+          `${caughtCount(save)} of ${SPECIES.length} species${hasBonus ? " + 1" : ""}`,
         ),
         grid,
+        story,
       ),
     ),
     footer,

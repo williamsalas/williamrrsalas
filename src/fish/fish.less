@@ -228,6 +228,10 @@ dialog {
   background: @gold;
 }
 
+.rarity--glitch {
+  background: #4b3f5e;
+}
+
 #catch {
   width: 340px;
 
@@ -262,6 +266,9 @@ dialog {
 #compendium {
   width: 720px;
   padding: 0;
+  // Not centered, or the grid would move with the length of each story
+  margin-top: 5dvh;
+  max-height: calc(95dvh - 16px);
 
   .pages {
     display: grid;
@@ -286,6 +293,31 @@ dialog {
     margin-top: 12px;
     font-weight: normal;
     min-height: 4.4em;
+  }
+
+  .story {
+    margin-top: 18px;
+    padding: 12px 14px;
+    text-align: left;
+    font-weight: normal;
+    background: @parchment-dark;
+
+    &:empty {
+      display: none;
+    }
+
+    h3 {
+      margin: 0;
+      color: @rust;
+    }
+
+    .detail {
+      font-weight: bold;
+    }
+
+    p:last-child {
+      margin: 0;
+    }
   }
 
   .grid {
@@ -376,7 +408,7 @@ dialog {
 
     .frame {
       grid-column: 1;
-      grid-row: 1 / span 6;
+      grid-row: 1 / span 7;
       height: 210px;
       margin: 0;
     }

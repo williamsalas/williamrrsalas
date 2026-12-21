@@ -142,73 +142,109 @@ function paintBody(sprite: Sprite, body: Body) {
 
 const INK = "#2a1d1a";
 
-function rainbowTrout(): Sprite {
-  const s = new Sprite(30, 14);
-  const fin = "#b5673a";
+function redSnapper(): Sprite {
+  const s = new Sprite(35, 20);
+  const red = "#c5301f";
+  const dark = "#8f1f1a";
   s.poly(
     [
-      [23, 6],
-      [29, 1],
-      [27, 7],
-      [29, 13],
-      [23, 8],
+      [26, 9],
+      [33, 3],
+      [31, 10],
+      [33, 18],
+      [26, 12],
     ],
-    "#8a7a45",
+    (x) => (x > 30 ? dark : red),
+  );
+  // The spines along its back
+  s.poly(
+    [
+      [8, 5],
+      [11, 1],
+      [18, 2],
+      [25, 6],
+      [24, 8],
+    ],
+    (x) => (x % 2 === 0 ? dark : "#e2583c"),
   );
   s.poly(
     [
-      [12, 4],
-      [15, 0],
-      [18, 1],
-      [18, 4],
+      [18, 15],
+      [23, 14],
+      [23, 18],
     ],
-    "#6f7a45",
-  );
-  s.poly(
-    [
-      [15, 9],
-      [18, 9],
-      [18, 13],
-    ],
-    fin,
-  );
-  s.poly(
-    [
-      [8, 9],
-      [12, 9],
-      [12, 13],
-    ],
-    fin,
+    dark,
   );
   paintBody(s, {
-    from: 1,
-    to: 24,
-    center: 6,
-    up: [0, 3, 3.6, 3, 1],
-    down: [1, 3, 3.6, 2.6, 1],
-    bands: ["#5f7042", "#8d9a58", "#d9776a", "#e8c9a4", "#f3e6cb"],
+    from: 2,
+    to: 28,
+    center: 11,
+    up: [1, 6, 6, 4, 1.4],
+    down: [1.6, 4.4, 4.8, 3.4, 1.2],
+    bands: [red, "#d9452f", "#e8694d", "#f3a184", "#fbe3d3"],
   });
-  s.dots("#3f4a2c", [
-    [10, 3],
-    [13, 4],
-    [16, 4],
-    [19, 4],
-    [21, 5],
-    [8, 4],
-    [26, 5],
-    [26, 9],
+  s.poly(
+    [
+      [13, 11],
+      [19, 12],
+      [15, 16],
+    ],
+    dark,
+  );
+  // Gill cover
+  s.dots(dark, [
+    [11, 8],
+    [12, 9],
+    [12, 10],
+    [12, 11],
+    [11, 12],
   ]);
-  s.dots("#c25b52", [
-    [6, 6],
-    [6, 7],
-    [5, 7],
+  s.dots("#fff3d6", [
+    [6, 8],
+    [7, 8],
+    [6, 9],
   ]);
-  s.dots("#fff3d6", [[4, 4]]);
   s.dots(INK, [
-    [4, 5],
-    [1, 7],
-    [2, 7],
+    [7, 9],
+    [3, 13],
+    [4, 13],
+    [5, 13],
   ]);
+  s.outline(INK);
+  return s;
+}
+
+/** Scrambled blocks in the shape of a backward L, with some fish left in it. */
+function missingNoFish(): Sprite {
+  const s = new Sprite(32, 27);
+  const colors = ["#f3eef7", "#cbb8dc", "#8f7aa8", "#4b3f5e", "#f3eef7"];
+  function scramble(x: number, y: number) {
+    const block = (Math.floor(x / 3) * 7 + Math.floor(y / 2) * 13) % 11;
+    const bit = (x * 5 + y * 3 + block) % 4;
+    return colors[(block + (bit === 0 ? 1 : 0)) % colors.length];
+  }
+  for (let y = 1; y < 26; y++) {
+    for (let x = 1; x < 24; x++) {
+      if (y >= 14 || x >= 12) s.set(x, y, scramble(x, y));
+    }
+  }
+  // Rows of tiles that ended up in the wrong place
+  s.rect(14, 4, 6, 2, "#e8895f");
+  s.rect(17, 10, 7, 1, "#4b3f5e");
+  s.rect(9, 20, 8, 2, "#e8895f");
+  s.rect(3, 23, 5, 1, "#f3eef7");
+  s.poly(
+    [
+      [23, 17],
+      [31, 11],
+      [28, 18],
+      [31, 25],
+      [23, 21],
+    ],
+    scramble,
+  );
+  s.rect(4, 16, 4, 4, "#ffffff");
+  s.rect(5, 17, 2, 2, INK);
   s.outline(INK);
   return s;
 }
@@ -789,7 +825,7 @@ function rabidSquirrelFish(): Sprite {
 }
 
 export const FISH_SPRITES: Record<string, Sprite> = {
-  "rainbow-trout": rainbowTrout(),
+  "red-snapper": redSnapper(),
   bluegill: bluegill(),
   "raider-swordfish": raiderSwordfish(),
   "tutor-tuna": tutorTuna(),
@@ -797,6 +833,7 @@ export const FISH_SPRITES: Record<string, Sprite> = {
   "goldfin-sacks": goldfinSacks(),
   "rocket-fish": rocketFish(),
   "rabid-squirrel-fish": rabidSquirrelFish(),
+  "missingno-fish": missingNoFish(),
 };
 
 const COLLIE = {

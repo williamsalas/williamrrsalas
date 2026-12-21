@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderCompendium } from "../dialogs.ts";
-import { emptySave } from "../save.ts";
+import { addCatch, emptySave } from "../save.ts";
+import { BONUS_SPECIES, SPECIES } from "../species.ts";
 
 // jsdom can't draw, and what is drawn doesn't matter here
 beforeEach(() => {
@@ -10,6 +11,32 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("the compendium", () => {
+  const withStory = SPECIES.find((species) => species.story)!;
+
+  function open(caught: typeof SPECIES) {
+    const dialog = document.createElement("dialog");
+    const save = emptySave();
+    for (const species of caught) addCatch(save, { species, weight: 1 });
+    renderCompendium(dialog, save, vi.fn(), vi.fn());
+    return dialog;
+  }
+
+  it("tells a story only once its fish is caught", () => {
+    expect(open([]).textContent).not.toContain(withStory.story!.text);
+    expect(open([withStory]).textContent).toContain(withStory.story!.text);
+  });
+
+  it("hides the bonus species until it is caught", () => {
+    expect(open([]).querySelectorAll(".grid button")).toHaveLength(
+      SPECIES.length,
+    );
+    expect(open([BONUS_SPECIES]).querySelectorAll(".grid button")).toHaveLength(
+      SPECIES.length + 1,
+    );
+  });
 });
 
 describe("the compendium cheat", () => {

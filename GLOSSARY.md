@@ -12,8 +12,16 @@ _Avoid_: Fish type, item
 One individual fish that was landed, with its own weight.
 _Avoid_: Fish (when the species is meant)
 
+**Story**:
+A piece of William's life or work that some species unlock when caught, such as a school or a job. The joke about a species is its **note**, not its story.
+_Avoid_: Bio, description
+
+**Bonus species**:
+The one species that is hidden until it is caught. Completion does not need it.
+_Avoid_: Secret fish, ninth species
+
 **Rarity**:
-How hard a species is to find and land: common, rare or legendary.
+How hard a species is to find and land: common, rare or legendary. The bonus species has its own: glitch.
 _Avoid_: Tier, level
 
 **Compendium**:
@@ -21,7 +29,7 @@ The visitor's record of every species, showing which ones they have caught.
 _Avoid_: Collection, inventory, fishdex
 
 **Completion**:
-The point where the visitor has at least one catch of every species.
+The point where the visitor has at least one catch of every species, apart from the bonus species.
 _Avoid_: Winning, 100%
 
 **Fishing zone**:

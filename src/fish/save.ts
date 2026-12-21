@@ -1,4 +1,4 @@
-import { SPECIES } from "./species.ts";
+import { BONUS_SPECIES, SPECIES } from "./species.ts";
 import { rollWeight } from "./game.ts";
 import type { Catch, Rng } from "./game.ts";
 
@@ -36,7 +36,7 @@ export function parseSave(raw: string | null): Save {
   } catch {
     return save;
   }
-  for (const { id } of SPECIES) {
+  for (const { id } of [...SPECIES, BONUS_SPECIES]) {
     const record = data?.records?.[id];
     if (isAmount(record?.count) && record.count > 0 && isAmount(record?.best)) {
       save.records[id] = { count: record.count, best: record.best };
@@ -67,8 +67,9 @@ export function storeSave(save: Save) {
   }
 }
 
+/** How many species count towards completion, so without the bonus species. */
 export function caughtCount(save: Save): number {
-  return Object.keys(save.records).length;
+  return SPECIES.filter(({ id }) => save.records[id]).length;
 }
 
 export function totalCatches(save: Save): number {
@@ -96,9 +97,9 @@ export function addCatch(
   };
 }
 
-/** The cheat: one catch of every missing species. Real catches stay. */
+/** The cheat: one catch of every missing species, even the bonus one. */
 export function fillCompendium(save: Save, rng: Rng = Math.random) {
-  for (const species of SPECIES) {
+  for (const species of [...SPECIES, BONUS_SPECIES]) {
     if (save.records[species.id]) continue;
     addCatch(save, { species, weight: rollWeight(species, rng) });
   }

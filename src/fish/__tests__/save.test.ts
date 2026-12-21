@@ -7,7 +7,7 @@ import {
   formatDuration,
   parseSave,
 } from "../save.ts";
-import { SPECIES } from "../species.ts";
+import { BONUS_SPECIES, SPECIES } from "../species.ts";
 
 describe("addCatch", () => {
   it("tells a new species from a new record", () => {
@@ -41,6 +41,18 @@ describe("addCatch", () => {
     expect(
       addCatch(save, { species: SPECIES[0], weight: 1 }).justCompleted,
     ).toBe(false);
+  });
+});
+
+describe("the bonus species", () => {
+  it("is saved, but doesn't count towards completion", () => {
+    const save = emptySave();
+    addCatch(save, { species: BONUS_SPECIES, weight: 128 });
+    for (const species of SPECIES.slice(1)) {
+      expect(addCatch(save, { species, weight: 1 }).justCompleted).toBe(false);
+    }
+    expect(caughtCount(save)).toBe(SPECIES.length - 1);
+    expect(parseSave(JSON.stringify(save))).toEqual(save);
   });
 });
 
