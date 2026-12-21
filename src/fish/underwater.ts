@@ -158,16 +158,19 @@ function bedDepth(offset: number, deepest: number): number {
   return Math.max(8, heightAt(ledges, side) + rough);
 }
 
+/** How many positions the weeds have while they sway. */
+const SWAY_FRAMES = 6;
+
 /**
- * Paints everything below the waterline that never moves. The bed stays below
- * the fishing zone.
+ * Paints everything below the waterline, with the weeds apart because they
+ * sway. The bed stays below the fishing zone.
  */
 export function underwater(
   width: number,
   depth: number,
   zoneDepth: number,
   look: Depths,
-): Pixels {
+): { still: Pixels; weeds: Pixels[] } {
   const p = new Pixels(width, depth);
   const center = Math.round(width / 2);
   const steps = look.water.length;
@@ -206,31 +209,20 @@ export function underwater(
     Math.round(bedDepth(x - center, deepest)),
   );
 
-  // Weeds behind the bed, in clumps
+  // Weeds, in clumps
   const random = seededRandom(81);
+  const plants: { offset: number; kind: number; tall: number; lean: number }[] =
+    [];
   for (let offset = -470; offset < 470; offset += 4 + random() * 7) {
-    const x = Math.round(center + offset);
     const kind = random();
     const tall = 9 + random() ** 1.5 * 26;
     const lean = random() * 2 - 1;
-    const ground = bed[clamp(x, 0, width - 1)];
     if (noise(offset / 22, 0, 82) < 0.42) continue;
-    for (let i = 0; i < tall; i++) {
-      const y = ground - i;
-      if (y < 4) break;
-      const sway = Math.sin(i * 0.32 + offset) * 1.4 + lean * i * 0.14;
-      const light = Math.min(3, Math.floor((i / tall) * 3.6));
-      p.set(x + sway, y, look.weeds[light]);
-      if (kind < 0.45 && i > 2 && i % 3 === 0) {
-        const side = i % 2 ? 1 : -1;
-        p.set(x + sway + side, y, look.weeds[light]);
-        p.set(x + sway + side * 2, y - 1, look.weeds[Math.min(3, light + 1)]);
-      } else if (kind > 0.75) {
-        p.set(x + sway + 1, y, look.weeds[Math.max(0, light - 1)]);
-      }
-    }
+    plants.push({ offset, kind, tall, lean });
   }
 
+  // The bed and what lies on it, which covers the foot of the weeds
+  const solid = new Pixels(width, depth);
   // The bed in layers, with the light catching its edge
   bed.forEach((top, x) => {
     const at = x - center;
@@ -243,13 +235,13 @@ export function underwater(
       if (grain > 0.77) color = mix(color, look.ground[0], 0.35);
       else if (grain < 0.2) color = mix(color, look.ground[4], 0.55);
       if (deep < 4) color = tone(look.moss, 0.95 - deep * 0.25 - grain * 0.3);
-      p.set(x, y, color);
+      solid.set(x, y, color);
     }
   });
   const onBed = (offset: number, thing: Pixels, sink: number) => {
     const x = Math.round(center + offset);
     const ground = bed[clamp(x + (thing.width >> 1), 0, width - 1)];
-    p.stamp(thing, x, ground - thing.height + sink);
+    solid.stamp(thing, x, ground - thing.height + sink);
   };
   for (let offset = -470; offset < 470; offset += 5 + random() * 15) {
     const x = Math.round(center + offset);
@@ -260,7 +252,7 @@ export function underwater(
       mix(color, look.ground[3], clamp(0.25 + down / 110)),
     );
     if (x > -8 && x < width + 8) {
-      stone(p, x, top + down, size * 1.3, size * 0.9, colors);
+      stone(solid, x, top + down, size * 1.3, size * 0.9, colors);
     }
   }
   onBed(-134, WRECK, 3);
@@ -278,8 +270,40 @@ export function underwater(
   ] as const) {
     const x = Math.round(center + offset);
     if (down > bed[clamp(x, 0, width - 1)] + 7) {
-      p.stamp(thing, x, down);
+      solid.stamp(thing, x, down);
     }
   }
-  return p;
+  p.stamp(solid, 0, 0);
+
+  const weeds = Array.from({ length: SWAY_FRAMES }, (_, frame) => {
+    const layer = new Pixels(width, depth);
+    const phase = (frame / SWAY_FRAMES) * Math.PI * 2;
+    for (const { offset, kind, tall, lean } of plants) {
+      const x = Math.round(center + offset);
+      const ground = bed[clamp(x, 0, width - 1)];
+      const leaf = (dx: number, y: number, light: number) => {
+        const at = Math.round(x + dx);
+        if (!solid.has(at, y)) layer.set(at, y, look.weeds[clamp(light, 0, 3)]);
+      };
+      for (let i = 0; i < tall; i++) {
+        const y = ground - i;
+        if (y < 4) break;
+        // The further from its foot, the more it moves
+        const loose = Math.min(1, i / 7) * 1.4;
+        const sway =
+          Math.sin(i * 0.32 + offset + phase) * loose + lean * i * 0.14;
+        const light = Math.min(3, Math.floor((i / tall) * 3.6));
+        leaf(sway, y, light);
+        if (kind < 0.45 && i > 2 && i % 3 === 0) {
+          const side = i % 2 ? 1 : -1;
+          leaf(sway + side, y, light);
+          leaf(sway + side * 2, y - 1, light + 1);
+        } else if (kind > 0.75) {
+          leaf(sway + 1, y, light - 1);
+        }
+      }
+    }
+    return layer;
+  });
+  return { still: p, weeds };
 }

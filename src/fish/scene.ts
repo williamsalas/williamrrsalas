@@ -1,17 +1,25 @@
-import { RULES, MAX_STRAIN, ZONE } from "./game.ts";
+import { CAST_SECONDS, MAX_STRAIN, RULES, ZONE } from "./game.ts";
 import type { Game, Point } from "./game.ts";
+import { LEAP_SECONDS, PARADE_EDGE, paradeFish } from "./moments.ts";
+import type { Moment } from "./moments.ts";
 import {
   COLLIE_BODY,
   COLLIE_HEAD,
+  COLLIE_HEAD_BLINKING,
+  COLLIE_HEAD_PANTING,
   COLLIE_TAIL,
   COLLIE_TAIL_LOW,
   FISHERMAN,
+  FISHERMAN_BLINKING,
+  FISHERMAN_CASTING,
+  FISHERMAN_CHEERING,
   FISH_SPRITES,
   SANTA_HAT,
 } from "./sprites.ts";
 import { LOOKS } from "./seasons.ts";
 import type { Look, Season } from "./seasons.ts";
 import { underwater } from "./underwater.ts";
+import { Wildlife } from "./wildlife.ts";
 
 /** The screen has to fit the fishing zone and the boat above it. */
 const MIN_WIDTH = ZONE.width;
@@ -38,7 +46,12 @@ const HEAD = COLLIE_HEAD.toCanvas();
 const BODY = COLLIE_BODY.toCanvas();
 const TAIL = COLLIE_TAIL.toCanvas();
 const TAIL_LOW = COLLIE_TAIL_LOW.toCanvas();
+const HEAD_BLINKING = COLLIE_HEAD_BLINKING.toCanvas();
+const HEAD_PANTING = COLLIE_HEAD_PANTING.toCanvas();
 const MAN = FISHERMAN.toCanvas();
+const MAN_BLINKING = FISHERMAN_BLINKING.toCanvas();
+const MAN_CASTING = FISHERMAN_CASTING.toCanvas();
+const MAN_CHEERING = FISHERMAN_CHEERING.toCanvas();
 const HAT = SANTA_HAT.toCanvas();
 
 type Rgb = [number, number, number];
@@ -496,8 +509,11 @@ export function layout(width: number, height: number): View {
   };
 }
 
-/** Paints everything that never moves. */
-function backdrop(view: View, look: Look): HTMLCanvasElement {
+/** Paints everything that never moves, and the weeds in each position. */
+function backdrop(
+  view: View,
+  look: Look,
+): { still: HTMLCanvasElement; weeds: HTMLCanvasElement[] } {
   const canvas = document.createElement("canvas");
   canvas.width = view.width;
   canvas.height = view.height;
@@ -558,15 +574,47 @@ function backdrop(view: View, look: Look): HTMLCanvasElement {
   dock(paint, center + 73, horizon - 3, look.snow);
   const depth = view.height - water;
   const below = underwater(width, depth, ZONE.depth, look.depths);
-  ctx.drawImage(below.toCanvas(), 0, water);
-  return canvas;
+  ctx.drawImage(below.still.toCanvas(), 0, water);
+  return { still: canvas, weeds: below.weeds.map((layer) => layer.toCanvas()) };
 }
 
-interface Rod {
+interface Spot {
+  x: number;
+  y: number;
+}
+
+/** What the fisherman is doing. */
+interface Pose {
+  image: HTMLCanvasElement;
   lean: number;
+  /** How far the rod bends. */
   bend: number;
-  hand: { x: number; y: number };
-  tip: { x: number; y: number };
+  hand: Spot;
+  tip: Spot;
+}
+
+/** What the scene shows besides the game itself. */
+export interface Extras {
+  /** Where the keyboard aims. */
+  aim: Point | null;
+  /** The species that swim in color. */
+  caught: ReadonlySet<string>;
+  moment: Moment | null;
+}
+
+const ROD_LENGTH = 52;
+/** How steep the rod is held, in degrees. */
+const ROD_ANGLE = 42;
+/** The windup and the throw, both part of the cast. */
+const WINDUP_SECONDS = 0.26;
+const THROW_SECONDS = 0.12;
+/** How long the crew looks sad after an escape. */
+const SIGH_SECONDS = 1.6;
+
+/** Slow at both ends. */
+function ease(t: number): number {
+  const at = Math.min(1, Math.max(0, t));
+  return at * at * (3 - 2 * at);
 }
 
 interface Particle {
@@ -584,11 +632,14 @@ export class Scene {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private background: HTMLCanvasElement;
+  private weeds: HTMLCanvasElement[] = [];
+  private wildlife = new Wildlife();
   private particles: Particle[] = [];
   private drifting: { x: number; y: number; seed: number }[] = [];
   private season: Season;
   private time = 0;
   private happy = 0;
+  private sad = 0;
   private still: boolean;
 
   /** With `still` set, only the fish and the line move. */
@@ -627,7 +678,9 @@ export class Scene {
   }
 
   private paintSeason() {
-    this.background = backdrop(this.view, this.look);
+    const { still, weeds } = backdrop(this.view, this.look);
+    this.background = still;
+    this.weeds = weeds;
     // Wide screens need more to look just as full
     const { amount } = this.look.weather;
     const count = Math.round((amount * Math.max(200, this.view.width)) / 200);
@@ -664,6 +717,11 @@ export class Scene {
     this.happy = Math.max(this.happy, seconds);
   }
 
+  /** The fisherman and the collie droop for a moment. */
+  sigh() {
+    this.sad = SIGH_SECONDS;
+  }
+
   splash(x: number) {
     if (this.still) return;
     for (let i = 0; i < 10; i++) {
@@ -679,21 +737,40 @@ export class Scene {
     }
   }
 
-  draw(game: Game, dt: number, aim: Point | null, caught: Set<string>) {
+  draw(game: Game, dt: number, extras: Extras) {
     if (!this.still) this.time += dt;
     this.happy = Math.max(0, this.happy - dt);
+    this.sad = Math.max(0, this.sad - dt);
     const { ctx, view, time } = this;
+    const { aim, moment } = extras;
     const paint = painter(ctx);
-    ctx.drawImage(this.background, 0, 0);
-    this.drawGlints(paint);
-
     const { phase } = game;
     const pulling = phase.name === "reeling" && phase.pull > 0;
-    const bob = Math.round(Math.sin(time * 1.3) * 0.9);
-    this.drawFish(game, caught);
-    const rod = this.rod(game, bob, pulling);
-    this.drawLine(paint, game, rod.tip, pulling);
-    this.drawBoat(paint, game, bob, rod);
+    const resting = !moment && phase.name === "idle";
+    // A strong fish pulls the whole boat down a little
+    const bob = Math.round(Math.sin(time * 1.3) * 0.9) + (pulling ? 1 : 0);
+    const pose = this.pose(game, bob, moment);
+
+    ctx.drawImage(this.background, 0, 0);
+    const sway = Math.floor(time * 2.2) % this.weeds.length;
+    ctx.drawImage(this.weeds[sway], 0, view.water);
+    this.drawGlints(paint);
+    if (this.season !== "summer") this.drawSmoke(paint);
+    const place = { ...view, horizon: view.water - LAKE };
+    const alarmed = !resting && phase.name !== "waiting";
+    this.wildlife.draw(ctx, place, this.season, time, alarmed);
+
+    this.drawBubbles(paint);
+    this.drawFish(game, extras);
+    if (moment?.name === "parade") this.drawParade(moment);
+    this.drawLine(paint, game, pose.tip, pulling, moment);
+    this.drawBoat(paint, game, bob, pose, extras);
+    if (moment?.name === "landing") this.drawLanding(paint, moment, bob, dt);
+    if (this.season === "summer") {
+      const seconds = this.still ? 0 : dt;
+      const perch = resting ? pose.tip : null;
+      this.wildlife.drawFlies(ctx, place, seconds, perch);
+    }
     this.drawSurface(paint);
     if (phase.name === "bite") this.drawBite(paint, game.hook.x);
     if (aim && (phase.name === "idle" || phase.name === "waiting")) {
@@ -704,6 +781,39 @@ export class Scene {
     if (phase.name === "reeling") {
       this.drawMeter(paint, phase, view.water - 52 + bob);
     }
+  }
+
+  /** From the chimney of the cabin. */
+  private drawSmoke(paint: Paint) {
+    const { center, water } = this.view;
+    const top = water - LAKE - 25;
+    for (let i = 0; i < 7; i++) {
+      const age = (this.time * 0.16 + i / 7) % 1;
+      const x = center + 78 - age * 17 + Math.sin(age * 7 + i) * 1.5;
+      const size = 2 + Math.round(age * 2);
+      this.ctx.globalAlpha = 0.6 * (1 - age);
+      paint(x, top - age * 25, size, size, "#efe9e2");
+    }
+    this.ctx.globalAlpha = 1;
+  }
+
+  /** Something down there breathes. */
+  private drawBubbles(paint: Paint) {
+    const { center, height, water } = this.view;
+    const deepest = Math.max(ZONE.depth, height - water - 30);
+    this.ctx.globalAlpha = 0.55;
+    [-44, 50, 116].forEach((offset, stream) => {
+      const t = (this.time + 1 + stream * 2.6) % 7;
+      for (let i = 0; i < 4; i++) {
+        const up = (t - i * 0.4) * 24;
+        const y = (stream === 2 ? deepest * 0.62 : deepest) - up;
+        if (up < 0 || y < 3) continue;
+        const x = center + offset + Math.round(Math.sin(up * 0.16 + i) * 1.4);
+        const size = i === 1 ? 2 : 1;
+        paint(x, water + y, size, size, this.look.surface[0]);
+      }
+    });
+    this.ctx.globalAlpha = 1;
   }
 
   private drawGlints(paint: Paint) {
@@ -727,10 +837,15 @@ export class Scene {
     }
   }
 
-  private drawFish(game: Game, caught: Set<string>) {
+  private drawFish(game: Game, { caught, moment }: Extras) {
     const { ctx, view, time } = this;
     const { phase } = game;
     const busy = "fish" in phase ? phase.fish : null;
+    // They make room for the parade
+    const room =
+      moment?.name === "parade"
+        ? 1 - Math.min(1, moment.time * 2, (moment.length - moment.time) * 2)
+        : 1;
     for (const fish of game.fish) {
       const image = FISH_IMAGES[fish.species.id];
       // A species shows its colors once it has been caught
@@ -741,11 +856,9 @@ export class Scene {
       const hooked = fish === busy && phase.name === "reeling";
       ctx.globalAlpha = hooked
         ? 0.9
-        : (known ? 0.85 : 0.72) * Math.min(1, Math.max(0, edge / MURK));
-      const shake =
-        hooked && phase.name === "reeling" && phase.pull > 0
-          ? Math.round(Math.sin(performance.now() / 30))
-          : 0;
+        : (known ? 0.85 : 0.72) * Math.min(1, Math.max(0, edge / MURK)) * room;
+      const pulling = hooked && phase.pull > 0;
+      const shake = pulling ? Math.round(Math.sin(performance.now() / 30)) : 0;
       ctx.save();
       ctx.translate(
         Math.round(view.center + fish.x + shake),
@@ -753,67 +866,224 @@ export class Scene {
       );
       if (fish.direction === 1) ctx.scale(-1, 1);
       if (hooked) {
-        // Hangs from the hook by its mouth
+        // Hangs from the hook by its mouth, and beats its tail
         ctx.rotate(Math.PI / 2);
-        ctx.drawImage(picture, 0, -Math.round(image.height / 2));
+        const speed = pulling ? 38 : 110;
+        const beat = Math.round(Math.sin(performance.now() / speed) * 1.4);
+        this.drawSwimmer(picture, 0, beat);
       } else {
         // The mouth is at the fish's position when it reaches the hook
         const nose = fish === busy ? 0 : -Math.round(image.width / 2);
         const wiggle = Math.round(Math.sin(time * 5 + fish.key) * 0.6);
-        const half = Math.round(image.width * 0.6);
-        const top = -Math.round(image.height / 2);
-        ctx.drawImage(
-          picture,
-          0,
-          0,
-          half,
-          image.height,
-          nose,
-          top,
-          half,
-          image.height,
-        );
-        ctx.drawImage(
-          picture,
-          half,
-          0,
-          image.width - half,
-          image.height,
-          nose + half,
-          top + wiggle,
-          image.width - half,
-          image.height,
-        );
+        this.drawSwimmer(picture, nose, wiggle);
       }
       ctx.restore();
     }
     ctx.globalAlpha = 1;
   }
 
-  /** Where the rod is held, where it ends, and how far it bends. */
-  private rod(game: Game, bob: number, pulling: boolean): Rod {
+  /** A fish that faces left. The back part moves up and down by `beat`. */
+  private drawSwimmer(image: HTMLCanvasElement, nose: number, beat: number) {
+    const { width, height } = image;
+    const front = Math.round(width * 0.6);
+    const back = width - front;
+    const top = -Math.round(height / 2);
+    const { ctx } = this;
+    ctx.drawImage(image, 0, 0, front, height, nose, top, front, height);
+    ctx.drawImage(
+      image,
+      front,
+      0,
+      back,
+      height,
+      nose + front,
+      top + beat,
+      back,
+      height,
+    );
+  }
+
+  private drawParade({ time }: Moment) {
+    const { ctx, view } = this;
+    paradeFish(time).forEach((fish, i) => {
+      const image = FISH_IMAGES[fish.species.id].color;
+      ctx.save();
+      ctx.translate(
+        Math.round(view.center + fish.x),
+        Math.round(view.water + fish.depth),
+      );
+      if (fish.direction === 1) ctx.scale(-1, 1);
+      const edge = (PARADE_EDGE - Math.abs(fish.x)) / MURK;
+      ctx.globalAlpha = Math.min(1, Math.max(0, edge));
+      const beat = Math.round(Math.sin(time * 9 + i) * 1.2);
+      this.drawSwimmer(image, -Math.round(image.width / 2), beat);
+      ctx.restore();
+    });
+  }
+
+  /** The fish leaps out of the lake and into the fisherman's hands. */
+  private drawLanding(
+    paint: Paint,
+    moment: Extract<Moment, { name: "landing" }>,
+    bob: number,
+    dt: number,
+  ) {
+    const { ctx, view } = this;
+    const { time, from, species, isNew } = moment;
+    const image = FISH_IMAGES[species.id].color;
+    const { width, height } = image;
+    const held = view.water - DECK + bob - 19 - Math.floor(height / 2) + 1;
+    const leap = Math.min(1, time / LEAP_SECONDS);
+    // The legendary doesn't hold still, not even now
+    const wild = species.rarity === "legendary" && leap === 1;
+    const shake = wild ? Math.round(Math.sin(time * 45)) : 0;
+    const x = view.center + from * (1 - leap) + shake;
+    const y =
+      view.water + (held - view.water) * leap - Math.sin(leap * Math.PI) * 16;
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    // Up on its tail first, and then flat
+    const upright = leap < 0.5;
+    if (upright) ctx.rotate(Math.PI / 2);
+    const beat = Math.round(Math.sin(time * (wild ? 40 : 14)) * 1.3);
+    this.drawSwimmer(image, upright ? 0 : -Math.round(width / 2), beat);
+    ctx.restore();
+
+    // It drips
+    if (dt > 0 && Math.random() < (leap < 1 ? 0.8 : 0.16)) {
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * width * (upright ? 0.4 : 0.8),
+        y: y + height / 2,
+        vx: 0,
+        vy: 5,
+        life: 0.5,
+        color: this.look.surface[0],
+        gravity: 130,
+      });
+    }
+    if (leap < 1) return;
+    const stars = isNew ? 8 : 4;
+    for (let i = 0; i < stars; i++) {
+      const twinkle = Math.sin((time - LEAP_SECONDS) * 7 - i * 1.9);
+      if (twinkle < 0) continue;
+      const angle = (i / stars) * Math.PI * 2 + 0.4;
+      const sx = x + Math.cos(angle) * (width / 2 + 7);
+      const sy = held + Math.sin(angle) * (height / 2 + 5);
+      const color = i % 2 ? "#fff6d8" : "#ffd23f";
+      const size = twinkle > 0.6 ? 2 : 1;
+      paint(sx - size, sy, size * 2 + 1, 1, color);
+      paint(sx, sy - size, 1, size * 2 + 1, color);
+    }
+  }
+
+  /** How far heads hang after an escape, from 0 to 1. */
+  private droop(): number {
+    return ease((SIGH_SECONDS - this.sad) / 0.2) * ease(this.sad / 0.3);
+  }
+
+  private pose(game: Game, bob: number, moment: Moment | null): Pose {
     const { phase } = game;
     const { center, water } = this.view;
     const deck = water - DECK + bob;
-    const lean = pulling ? -1 : 0;
-    let bend = 0;
-    if (phase.name === "bite") bend = 5;
-    if (phase.name === "reeling") bend = pulling ? 13 : 7;
-    const swing =
-      phase.name === "casting" && phase.time < 0.35
-        ? Math.sin((phase.time / 0.35) * Math.PI) * 26
-        : 0;
-    return {
-      lean,
-      bend,
-      hand: { x: center + 7 + lean, y: deck - 3 },
-      tip: { x: center + 46 - swing, y: deck - 38 + bend - swing * 0.2 },
+    const pose: Pose = {
+      image: this.time % 4.7 > 4.55 ? MAN_BLINKING : MAN,
+      lean: 0,
+      bend: 0,
+      hand: { x: center + 7, y: deck - 3 },
+      tip: { x: 0, y: 0 },
     };
+    let angle = ROD_ANGLE - this.droop() * 16;
+    if (moment?.name === "landing" && moment.time < LEAP_SECONDS) {
+      // Swings the fish up
+      pose.image = MAN_CASTING;
+      pose.hand.y = deck - 9;
+      pose.bend = 6;
+      angle = ROD_ANGLE + 34 * ease(moment.time / LEAP_SECONDS);
+    } else if (moment) {
+      // The rod lies in the boat while he has his hands full
+      const waves = moment.name === "parade" && Math.sin(moment.time * 6) < 0;
+      pose.image = waves ? MAN : MAN_CHEERING;
+      pose.hand = { x: center + 14, y: deck + 3 };
+      angle = 30;
+    } else if (phase.name === "casting") {
+      const { time } = phase;
+      if (time < WINDUP_SECONDS) {
+        angle += 80 * ease(time / WINDUP_SECONDS);
+      } else {
+        const thrown = (time - WINDUP_SECONDS) / THROW_SECONDS;
+        const settled = ease((thrown - 1) / 2.4);
+        angle = thrown < 1 ? 122 - 102 * thrown : 20 + 22 * settled;
+      }
+      if (time < WINDUP_SECONDS + THROW_SECONDS) {
+        pose.image = MAN_CASTING;
+        pose.hand.y = deck - 9;
+      }
+    } else if (phase.name === "bite") {
+      pose.bend = 5;
+    } else if (phase.name === "reeling") {
+      const pulling = phase.pull > 0;
+      // Each tap lifts the rod, and a pull drags it down
+      const lift = pulling ? 0 : Math.max(0, 1 - phase.sinceTap / 0.22);
+      pose.lean = pulling || lift > 0.4 ? -1 : 0;
+      pose.bend = pulling ? 13 : 7 + lift * 3;
+      angle += lift * 9;
+      if (pulling && !this.still) {
+        pose.hand.y += Math.round(Math.sin(performance.now() / 40));
+      }
+    }
+    pose.hand.x += pose.lean;
+    const radians = (angle * Math.PI) / 180;
+    pose.tip = {
+      x: pose.hand.x + Math.cos(radians) * ROD_LENGTH,
+      y: pose.hand.y - Math.sin(radians) * ROD_LENGTH + pose.bend,
+    };
+    return pose;
   }
 
-  private drawBoat(paint: Paint, game: Game, bob: number, rod: Rod) {
+  private drawCollie(game: Game, deck: number, { moment }: Extras) {
     const { ctx, view, time } = this;
     const { phase } = game;
+    const cx = view.center;
+    const alert = phase.name === "bite" || phase.name === "reeling";
+    const happy = this.happy > 0 || moment !== null;
+    const wag = happy && Math.floor(performance.now() / 120) % 2 === 0;
+    // It hops when there is something to see
+    const excited = moment !== null || phase.name === "bite";
+    const hop =
+      excited && !this.still
+        ? Math.round(Math.abs(Math.sin(performance.now() / 95)) * 2)
+        : 0;
+    ctx.drawImage(wag ? TAIL : TAIL_LOW, cx - 20, deck - 6);
+    ctx.drawImage(BODY, cx - 42, deck - 8 - hop);
+
+    // Looks back at the fisherman now and then, and always at a landed fish
+    const back =
+      moment?.name === "landing" ||
+      (!alert && !happy && this.sad === 0 && time % 11 > 8.6);
+    const breath = Math.sin(time * 2) > 0.4 && !alert ? 1 : 0;
+    const droop = Math.round(this.droop() * 4);
+    const top = deck - 17 - hop - (alert ? 1 : 0) + breath + droop;
+    const blinking = time % 3.9 > 3.75;
+    ctx.save();
+    if (back) {
+      ctx.translate(cx - 18, top);
+      ctx.scale(-1, 1);
+    } else {
+      ctx.translate(cx - 45, top);
+    }
+    ctx.drawImage(happy ? HEAD_PANTING : blinking ? HEAD_BLINKING : HEAD, 0, 0);
+    if (this.season === "winter") ctx.drawImage(HAT, 6, -5);
+    ctx.restore();
+  }
+
+  private drawBoat(
+    paint: Paint,
+    game: Game,
+    bob: number,
+    pose: Pose,
+    extras: Extras,
+  ) {
+    const { ctx, view } = this;
     const cx = view.center;
     const deck = view.water - DECK + bob;
 
@@ -822,20 +1092,11 @@ export class Scene {
     paint(cx - 44, view.water - 2, 88, 2, "#2a1d1a");
     ctx.globalAlpha = 1;
 
-    // The collie
-    const alert = phase.name === "bite" || phase.name === "reeling";
-    const wagging = this.happy > 0;
-    const wag = wagging ? Math.floor(performance.now() / 120) % 2 === 0 : false;
-    const lift = alert ? 1 : 0;
-    ctx.drawImage(wag ? TAIL : TAIL_LOW, cx - 20, deck - 6);
-    ctx.drawImage(BODY, cx - 42, deck - 8);
-    const breath = Math.sin(time * 2) > 0.4 && !alert ? 1 : 0;
-    const headTop = deck - 17 - lift + breath;
-    ctx.drawImage(HEAD, cx - 45, headTop);
-    if (this.season === "winter") ctx.drawImage(HAT, cx - 39, headTop - 5);
+    this.drawCollie(game, deck, extras);
 
     // The fisherman sits at the exact center of the screen
-    ctx.drawImage(MAN, cx - 8 + rod.lean, deck - 19);
+    const droop = Math.round(this.droop() * 2);
+    ctx.drawImage(pose.image, cx - 8 + pose.lean, deck - 19 + droop);
 
     // Hull, higher at the bow
     const left = cx - 46;
@@ -858,7 +1119,7 @@ export class Scene {
     paint(right + 1, deck + 3, 1, 12, "#40261a");
 
     // The rod bends towards the fish
-    const { hand, tip, bend } = rod;
+    const { hand, tip, bend } = pose;
     let previous = hand;
     for (let i = 1; i <= 10; i++) {
       const t = i / 10;
@@ -881,19 +1142,31 @@ export class Scene {
   private drawLine(
     paint: Paint,
     game: Game,
-    tip: { x: number; y: number },
+    tip: Spot,
     pulling: boolean,
+    moment: Moment | null,
   ) {
     const { center, water } = this.view;
     const { phase, target, hook } = game;
     const color = pulling ? "#e2452f" : "#fdf3d8";
-    if (phase.name === "idle") {
-      line(paint, tip, { x: tip.x, y: tip.y + 14 }, color);
-      paint(tip.x, tip.y + 14, 2, 2, "#c93f2a");
+    // While he swings a fish up, it is still on the line
+    if (moment?.name === "landing" && moment.time < LEAP_SECONDS) {
+      const leap = moment.time / LEAP_SECONDS;
+      const x = center + moment.from * (1 - leap);
+      const y = water - 40 * leap - Math.sin(leap * Math.PI) * 16;
+      line(paint, tip, { x, y }, color);
+      return;
+    }
+    const release = WINDUP_SECONDS + THROW_SECONDS / 2;
+    const thrown = phase.name === "casting" && phase.time > release;
+    if (phase.name === "idle" || (phase.name === "casting" && !thrown)) {
+      const long = phase.name === "idle" ? 14 : 7;
+      line(paint, tip, { x: tip.x, y: tip.y + long }, color);
+      paint(tip.x, tip.y + long, 2, 2, "#c93f2a");
       return;
     }
     if (phase.name === "casting") {
-      const t = Math.min(1, Math.max(0, (phase.time - 0.25) / 0.45));
+      const t = Math.min(1, (phase.time - release) / (CAST_SECONDS - release));
       const end = {
         x: tip.x + (center + target.x - tip.x) * t,
         y: tip.y + (water - tip.y) * t * t - Math.sin(t * Math.PI) * 18,

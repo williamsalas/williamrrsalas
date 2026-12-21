@@ -1,0 +1,76 @@
+import { ZONE } from "./game.ts";
+import { SPECIES } from "./species.ts";
+import type { Species } from "./species.ts";
+import { FISH_SPRITES } from "./sprites.ts";
+
+/** A short scene between the game and a card. The visitor can skip it. */
+export type Moment = {
+  /** Seconds since it started. */
+  time: number;
+  /** Seconds until it ends. */
+  length: number;
+} & (
+  | {
+      name: "landing";
+      species: Species;
+      isNew: boolean;
+      /** Where the fish leaves the water, from the middle of the zone. */
+      from: number;
+    }
+  | { name: "parade" }
+);
+
+/** How long a landed fish is in the air before the fisherman has it. */
+export const LEAP_SECONDS = 0.5;
+const HOLD_SECONDS = 1.1;
+
+export function landing(
+  species: Species,
+  from: number,
+  isNew: boolean,
+): Moment {
+  const length = LEAP_SECONDS + HOLD_SECONDS;
+  return { name: "landing", time: 0, length, species, from, isNew };
+}
+
+/** Where the parade starts and ends, from the middle of the lake. */
+export const PARADE_EDGE = ZONE.width / 2 + 16;
+const PARADE_SPEED = 75;
+const PARADE_GAP = 16;
+/** Two rows that pass each other, so the parade stays short. */
+const PARADE_ROWS = [
+  { depth: 26, direction: -1, species: SPECIES.filter((_, i) => i % 2 === 0) },
+  { depth: 66, direction: 1, species: SPECIES.filter((_, i) => i % 2 === 1) },
+] as const;
+
+/** Every species swims past the boat once. */
+export function parade(): Moment {
+  const longest = Math.max(
+    ...PARADE_ROWS.map(({ species }) =>
+      species.reduce(
+        (sum, { id }) => sum + FISH_SPRITES[id].width + PARADE_GAP,
+        0,
+      ),
+    ),
+  );
+  const length = (PARADE_EDGE * 2 + longest) / PARADE_SPEED;
+  return { name: "parade", time: 0, length };
+}
+
+/** The middle of each fish in the parade, as a position in the fishing zone. */
+export function paradeFish(time: number) {
+  return PARADE_ROWS.flatMap(({ depth, direction, species }) => {
+    let behind = 0;
+    return species.map((one, i) => {
+      const size = FISH_SPRITES[one.id].width;
+      const swum = PARADE_SPEED * time - behind - size / 2;
+      behind += size + PARADE_GAP;
+      return {
+        species: one,
+        x: direction * (swum - PARADE_EDGE),
+        depth: depth + Math.sin(time * 3 + i * 1.3) * 4,
+        direction,
+      };
+    });
+  });
+}

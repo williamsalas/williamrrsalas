@@ -44,14 +44,6 @@ _Avoid_: Map, viewport
 The look of the lake: spring, summer, fall or winter. The visitor picks it, and it never changes which fish are in the lake.
 _Avoid_: Theme, weather
 
-**Sound**:
-Everything that can be heard, all of it made in code. It is off until the visitor turns it on, and it only repeats what the screen already shows.
-_Avoid_: Music, soundtrack
-
-**Jingle**:
-The few notes that play for a landed fish. Each rarity has its own.
-_Avoid_: Theme, song
-
 ### A single attempt
 
 **Cast**:
@@ -62,20 +54,8 @@ The short moment when a fish takes the hook and can be hooked.
 _Avoid_: Nibble, strike
 
 **Reel**:
-The part of an attempt between hooking a fish and landing it, where tapping at the wrong time can snap the line.
-_Avoid_: Minigame
-
-**Fight**:
-How one species behaves during the reel. Every species has its own, such as the swordfish's duel.
-_Avoid_: Pattern, difficulty
-
-**Beat**:
-One step of a fight, such as a pull or a leap. It decides what a tap does while it lasts.
-_Avoid_: Phase, state
-
-**Strain**:
-What one mistake during a fight does to the line. The third one snaps it.
-_Avoid_: Damage, strike, life
+The struggle between hooking a fish and landing it, where pulling at the wrong time can snap the line.
+_Avoid_: Fight, minigame
 
 **Landing**:
 The short scene after a won reel, where the fish leaps into the boat and the fisherman holds it up before the catch is shown.

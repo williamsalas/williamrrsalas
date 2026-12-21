@@ -2,6 +2,8 @@ import "./fish.less";
 import { renderCatch, renderCompendium, renderComplete } from "./dialogs.ts";
 import { Game, ZONE } from "./game.ts";
 import type { GameEvent, Point } from "./game.ts";
+import { landing, parade } from "./moments.ts";
+import type { Moment } from "./moments.ts";
 import {
   addCatch,
   caughtCount,
@@ -30,11 +32,8 @@ const dialogs = [catchDialog, compendium, complete];
 let save = loadSave();
 const game = new Game(Object.keys(save.records));
 let season = loadSeason();
-const scene = new Scene(
-  canvas,
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  season,
-);
+const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const scene = new Scene(canvas, still, season);
 /** Only set once someone plays with the keyboard. */
 let aim: Point | null = null;
 /** A short message that replaces the hint, and when it goes away. */
@@ -57,11 +56,44 @@ function isPaused() {
   return dialogs.some((dialog) => dialog.open);
 }
 
+/** The moment that is playing, and what comes after it. */
+let moment: Moment | null = null;
+let afterMoment = () => {};
+/** The latest landing. The fisherman holds the fish until its card closes. */
+let landed: Moment | null = null;
+
+function play(next: Moment, after: () => void) {
+  if (still) {
+    after();
+    return;
+  }
+  moment = next;
+  afterMoment = after;
+}
+
+function endMoment() {
+  moment = null;
+  afterMoment();
+}
+
+/** Whether a tap was for the moment. The first ones were still for the fish. */
+function skipMoment(): boolean {
+  if (!moment) return false;
+  if (moment.time > 0.45) endMoment();
+  return true;
+}
+
+function open(dialog: HTMLDialogElement) {
+  dialog.showModal();
+  openedAt = performance.now();
+}
+
 function showProgress() {
   byId("progress").textContent = `${caughtCount(save)}/${SPECIES.length}`;
 }
 
 function hintText(): string {
+  if (moment) return "";
   if (performance.now() < notice.until) return notice.text;
   const { phase } = game;
   // The pull is worth repeating, because it only comes with rarer fish
@@ -95,6 +127,7 @@ function handle(event: GameEvent) {
       break;
     case "escaped":
       scene.splash(game.hook.x);
+      scene.sigh();
       say(ESCAPED[event.reason]);
       break;
     case "caught": {
@@ -103,10 +136,13 @@ function handle(event: GameEvent) {
       showProgress();
       scene.splash(game.hook.x);
       scene.cheer(3);
-      renderCatch(catchDialog, event.result, news);
-      catchDialog.showModal();
-      openedAt = performance.now();
       celebrate = news.justCompleted;
+      const { species } = event.result;
+      landed = landing(species, game.hook.x, news.isNew);
+      play(landed, () => {
+        renderCatch(catchDialog, event.result, news);
+        open(catchDialog);
+      });
       break;
     }
   }
@@ -114,7 +150,7 @@ function handle(event: GameEvent) {
 
 // The taps that land a fish must not also close its card
 let openedAt = 0;
-/** Show the completion screen as soon as the open dialog closes. */
+/** Start the parade as soon as the open dialog closes. */
 let celebrate = false;
 for (const dialog of [catchDialog, complete]) {
   dialog.addEventListener(
@@ -129,11 +165,12 @@ for (const dialog of [catchDialog, complete]) {
 for (const dialog of dialogs) {
   dialog.addEventListener("close", () => {
     canvas.focus({ preventScroll: true });
-    if (!celebrate) return;
+    if (!celebrate || moment) return;
     celebrate = false;
-    renderComplete(complete, save);
-    complete.showModal();
-    openedAt = performance.now();
+    play(parade(), () => {
+      renderComplete(complete, save);
+      open(complete);
+    });
   });
 }
 compendium.addEventListener("click", (e) => {
@@ -147,6 +184,7 @@ function resetProgress() {
   game.reset();
   showProgress();
   celebrate = false;
+  moment = null;
   compendium.close();
 }
 
@@ -192,6 +230,7 @@ seasonButton.addEventListener("click", (e) => {
 
 canvas.addEventListener("pointerdown", (e) => {
   if (!e.isPrimary || e.button !== 0) return;
+  if (skipMoment()) return;
   aim = null;
   const spot = scene.toArt(e.clientX, e.clientY);
   const calm = game.phase.name === "idle" || game.phase.name === "waiting";
@@ -220,7 +259,7 @@ canvas.addEventListener("keydown", (e) => {
     aim.depth = Math.min(ZONE.depth - 6, Math.max(12, aim.depth + move[1]));
   } else if (e.key === " " || e.key === "Enter") {
     e.preventDefault();
-    if (e.repeat) return;
+    if (e.repeat || skipMoment()) return;
     aim ??= { ...game.target };
     game.tap({ ...aim });
   }
@@ -240,12 +279,17 @@ function frame(now: number) {
   last = now;
   if (!isPaused()) {
     game.tick(dt);
-    save.seconds += dt;
+    if (!moment) save.seconds += dt;
+    else if ((moment.time += dt) >= moment.length) endMoment();
     for (const event of game.takeEvents()) handle(event);
     const text = hintText();
     if (hint.textContent !== text) hint.textContent = text;
   }
-  scene.draw(game, dt, aim, new Set(Object.keys(save.records)));
+  scene.draw(game, dt, {
+    aim,
+    caught: new Set(Object.keys(save.records)),
+    moment: moment ?? (catchDialog.open && !still ? landed : null),
+  });
   requestAnimationFrame(frame);
 }
 

@@ -65,7 +65,8 @@ export const RULES: Record<Rarity, RarityRules> = {
   },
 };
 
-const CAST_SECONDS = 0.7;
+/** From the tap until the hook hits the water. */
+export const CAST_SECONDS = 0.7;
 const SINK_SPEED = 70;
 const APPROACH_SPEED = 60;
 /** Stops one long mash of the screen from landing a fish instantly. */
