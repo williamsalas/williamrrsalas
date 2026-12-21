@@ -86,13 +86,19 @@ export function BtcPage() {
   useEffect(() => {
     ALL_FUNDS.forEach((fund) => {
       const fundEntries = entries[fund.ticker] ?? [{ amount: "" }];
-      const toSave: { amount: string; buyPrice?: number; description?: string }[] =
-        [];
+      const toSave: {
+        amount: string;
+        buyPrice?: number;
+        description?: string;
+      }[] = [];
       for (const e of fundEntries) {
         const canonical = fund.toCanonical(e.amount, fund.nativeMode, prices);
         if (canonical === "" || parseFloat(canonical) === 0) continue;
-        const saved: { amount: string; buyPrice?: number; description?: string } =
-          { amount: canonical };
+        const saved: {
+          amount: string;
+          buyPrice?: number;
+          description?: string;
+        } = { amount: canonical };
         if (e.buyPrice != null) saved.buyPrice = e.buyPrice;
         if (e.description) saved.description = e.description;
         toSave.push(saved);
@@ -122,9 +128,7 @@ export function BtcPage() {
       setEntries((prev) => ({
         ...prev,
         [ticker]: prev[ticker].map((e, i) =>
-          i === index
-            ? { ...e, description: value || undefined }
-            : e,
+          i === index ? { ...e, description: value || undefined } : e,
         ),
       }));
     },
