@@ -7,5 +7,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
+    // Node 25 ships its own localStorage, which hides the one from jsdom.
+    execArgv: ["--no-experimental-webstorage"],
   },
 });
