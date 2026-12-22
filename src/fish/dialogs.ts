@@ -1,9 +1,15 @@
-import { BONUS_SPECIES, SPECIES, formatWeight } from "./species.ts";
-import type { Species } from "./species.ts";
+import {
+  BONUS_SPECIES,
+  SPECIES,
+  VARIANTS,
+  formatWeight,
+  fullName,
+} from "./species.ts";
+import type { Species, Variant } from "./species.ts";
 import type { Catch } from "./game.ts";
 import { caughtCount, formatDuration, totalCatches } from "./save.ts";
-import type { Save } from "./save.ts";
-import { FISH_SPRITES } from "./sprites.ts";
+import type { Save, addCatch } from "./save.ts";
+import { FISH_SPRITES, STICKERS, VARIANT_SPRITES } from "./sprites.ts";
 
 type Child = Node | string;
 
@@ -22,13 +28,36 @@ function el<K extends keyof HTMLElementTagNameMap>(
 }
 
 /** The fish, or only its shape while it hasn't been caught. */
-function picture(species: Species, scale: number, caught = true) {
-  const sprite = FISH_SPRITES[species.id];
+function picture(
+  species: Species,
+  scale: number,
+  { caught = true, variant }: { caught?: boolean; variant?: Variant } = {},
+) {
+  const sprites = variant ? VARIANT_SPRITES[variant] : FISH_SPRITES;
+  const sprite = sprites[species.id];
   const canvas = sprite.toCanvas(caught ? undefined : "#8f7a58");
   canvas.className = "fish-picture";
   canvas.style.width = `${sprite.width * scale}px`;
   canvas.setAttribute("aria-hidden", "true");
   return canvas;
+}
+
+/** The variants of a species that were caught at least once. */
+function caughtVariants(species: Species, save: Save): Variant[] {
+  return VARIANTS.filter((variant) => save.records[species.id]?.[variant]);
+}
+
+/** One for each variant, for the corner of a picture. */
+function stickers(variants: Variant[]): Child[] {
+  if (variants.length === 0) return [];
+  const images = variants.map((variant) => {
+    const canvas = STICKERS[variant].toCanvas();
+    canvas.className = `sticker sticker--${variant}`;
+    return canvas;
+  });
+  const corner = el("span", { className: "stickers" }, ...images);
+  corner.setAttribute("aria-hidden", "true");
+  return [corner];
 }
 
 function rarityLabel(species: Species) {
@@ -49,17 +78,55 @@ function closeButton(dialog: HTMLDialogElement, label: string) {
 
 export function renderCatch(
   dialog: HTMLDialogElement,
-  { species, weight }: Catch,
-  { isNew, isRecord }: { isNew: boolean; isRecord: boolean },
+  { species, variant, weight }: Catch,
+  { isNew, isNewVariant, isRecord }: ReturnType<typeof addCatch>,
 ) {
-  const tag = isNew ? "new species!" : isRecord ? "new record!" : "";
+  let tag = isNew ? "new species!" : isRecord ? "new record!" : "";
+  if (isNewVariant) {
+    tag = isNew
+      ? `new species, and it's ${variant}!`
+      : `new ${variant} sticker!`;
+  }
   dialog.replaceChildren(
     el("p", { className: "lead" }, "you caught a"),
-    el("h2", { id: "catch-name" }, species.name),
-    el("div", { className: "frame" }, picture(species, 5)),
+    el("h2", { id: "catch-name" }, fullName(species, variant)),
+    el(
+      "div",
+      { className: "frame" },
+      picture(species, 5, { variant }),
+      ...stickers(isNewVariant ? [variant!] : []),
+    ),
     el("p", { className: "weight" }, formatWeight(weight)),
     el("p", {}, rarityLabel(species)),
     el("p", { className: "tag" }, tag),
+    closeButton(dialog, "keep fishing"),
+  );
+}
+
+/** For every species in one variant. The bonus species isn't needed. */
+export function renderVariantComplete(
+  dialog: HTMLDialogElement,
+  save: Save,
+  variant: Variant,
+) {
+  dialog.replaceChildren(
+    el("p", { className: "lead" }, `${variant} compendium complete`),
+    el(
+      "h2",
+      { id: "complete-title" },
+      `every fish in the lake, all ${variant}`,
+    ),
+    el(
+      "div",
+      { className: "frame parade" },
+      ...SPECIES.map((species) => picture(species, 2, { variant })),
+    ),
+    el(
+      "p",
+      {},
+      `${formatDuration(save.seconds)} on the water, ${totalCatches(save)} fish caught`,
+    ),
+    el("p", {}, "nobody on shore is going to believe this."),
     closeButton(dialog, "keep fishing"),
   );
 }
@@ -92,10 +159,12 @@ export function renderComplete(dialog: HTMLDialogElement, save: Save) {
 
 function renderEntry(species: Species, save: Save): Child[] {
   const record = save.records[species.id];
+  const variants = caughtVariants(species, save);
   const frame = el(
     "div",
     { className: "frame" },
-    picture(species, 4, !!record),
+    picture(species, 4, { caught: !!record }),
+    ...stickers(variants),
   );
   if (!record) {
     return [
@@ -110,7 +179,14 @@ function renderEntry(species: Species, save: Save): Child[] {
     el("h3", {}, species.name),
     el("p", {}, rarityLabel(species)),
     el("p", {}, `biggest: ${formatWeight(record.best)}`),
-    el("p", {}, `caught: ${record.count}`),
+    el(
+      "p",
+      {},
+      [
+        `caught: ${record.count}`,
+        ...variants.map((variant) => `${variant}: ${record[variant]}`),
+      ].join(", "),
+    ),
     el("p", { className: "note" }, species.note),
   ];
 }
@@ -137,14 +213,18 @@ export function renderCompendium(
   for (const species of hasBonus ? [...SPECIES, BONUS_SPECIES] : SPECIES) {
     const scale = Math.min(2, 66 / FISH_SPRITES[species.id].width);
     const caught = !!save.records[species.id];
+    const variants = caughtVariants(species, save);
     const button = el(
       "button",
       { type: "button", onclick: () => select(species) },
       caught ? picture(species, scale) : "?",
+      ...stickers(variants),
     );
     button.setAttribute(
       "aria-label",
-      caught ? species.name : `Not caught yet, ${species.rarity}`,
+      caught
+        ? [species.name, ...variants.map((v) => `${v} sticker`)].join(", ")
+        : `Not caught yet, ${species.rarity}`,
     );
     buttons.set(species, button);
     grid.append(button);

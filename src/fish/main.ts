@@ -1,7 +1,12 @@
 import "./fish.less";
 import { loadAnalytics } from "../lib/analytics.ts";
 import { wavingCrew } from "./crew.ts";
-import { renderCatch, renderCompendium, renderComplete } from "./dialogs.ts";
+import {
+  renderCatch,
+  renderCompendium,
+  renderComplete,
+  renderVariantComplete,
+} from "./dialogs.ts";
 import type { Beat } from "./fights.ts";
 import { Game, ZONE } from "./game.ts";
 import type { GameEvent, Point } from "./game.ts";
@@ -34,6 +39,7 @@ import {
 } from "./sounds.ts";
 import { Speaker, loadSound, storeSound } from "./speaker.ts";
 import { BONUS_SPECIES, SPECIES } from "./species.ts";
+import type { Variant } from "./species.ts";
 import { SEASON_ICONS, SOUND_ICONS } from "./sprites.ts";
 import { titleSprite } from "./title.ts";
 
@@ -225,13 +231,16 @@ function handle(event: GameEvent) {
       showProgress();
       scene.splash(game.hook.x);
       scene.cheer(3);
-      celebrate = news.justCompleted;
-      const { species } = event.result;
-      const special = news.isNew || news.isRecord;
+      const { species, variant } = event.result;
+      // One catch can finish both. The normal parade is the finale.
+      parades = [];
+      if (news.justCompletedVariant) parades.push(variant);
+      if (news.justCompleted) parades.push(undefined);
+      const special = news.isNew || news.isRecord || !!variant;
       speaker.playBeat(null);
       speaker.play(splash(1));
       speaker.play(jingle(species.rarity, special), still ? 0 : LEAP_SECONDS);
-      landed = landing(species, game.hook.x, news.isNew);
+      landed = landing(event.result, game.hook.x, news.isNew);
       play(landed, () => {
         renderCatch(catchDialog, event.result, news);
         open(catchDialog);
@@ -250,8 +259,11 @@ function handle(event: GameEvent) {
 
 // The taps that land a fish must not also close its card
 let openedAt = 0;
-/** Start the parade as soon as the open dialog closes. */
-let celebrate = false;
+/**
+ * Each starts as soon as the open dialog closes, and ends with a card of its
+ * own. The normal parade has no variant.
+ */
+let parades: (Variant | undefined)[] = [];
 for (const dialog of [catchDialog, complete]) {
   dialog.addEventListener(
     "click",
@@ -265,11 +277,12 @@ for (const dialog of [catchDialog, complete]) {
 for (const dialog of dialogs) {
   dialog.addEventListener("close", () => {
     canvas.focus({ preventScroll: true });
-    if (!celebrate || moment) return;
-    celebrate = false;
+    if (parades.length === 0 || moment) return;
+    const variant = parades.shift();
     speaker.play(fanfare);
-    play(parade(), () => {
-      renderComplete(complete, save);
+    play(parade(variant), () => {
+      if (variant) renderVariantComplete(complete, save, variant);
+      else renderComplete(complete, save);
       open(complete);
     });
   });
@@ -286,7 +299,7 @@ function resetProgress() {
   storeSave(save);
   game.reset();
   showProgress();
-  celebrate = false;
+  parades = [];
   moment = null;
   compendium.close();
 }
@@ -296,7 +309,7 @@ function cheat() {
   storeSave(save);
   game.reset(Object.keys(save.records));
   showProgress();
-  celebrate = true;
+  parades = [undefined];
   renderCompendium(compendium, save, resetProgress, cheat);
   compendium.querySelector(".count")!.prepend("woof! ");
 }

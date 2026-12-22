@@ -1,3 +1,5 @@
+import type { Variant } from "./species.ts";
+
 /**
  * All of the pixel art, drawn in code so there are no images to download.
  * Every sprite faces left.
@@ -837,6 +839,71 @@ export const FISH_SPRITES: Record<string, Sprite> = {
   "rocket-fish": rocketFish(),
   "rabid-squirrel-fish": rabidSquirrelFish(),
   "missingno-fish": missingNoFish(),
+};
+
+/** From 0 to 1, as bright as it looks. */
+function brightness(color: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  return (r * 0.3 + g * 0.59 + b * 0.11) / 255;
+}
+
+/**
+ * A copy in other colors, from dark to light. Uses all of them, however dark
+ * or light the fish is. The outline stays.
+ */
+function recolor(sprite: Sprite, colors: string[]): Sprite {
+  const copy = new Sprite(sprite.width, sprite.height);
+  const painted: [x: number, y: number, light: number][] = [];
+  for (let y = 0; y < sprite.height; y++) {
+    for (let x = 0; x < sprite.width; x++) {
+      const color = sprite.get(x, y);
+      if (color === INK) copy.set(x, y, INK);
+      else if (color) painted.push([x, y, brightness(color)]);
+    }
+  }
+  const lights = painted.map(([, , light]) => light);
+  const darkest = Math.min(...lights);
+  const range = Math.max(...lights) - darkest || 1;
+  for (const [x, y, light] of painted) {
+    const share = (light - darkest) / range;
+    copy.set(x, y, colors[Math.round(share * (colors.length - 1))]);
+  }
+  return copy;
+}
+
+const GOLD = ["#a85f14", "#dd8f14", "#f8b81c", "#ffd52e", "#ffee74", "#fffdea"];
+
+export const VARIANT_SPRITES: Record<Variant, Record<string, Sprite>> = {
+  golden: Object.fromEntries(
+    Object.entries(FISH_SPRITES).map(([id, sprite]) => [
+      id,
+      recolor(sprite, GOLD),
+    ]),
+  ),
+};
+
+/** Stuck on a compendium entry once that variant has been caught. */
+export const STICKERS: Record<Variant, Sprite> = {
+  golden: fromRows(
+    [
+      ".......w.......",
+      "......wyw......",
+      "......wyw......",
+      ".....wyyyw.....",
+      "wwwwwwyyywwwwww",
+      "wyyyyylyyyyyyow",
+      ".wyyylllyyyoow.",
+      "..wyyylyyyyow..",
+      "...wyyyyyyow...",
+      "...wyyyyyyow...",
+      "..wyyyyyyyyow..",
+      "..wyyyywyyyow..",
+      ".wyyyww.wwyoow.",
+      ".wyww.....wwow.",
+      ".ww.........ww.",
+    ],
+    { w: "#ffffff", y: "#f7c42e", l: "#fffbe0", o: "#c9851c" },
+  ),
 };
 
 const COLLIE = {

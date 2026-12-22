@@ -1,6 +1,7 @@
 import { ZONE } from "./game.ts";
+import type { Catch } from "./game.ts";
 import { SPECIES } from "./species.ts";
-import type { Species } from "./species.ts";
+import type { Species, Variant } from "./species.ts";
 import { FISH_SPRITES } from "./sprites.ts";
 
 /** A short scene between the game and a card. The visitor can skip it. */
@@ -13,11 +14,12 @@ export type Moment = {
   | {
       name: "landing";
       species: Species;
+      variant?: Variant;
       isNew: boolean;
       /** Where the fish leaves the water, from the middle of the zone. */
       from: number;
     }
-  | { name: "parade" }
+  | { name: "parade"; variant?: Variant }
 );
 
 /** How long a landed fish is in the air before the fisherman has it. */
@@ -25,12 +27,12 @@ export const LEAP_SECONDS = 0.5;
 const HOLD_SECONDS = 1.1;
 
 export function landing(
-  species: Species,
+  { species, variant }: Catch,
   from: number,
   isNew: boolean,
 ): Moment {
   const length = LEAP_SECONDS + HOLD_SECONDS;
-  return { name: "landing", time: 0, length, species, from, isNew };
+  return { name: "landing", time: 0, length, species, variant, from, isNew };
 }
 
 /** Where the parade starts and ends, from the middle of the lake. */
@@ -43,8 +45,8 @@ const PARADE_ROWS = [
   { depth: 66, direction: 1, species: SPECIES.filter((_, i) => i % 2 === 1) },
 ] as const;
 
-/** Every species swims past the boat once. */
-export function parade(): Moment {
+/** Every species swims past the boat once, all in the same colors. */
+export function parade(variant?: Variant): Moment {
   const longest = Math.max(
     ...PARADE_ROWS.map(({ species }) =>
       species.reduce(
@@ -54,7 +56,7 @@ export function parade(): Moment {
     ),
   );
   const length = (PARADE_EDGE * 2 + longest) / PARADE_SPEED;
-  return { name: "parade", time: 0, length };
+  return { name: "parade", time: 0, length, variant };
 }
 
 /** The middle of each fish in the parade, as a position in the fishing zone. */

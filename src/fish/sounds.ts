@@ -661,7 +661,7 @@ function sing(
 const JINGLE_BEAT = 0.095;
 const FANFARE_BEAT = 0.13;
 
-/** `special` is for a new species or a new record. */
+/** `special` is for a new species, a new record or a golden fish. */
 export function jingle(rarity: Rarity, special: boolean): Sound {
   return (stage) => {
     const tune = JINGLES[rarity];

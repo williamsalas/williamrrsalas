@@ -1,5 +1,9 @@
 export type Rarity = "common" | "rare" | "legendary" | "glitch";
 
+/** A rare look that any species can have. */
+export type Variant = "golden";
+export const VARIANTS: readonly Variant[] = ["golden"];
+
 export interface Species {
   id: string;
   name: string;
@@ -80,6 +84,12 @@ export const BONUS_SPECIES: Species = {
   weight: [128, 128],
   note: "It shouldn't be in this lake, or in any lake. Your progress is fine. Probably.",
 };
+
+/** "Golden Bluegill", or only the species without a variant. */
+export function fullName({ name }: Species, variant?: Variant): string {
+  if (!variant) return name;
+  return `${variant[0].toUpperCase()}${variant.slice(1)} ${name}`;
+}
 
 export function formatWeight(pounds: number): string {
   return `${pounds.toFixed(1)} lb`;

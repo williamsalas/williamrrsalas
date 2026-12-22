@@ -1,10 +1,13 @@
-import { BONUS_SPECIES, SPECIES } from "./species.ts";
+import { BONUS_SPECIES, SPECIES, VARIANTS } from "./species.ts";
+import type { Variant } from "./species.ts";
 import { rollWeight } from "./game.ts";
 import type { Catch, Rng } from "./game.ts";
 
 const SAVE_KEY = "gone-fishing";
 
-export interface SpeciesRecord {
+/** Also counts each variant, once there is one to count. */
+export interface SpeciesRecord extends Partial<Record<Variant, number>> {
+  /** Every catch, with the variants. */
   count: number;
   /** Heaviest catch, in pounds. */
   best: number;
@@ -40,6 +43,10 @@ export function parseSave(raw: string | null): Save {
     const record = data?.records?.[id];
     if (isAmount(record?.count) && record.count > 0 && isAmount(record?.best)) {
       save.records[id] = { count: record.count, best: record.best };
+      for (const variant of VARIANTS) {
+        const caught = record[variant];
+        if (isAmount(caught) && caught > 0) save.records[id][variant] = caught;
+      }
     }
   }
   if (isAmount(data?.seconds)) save.seconds = data.seconds;
@@ -79,21 +86,40 @@ export function totalCatches(save: Save): number {
 /** Records a catch, and says what was special about it. */
 export function addCatch(
   save: Save,
-  { species, weight }: Catch,
-): { isNew: boolean; isRecord: boolean; justCompleted: boolean } {
+  { species, variant, weight }: Catch,
+): {
+  isNew: boolean;
+  /** Whether it is the first of its variant, which earns a sticker. */
+  isNewVariant: boolean;
+  isRecord: boolean;
+  justCompleted: boolean;
+  /** Whether every species has now been caught in this variant. */
+  justCompletedVariant: boolean;
+} {
   const previous = save.records[species.id];
   save.records[species.id] = {
+    ...previous,
     count: (previous?.count ?? 0) + 1,
     best: Math.max(previous?.best ?? 0, weight),
   };
+  if (variant) {
+    save.records[species.id][variant] = (previous?.[variant] ?? 0) + 1;
+  }
+  const isNewVariant = !!variant && !previous?.[variant];
   const justCompleted = !save.completed && caughtCount(save) === SPECIES.length;
   if (justCompleted) {
     save.completed = { seconds: save.seconds, catches: totalCatches(save) };
   }
   return {
     isNew: !previous,
+    isNewVariant,
     isRecord: !!previous && weight > previous.best,
     justCompleted,
+    // The bonus species isn't needed, so it can't be the last one either
+    justCompletedVariant:
+      isNewVariant &&
+      species !== BONUS_SPECIES &&
+      SPECIES.every(({ id }) => save.records[id]?.[variant]),
   };
 }
 
