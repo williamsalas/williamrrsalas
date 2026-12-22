@@ -157,6 +157,36 @@ export function renderComplete(dialog: HTMLDialogElement, save: Save) {
   );
 }
 
+/** The picture and the name. A tap shows the next look that was caught. */
+function lookSwitcher(species: Species, variants: Variant[]): Child[] {
+  const looks = [undefined, ...variants];
+  let shown = 0;
+  let fish = picture(species, 4);
+  const name = el("h3", {}, species.name);
+  const frame = el(
+    "button",
+    { type: "button", className: "frame", onclick: showNext },
+    fish,
+    ...stickers(variants),
+  );
+
+  function describe() {
+    const next = looks[(shown + 1) % looks.length] ?? "normal";
+    frame.setAttribute("aria-label", `Show the ${next} one`);
+  }
+  function showNext() {
+    shown = (shown + 1) % looks.length;
+    const variant = looks[shown];
+    const other = picture(species, 4, { variant });
+    fish.replaceWith(other);
+    fish = other;
+    name.textContent = fullName(species, variant);
+    describe();
+  }
+  describe();
+  return [frame, name];
+}
+
 function renderEntry(species: Species, save: Save): Child[] {
   const record = save.records[species.id];
   const variants = caughtVariants(species, save);
@@ -164,7 +194,6 @@ function renderEntry(species: Species, save: Save): Child[] {
     "div",
     { className: "frame" },
     picture(species, 4, { caught: !!record }),
-    ...stickers(variants),
   );
   if (!record) {
     return [
@@ -175,8 +204,9 @@ function renderEntry(species: Species, save: Save): Child[] {
     ];
   }
   return [
-    frame,
-    el("h3", {}, species.name),
+    ...(variants.length > 0
+      ? lookSwitcher(species, variants)
+      : [frame, el("h3", {}, species.name)]),
     el("p", {}, rarityLabel(species)),
     el("p", {}, `biggest: ${formatWeight(record.best)}`),
     el(

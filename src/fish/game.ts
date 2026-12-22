@@ -56,7 +56,7 @@ export const RULES: Record<Rarity, RarityRules> = {
 };
 
 /** How many of the fish that swim in are golden, whatever the species. */
-export const GOLDEN_CHANCE = 0.05;
+export const GOLDEN_CHANCE = 0.025;
 
 /** From the tap until the hook hits the water. */
 export const CAST_SECONDS = 0.7;

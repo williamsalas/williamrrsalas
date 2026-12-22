@@ -193,7 +193,7 @@ describe("pickSpecies", () => {
 });
 
 describe("golden fish", () => {
-  it("are about one in twenty of the fish that swim in", () => {
+  it("are about one in forty of the fish that swim in", () => {
     const game = new Game([], seeded(5));
     const golden = new Map<number, boolean>();
     for (let i = 0; i < 20000; i++) {
@@ -202,8 +202,8 @@ describe("golden fish", () => {
     }
     const share = [...golden.values()].filter(Boolean).length / golden.size;
     expect(golden.size).toBeGreaterThan(2000);
-    expect(share).toBeGreaterThan(GOLDEN_CHANCE - 0.015);
-    expect(share).toBeLessThan(GOLDEN_CHANCE + 0.015);
+    expect(share).toBeGreaterThan(GOLDEN_CHANCE - 0.01);
+    expect(share).toBeLessThan(GOLDEN_CHANCE + 0.01);
   });
 
   it.each(["golden", undefined] as const)("are caught as they are: %s", (v) => {

@@ -251,6 +251,16 @@ dialog {
   margin: 12px @px;
 }
 
+// Still looks like a picture, but a tap changes it
+button.frame {
+  width: calc(100% - 2 * @px);
+  box-shadow: none;
+
+  &:hover:not(:disabled) {
+    background: @parchment-dark;
+  }
+}
+
 .stickers {
   position: absolute;
   top: 6px;
