@@ -77,6 +77,17 @@ describe("every fight", () => {
     }
   });
 
+  it("reels the fish in on the side it was hooked on", () => {
+    const fight = start("bluegill");
+    while (fight.progress < 0.8) {
+      fight.tap();
+      wait(fight, 0.3);
+    }
+    const right = fightSpot(fight, { x: 60, depth: 40 }).x;
+    expect(right).toBeGreaterThan(0);
+    expect(fightSpot(fight, { x: -60, depth: 40 }).x).toBeCloseTo(-right);
+  });
+
   it("never snaps the line on the first mistake", () => {
     expect(MAX_STRAIN).toBeGreaterThan(1);
     for (const id of ALL) {
@@ -198,6 +209,13 @@ describe("the rabid squirrel fish", () => {
     }
     expect(fight.beat).toBe("calm");
     expect(fight.strain).toBe(0);
+  });
+
+  it("climbs on the side it was hooked on", () => {
+    const fight = start("rabid-squirrel-fish");
+    until(fight, "climb", true);
+    expect(fightSpot(fight, { x: 40, depth: 60 }).x).toBeGreaterThan(0);
+    expect(fightSpot(fight, { x: -40, depth: 60 }).x).toBeLessThan(0);
   });
 
   it("strains the line when it reaches the boat", () => {
