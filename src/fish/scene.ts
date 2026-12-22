@@ -592,8 +592,6 @@ const STEEPEST = 60;
 const WINDUP_ANGLE = 122;
 /** Degrees per second, when he moves the rod without casting. */
 const ROD_SPEED = 90;
-/** Casts closer to the middle than this don't make him turn around. */
-const TURN_FROM = 6;
 /** How far a slack line hangs down, at most. */
 const MAX_SAG = 11;
 /** The windup and the throw, both part of the cast. */
@@ -1076,8 +1074,9 @@ export class Scene {
   /** Turns the fisherman to the cast, and moves the rod and line with it. */
   private handleRod({ phase, target }: Game, dt: number) {
     if (phase.name === "casting") {
+      // The same rule as for the fish, or the line could cross the boat
       const facing = target.x < 0 ? -1 : 1;
-      if (facing !== this.facing && Math.abs(target.x) >= TURN_FROM) {
+      if (facing !== this.facing) {
         this.facing = facing;
         // The rod stays where it was, which is now behind him
         this.rodAngle = 180 - this.rodAngle;
