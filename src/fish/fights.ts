@@ -310,7 +310,7 @@ export function climbed(fight: Fight): number {
 
 /** Between two turns of the darting squirrel. */
 export const DASH_SECONDS = 0.27;
-/** Where the boat's line pulls the fish to. */
+/** Where the line pulls the fish to, on the side that it was hooked on. */
 const BOAT_X = 30;
 
 /**
@@ -323,7 +323,7 @@ export function fightSpot(
 ): Point & { speed: number } {
   const { progress, time, beat } = fight;
   const side = from.x < 0 ? -1 : 1;
-  const x = from.x + (BOAT_X - from.x) * progress * 0.7;
+  const x = from.x + (side * BOAT_X - from.x) * progress * 0.7;
   const depth = from.depth * (1 - progress) + 4 * progress;
   const speed = 55;
   // A fish that lies level needs room for its tail on narrow screens
@@ -372,7 +372,7 @@ export function fightSpot(
       };
     case "rush":
     case "climb":
-      return { x: 58, depth: 0, speed: 130 };
+      return { x: side * 58, depth: 0, speed: 130 };
     default:
       return { x, depth, speed };
   }

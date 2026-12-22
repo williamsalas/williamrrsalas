@@ -33,3 +33,24 @@ export function line(
     );
   }
 }
+
+/** A line that hangs down by `sag` in the middle, or arcs up if negative. */
+export function hangingLine(
+  paint: Paint,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  sag: number,
+  color: string,
+) {
+  const parts = 12;
+  let previous = from;
+  for (let i = 1; i <= parts; i++) {
+    const t = i / parts;
+    const next = {
+      x: from.x + (to.x - from.x) * t,
+      y: from.y + (to.y - from.y) * t + 4 * t * (1 - t) * sag,
+    };
+    line(paint, previous, next, color);
+    previous = next;
+  }
+}

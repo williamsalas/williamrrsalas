@@ -27,7 +27,7 @@ import {
   SANTA_HAT,
   WOOF,
 } from "./sprites.ts";
-import { line, painter } from "./paint.ts";
+import { hangingLine, line, painter } from "./paint.ts";
 import type { Paint } from "./paint.ts";
 import { LOOKS } from "./seasons.ts";
 import type { Look, Season } from "./seasons.ts";
@@ -561,8 +561,8 @@ interface Spot {
 interface Pose {
   image: HTMLCanvasElement;
   lean: number;
-  /** How far the rod bends. */
-  bend: number;
+  /** How far the rod bends towards the hook. */
+  bend: Spot;
   hand: Spot;
   tip: Spot;
 }
@@ -577,8 +577,23 @@ export interface Extras {
 }
 
 const ROD_LENGTH = 52;
-/** How steep the rod is held, in degrees. */
-const ROD_ANGLE = 42;
+/** How far from the middle of the boat he holds the rod. */
+const HAND = 7;
+/**
+ * How the rod is held on each side, in degrees. The rest angle suits far casts,
+ * and `lowest` is as far as it ever dips. Both are steeper on the left, where
+ * the rod has to clear the collie and its hat.
+ */
+const RIGHT = { rest: 42, lowest: 20 };
+const LEFT = { rest: 50, lowest: 44 };
+/** For a cast below the boat. Any steeper, and the line would hide the rod. */
+const STEEPEST = 60;
+/** Where the rod points at the end of the windup. */
+const WINDUP_ANGLE = 122;
+/** Degrees per second, when he moves the rod without casting. */
+const ROD_SPEED = 90;
+/** How far a slack line hangs down, at most. */
+const MAX_SAG = 11;
 /** The windup and the throw, both part of the cast. */
 const WINDUP_SECONDS = 0.26;
 const THROW_SECONDS = 0.12;
@@ -620,6 +635,12 @@ export class Scene {
   private happy = 0;
   private sad = 0;
   private barking = 0;
+  /** The side of the boat that the fisherman faces: 1 is right, -1 is left. */
+  private facing: 1 | -1 = 1;
+  /** The angle of the rod before the cast, measured from the side he faces. */
+  private rodAngle = RIGHT.rest;
+  /** How loose the line is, from 0 to 1. */
+  private slack = 0;
   /** How much the hooked fish stands out from the others, from 0 to 1. */
   private focus = 0;
   /** Where the hooked fish was, to notice when it breaks the surface. */
@@ -782,6 +803,7 @@ export class Scene {
     const resting = !moment && phase.name === "idle";
     // A strong fish pulls the whole boat down a little
     const bob = Math.round(Math.sin(time * 1.3) * 0.9) + (pulling ? 1 : 0);
+    this.handleRod(game, dt);
     const pose = this.pose(game, bob, moment);
     const mouth = this.mouth(game, pose.tip);
 
@@ -799,8 +821,9 @@ export class Scene {
     if (fight) this.followFish(fight, game.hook, dt);
     else this.lastDepth = 1;
     if (moment?.name === "parade") this.drawParade(moment);
-    this.drawLine(paint, game, pose.tip, mouth, pulling, moment);
     this.drawBoat(paint, game, bob, pose, extras);
+    // In front of the hull, or a cast below the boat would hide the bobber
+    this.drawLine(paint, game, pose.tip, mouth, pulling, moment);
     if (moment?.name === "landing") this.drawLanding(paint, moment, bob, dt);
     if (this.season === "summer") {
       const seconds = this.still ? 0 : dt;
@@ -1037,53 +1060,100 @@ export class Scene {
     return ease((SIGH_SECONDS - this.sad) / 0.2) * ease(this.sad / 0.3);
   }
 
+  private get side() {
+    return this.facing === 1 ? RIGHT : LEFT;
+  }
+
+  /** The angle that puts the tip above the hook, if the rod reaches that far. */
+  private angleFor(x: number): number {
+    const reach = clamp01((x * this.facing - HAND) / ROD_LENGTH);
+    const angle = (Math.acos(reach) * 180) / Math.PI;
+    return Math.min(STEEPEST, Math.max(this.side.rest, angle));
+  }
+
+  /** Turns the fisherman to the cast, and moves the rod and line with it. */
+  private handleRod({ phase, target }: Game, dt: number) {
+    if (phase.name === "casting") {
+      // The same rule as for the fish, or the line could cross the boat
+      const facing = target.x < 0 ? -1 : 1;
+      if (facing !== this.facing) {
+        this.facing = facing;
+        // The rod stays where it was, which is now behind him
+        this.rodAngle = 180 - this.rodAngle;
+      }
+      if (phase.time >= WINDUP_SECONDS) this.rodAngle = this.angleFor(target.x);
+      this.slack = 0;
+      return;
+    }
+    const goal =
+      phase.name === "idle" ? this.side.rest : this.angleFor(target.x);
+    const step = this.still ? Infinity : ROD_SPEED * dt;
+    const turn = goal - this.rodAngle;
+    this.rodAngle += Math.sign(turn) * Math.min(Math.abs(turn), step);
+    const loose = phase.name === "waiting" || phase.name === "approaching";
+    // It sinks slowly, and a bite pulls it straight at once
+    this.slack = loose ? Math.min(1, this.slack + dt / 0.7) : 0;
+  }
+
   private pose(game: Game, bob: number, moment: Moment | null): Pose {
-    const { phase } = game;
+    const { phase, hook } = game;
     const { center, water } = this.view;
+    const { facing } = this;
     const deck = water - DECK + bob;
     const pose: Pose = {
       image: this.time % 4.7 > 4.55 ? MAN_BLINKING : MAN,
       lean: 0,
-      bend: 0,
-      hand: { x: center + 7, y: deck - 3 },
+      bend: { x: 0, y: 0 },
+      // One pixel further on the left, because pixels are painted rightwards
+      hand: { x: center + (facing === 1 ? HAND : -HAND - 1), y: deck - 3 },
       tip: { x: 0, y: 0 },
     };
-    let angle = ROD_ANGLE - this.droop() * 16;
+    const { lowest } = this.side;
+    let angle = Math.max(lowest, this.rodAngle - this.droop() * 16);
+    let bend = 0;
+    let points = facing;
     if (moment?.name === "landing" && moment.time < LEAP_SECONDS) {
       // Swings the fish up
       pose.image = MAN_CASTING;
       pose.hand.y = deck - 9;
-      pose.bend = 6;
-      angle = ROD_ANGLE + 34 * ease(moment.time / LEAP_SECONDS);
+      bend = 6;
+      angle = this.rodAngle + 34 * ease(moment.time / LEAP_SECONDS);
     } else if (moment) {
-      // The rod lies in the boat while he has his hands full
+      // The rod lies in the boat while he has his hands full, always on the
+      // right because the collie sits on the left
       const waves = moment.name === "parade" && Math.sin(moment.time * 6) < 0;
       pose.image = waves ? MAN : MAN_CHEERING;
       pose.hand = { x: center + 14, y: deck + 3 };
       angle = 30;
+      points = 1;
     } else if (phase.name === "casting") {
       const { time } = phase;
       if (time < WINDUP_SECONDS) {
-        angle += 80 * ease(time / WINDUP_SECONDS);
+        const wound = ease(time / WINDUP_SECONDS);
+        angle += (WINDUP_ANGLE - angle) * wound;
       } else {
         const thrown = (time - WINDUP_SECONDS) / THROW_SECONDS;
         const settled = ease((thrown - 1) / 2.4);
-        angle = thrown < 1 ? 122 - 102 * thrown : 20 + 22 * settled;
+        const end = Math.max(lowest, this.rodAngle - 22);
+        angle =
+          thrown < 1
+            ? WINDUP_ANGLE - (WINDUP_ANGLE - end) * thrown
+            : end + (this.rodAngle - end) * settled;
       }
       if (time < WINDUP_SECONDS + THROW_SECONDS) {
         pose.image = MAN_CASTING;
         pose.hand.y = deck - 9;
       }
     } else if (phase.name === "bite") {
-      pose.bend = 5;
+      bend = 5;
     } else if (phase.name === "reeling") {
       const { fight } = phase;
       const wary = fight.beat === "guard" || fight.beat === "check";
       const pulling = isWild(fight) && !wary;
       // Each tap lifts the rod, and a pull drags it down
       const lift = pulling ? 0 : Math.max(0, 1 - fight.sinceTap / 0.22);
-      pose.lean = pulling || lift > 0.4 ? -1 : 0;
-      pose.bend = pulling ? 13 : 7 + lift * 3;
+      pose.lean = pulling || lift > 0.4 ? -facing : 0;
+      bend = pulling ? 13 : 7 + lift * 3;
       angle += lift * 9;
       if (pulling && !this.still) {
         pose.hand.y += Math.round(Math.sin(performance.now() / 40));
@@ -1091,10 +1161,14 @@ export class Scene {
     }
     pose.hand.x += pose.lean;
     const radians = (angle * Math.PI) / 180;
-    pose.tip = {
-      x: pose.hand.x + Math.cos(radians) * ROD_LENGTH,
-      y: pose.hand.y - Math.sin(radians) * ROD_LENGTH + pose.bend,
-    };
+    const x = pose.hand.x + Math.cos(radians) * ROD_LENGTH * points;
+    const y = pose.hand.y - Math.sin(radians) * ROD_LENGTH;
+    const across = center + hook.x - x;
+    const down = water + hook.depth - y;
+    const distance = Math.hypot(across, down) || 1;
+    pose.bend.x = (across / distance) * bend;
+    pose.bend.y = (down / distance) * bend;
+    pose.tip = { x: x + pose.bend.x, y: y + pose.bend.y };
     return pose;
   }
 
@@ -1164,7 +1238,11 @@ export class Scene {
 
     // The fisherman sits at the exact center of the screen
     const droop = Math.round(this.droop() * 2);
-    ctx.drawImage(pose.image, cx - 8 + pose.lean, deck - 19 + droop);
+    ctx.save();
+    ctx.translate(cx + pose.lean, deck - 19 + droop);
+    ctx.scale(this.facing, 1);
+    ctx.drawImage(pose.image, -8, 0);
+    ctx.restore();
 
     drawHull(paint, cx, deck, view.water + 2 + bob);
 
@@ -1173,9 +1251,10 @@ export class Scene {
     let previous = hand;
     for (let i = 1; i <= 10; i++) {
       const t = i / 10;
+      const curve = Math.sin(t * Math.PI) * 0.6;
       const next = {
-        x: hand.x + (tip.x - hand.x) * t,
-        y: hand.y + (tip.y - hand.y) * t - Math.sin(t * Math.PI) * bend * 0.6,
+        x: hand.x + (tip.x - hand.x) * t - curve * bend.x,
+        y: hand.y + (tip.y - hand.y) * t - curve * bend.y,
       };
       line(
         paint,
@@ -1222,7 +1301,8 @@ export class Scene {
         x: tip.x + (center + target.x - tip.x) * t,
         y: tip.y + (water - tip.y) * t * t - Math.sin(t * Math.PI) * 18,
       };
-      line(paint, tip, end, color);
+      // It trails behind the lure
+      hangingLine(paint, tip, end, -Math.sin(t * Math.PI) * 8, color);
       paint(end.x, end.y, 2, 2, "#c93f2a");
       return;
     }
@@ -1231,7 +1311,9 @@ export class Scene {
       return;
     }
     const surface = { x: center + hook.x, y: water };
-    line(paint, tip, surface, color);
+    const sway = 1 + Math.sin(this.time * 1.7) * 0.12;
+    const sag = Math.min(MAX_SAG, Math.abs(surface.x - tip.x) * 0.4);
+    hangingLine(paint, tip, surface, sag * sway * this.slack, color);
     const end = { x: center + hook.x, y: water + hook.depth };
     if (phase.name === "reeling" && phase.fight.beat === "fake") {
       // Too tight for a fish that is really calm
