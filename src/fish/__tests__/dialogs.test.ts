@@ -54,6 +54,34 @@ describe("the golden sticker", () => {
     expect(entry.textContent).toContain("caught: 1, golden: 1");
   });
 
+  it("comes with a picture that changes between the caught looks", () => {
+    const dialog = document.createElement("dialog");
+    const save = emptySave();
+    const [golden, plain] = SPECIES;
+    addCatch(save, { species: golden, variant: "golden", weight: 1 });
+    addCatch(save, { species: plain, weight: 1 });
+    renderCompendium(dialog, save, vi.fn(), vi.fn());
+
+    const entry = dialog.querySelector(".entry")!;
+    const name = () => entry.querySelector("h3")!.textContent;
+    const names = [name()];
+    for (let i = 0; i < 3; i++) {
+      entry.querySelector<HTMLElement>("button.frame")!.click();
+      expect(entry.querySelectorAll(".fish-picture")).toHaveLength(1);
+      names.push(name());
+    }
+    expect(names).toEqual([
+      golden.name,
+      `Golden ${golden.name}`,
+      golden.name,
+      `Golden ${golden.name}`,
+    ]);
+
+    dialog.querySelectorAll<HTMLElement>(".grid button")[1].click();
+    expect(name()).toBe(plain.name);
+    expect(entry.querySelector("button")).toBeNull();
+  });
+
   it("is announced with the first golden catch", () => {
     const dialog = document.createElement("dialog");
     const save = emptySave();
