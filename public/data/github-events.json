@@ -1,5 +1,250 @@
 [
   {
+    "id": "24322955283",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 93,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/93",
+        "id": 5962970955,
+        "number": 93,
+        "head": {
+          "ref": "wrrs/page-title",
+          "sha": "46e58bba2f939f0a9b47999161ab5e42391ff0ab",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "683f76b57ba0cac1f93d6a1d7dc5ac8a74ac58ff",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "fix: show William Salas | Software Developer as the page title",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/93",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-21T23:14:04Z"
+  },
+  {
+    "id": "24322854552",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 93,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/93",
+        "id": 5962970955,
+        "number": 93,
+        "head": {
+          "ref": "wrrs/page-title",
+          "sha": "46e58bba2f939f0a9b47999161ab5e42391ff0ab",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "683f76b57ba0cac1f93d6a1d7dc5ac8a74ac58ff",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "fix: show William Salas | Software Developer as the page title",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/93",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-21T23:13:04Z"
+  },
+  {
+    "id": "24322452865",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 92,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/92",
+        "id": 5962787283,
+        "number": 92,
+        "head": {
+          "ref": "wrrs/fishing-game-redraw",
+          "sha": "c335f138c4121c99027da965d5fcc35fde9503c8",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "a52a2abb977d743b46a01568a2f8efefb9213b48",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "Make the reworked fishing game the homepage",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/92",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-21T23:09:08Z"
+  },
+  {
+    "id": "24321638535",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 92,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/92",
+        "id": 5962787283,
+        "number": 92,
+        "head": {
+          "ref": "wrrs/fishing-game-redraw",
+          "sha": "c335f138c4121c99027da965d5fcc35fde9503c8",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "a52a2abb977d743b46a01568a2f8efefb9213b48",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "Make the reworked fishing game the homepage",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/92",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-21T23:01:14Z"
+  },
+  {
+    "id": "24307736879",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 91,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/91",
+        "id": 5959054151,
+        "number": 91,
+        "head": {
+          "ref": "wrrs/fishing-game",
+          "sha": "d78211c3bdfba4c139afe997db20fac9a0562331",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "bdbf3827ee1effa0f0cb9be25fb8dcdf33016125",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "Add a pixel art fishing game at /fish",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/91",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-21T20:52:51Z"
+  },
+  {
     "id": "24297162946",
     "type": "PullRequestEvent",
     "actor": {
@@ -24,7 +269,7 @@
         "number": 91,
         "head": {
           "ref": "wrrs/fishing-game",
-          "sha": "e97bdd848e104162017706d1ab0f05276cc1fd59",
+          "sha": "d78211c3bdfba4c139afe997db20fac9a0562331",
           "repo": {
             "id": 1041146450,
             "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
@@ -33,7 +278,7 @@
         },
         "base": {
           "ref": "main",
-          "sha": "9971ffd650337ad8c9d383f72be410bcd4ca6371",
+          "sha": "bdbf3827ee1effa0f0cb9be25fb8dcdf33016125",
           "repo": {
             "id": 1041146450,
             "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
@@ -42,7 +287,7 @@
         },
         "title": "Add a pixel art fishing game at /fish",
         "html_url": "https://github.com/williamsalas/williamrrsalas/pull/91",
-        "merged": false
+        "merged": true
       }
     },
     "public": true,
