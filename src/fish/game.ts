@@ -1,7 +1,7 @@
 import { Fight, fightSpot } from "./fights.ts";
 import type { Beat } from "./fights.ts";
 import { BONUS_SPECIES, SPECIES } from "./species.ts";
-import type { Rarity, Species } from "./species.ts";
+import type { Rarity, Species, Variant } from "./species.ts";
 
 /**
  * The rules of the game, with no drawing or page code.
@@ -55,6 +55,9 @@ export const RULES: Record<Rarity, RarityRules> = {
   },
 };
 
+/** How many of the fish that swim in are golden, whatever the species. */
+export const GOLDEN_CHANCE = 0.05;
+
 /** From the tap until the hook hits the water. */
 export const CAST_SECONDS = 0.7;
 const SINK_SPEED = 70;
@@ -74,6 +77,7 @@ export interface Point {
 export interface Swimmer extends Point {
   key: number;
   species: Species;
+  variant?: Variant;
   homeDepth: number;
   direction: 1 | -1;
   age: number;
@@ -81,6 +85,7 @@ export interface Swimmer extends Point {
 
 export interface Catch {
   species: Species;
+  variant?: Variant;
   weight: number;
 }
 
@@ -156,6 +161,10 @@ export function pickSpecies(
     (species) => (caught.has(species.id) ? 1 : 4),
     rng,
   );
+}
+
+export function rollVariant(rng: Rng): Variant | undefined {
+  return rng() < GOLDEN_CHANCE ? "golden" : undefined;
 }
 
 export function rollWeight(species: Species, rng: Rng): number {
@@ -326,6 +335,7 @@ export class Game {
     this.fish.push({
       key: this.nextKey++,
       species: BONUS_SPECIES,
+      variant: rollVariant(this.rng),
       homeDepth: depth,
       depth,
       direction: -1,
@@ -381,7 +391,7 @@ export class Game {
     this.phase = { name: "idle" };
     this.events.push({
       type: "caught",
-      result: { species: fish.species, weight },
+      result: { species: fish.species, variant: fish.variant, weight },
     });
   }
 
@@ -410,6 +420,7 @@ export class Game {
     this.fish.push({
       key: this.nextKey++,
       species,
+      variant: rollVariant(this.rng),
       homeDepth,
       depth: homeDepth,
       direction,

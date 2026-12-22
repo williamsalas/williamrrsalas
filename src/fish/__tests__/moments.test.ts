@@ -5,7 +5,9 @@ import { SPECIES } from "../species.ts";
 
 describe("landing", () => {
   it("doesn't keep anyone waiting for the card", () => {
-    expect(landing(SPECIES[0], 20, true).length).toBeLessThan(2);
+    expect(
+      landing({ species: SPECIES[0], weight: 1 }, 20, true).length,
+    ).toBeLessThan(2);
   });
 });
 

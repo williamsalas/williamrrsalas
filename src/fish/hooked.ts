@@ -2,13 +2,16 @@ import { BUBBLE_SECONDS, DASH_SECONDS, beatShare } from "./fights.ts";
 import type { Fight } from "./fights.ts";
 import { painter } from "./paint.ts";
 import type { Paint } from "./paint.ts";
-import { FISH_SPRITES, Sprite } from "./sprites.ts";
+import type { Variant } from "./species.ts";
+import { FISH_SPRITES, Sprite, VARIANT_SPRITES } from "./sprites.ts";
 
 const SHADOW = "#141a17";
+/** The species stays a secret, but not that there is something special. */
+const GOLDEN_SHADOW = "#a8740e";
 
-function pictures(sprite: Sprite) {
+function pictures(sprite: Sprite, shadow: string) {
   return {
-    shadow: sprite.toCanvas(SHADOW),
+    shadow: sprite.toCanvas(shadow),
     color: sprite.toCanvas(),
     width: sprite.width,
     height: sprite.height,
@@ -16,16 +19,12 @@ function pictures(sprite: Sprite) {
 }
 type Pictures = ReturnType<typeof pictures>;
 
-export const FISH_IMAGES: Record<string, Pictures> = Object.fromEntries(
-  Object.entries(FISH_SPRITES).map(([id, sprite]) => [id, pictures(sprite)]),
-);
-
 /** A copy where every pixel can move or disappear. */
 function redraw(
-  id: string,
+  from: Sprite,
+  shadow: string,
   place: (x: number, y: number) => [x: number, y: number] | null,
 ): Pictures {
-  const from = FISH_SPRITES[id];
   const to = new Sprite(from.width, from.height);
   for (let y = 0; y < from.height; y++) {
     for (let x = 0; x < from.width; x++) {
@@ -34,24 +33,44 @@ function redraw(
       if (spot) to.set(...spot, color);
     }
   }
-  return pictures(to);
+  return pictures(to, shadow);
 }
 
 const FLUSHED = FISH_SPRITES["red-snapper"].toCanvas("#d8281c");
 /** The flame starts at this column. */
 const ROCKET_FLAME = 34;
-const ROCKET_OUT = redraw("rocket-fish", (x, y) =>
-  x < ROCKET_FLAME ? [x, y] : null,
-);
 /** The sack hangs below the belly, and gets flatter with every coin it loses. */
 const SACK = { left: 10, right: 24, top: 17 };
-const SACKS = [0.12, 0.4, 0.7].map((full) =>
-  redraw("goldfin-sacks", (x, y) =>
-    y > SACK.top && x >= SACK.left && x <= SACK.right
-      ? [x, SACK.top + Math.round((y - SACK.top) * full)]
-      : [x, y],
-  ),
-);
+
+/** Every fish in one set of colors, and how some of them change in a fight. */
+function pictureSet(sprites: Record<string, Sprite>, shadow: string) {
+  const whole: Record<string, Pictures> = Object.fromEntries(
+    Object.entries(sprites).map(([id, sprite]) => [
+      id,
+      pictures(sprite, shadow),
+    ]),
+  );
+  const rocketOut = redraw(sprites["rocket-fish"], shadow, (x, y) =>
+    x < ROCKET_FLAME ? [x, y] : null,
+  );
+  const sacks = [0.12, 0.4, 0.7].map((full) =>
+    redraw(sprites["goldfin-sacks"], shadow, (x, y) =>
+      y > SACK.top && x >= SACK.left && x <= SACK.right
+        ? [x, SACK.top + Math.round((y - SACK.top) * full)]
+        : [x, y],
+    ),
+  );
+  return { whole, rocketOut, sacks };
+}
+
+const PLAIN = pictureSet(FISH_SPRITES, SHADOW);
+const VARIANT_PICTURES: Record<Variant, typeof PLAIN> = {
+  golden: pictureSet(VARIANT_SPRITES.golden, GOLDEN_SHADOW),
+};
+
+export function fishImages(id: string, variant?: Variant): Pictures {
+  return (variant ? VARIANT_PICTURES[variant] : PLAIN).whole[id];
+}
 
 /** A fish that faces left. The back part moves up and down by `beat`. */
 export function drawSwimmer(
@@ -78,13 +97,16 @@ export function drawSwimmer(
   );
 }
 
-function picturesDuring(id: string, { step }: Fight): Pictures {
-  const { load = 1 } = step;
-  if (id === "rocket-fish" && load === 0) return ROCKET_OUT;
+function picturesDuring({ id, variant, fight }: HookedFish): Pictures {
+  const { load = 1 } = fight.step;
+  const { whole, rocketOut, sacks } = variant
+    ? VARIANT_PICTURES[variant]
+    : PLAIN;
+  if (id === "rocket-fish" && load === 0) return rocketOut;
   if (id === "goldfin-sacks" && load < 0.95) {
-    return SACKS[Math.min(2, Math.floor(load * 3))];
+    return sacks[Math.min(2, Math.floor(load * 3))];
   }
-  return FISH_IMAGES[id];
+  return whole[id];
 }
 
 /** Which way the fish points, as if it faced left. */
@@ -159,6 +181,31 @@ export function sparkle(
   paint(x, y - size, 1, size * 2 + 1, color);
 }
 
+/** Places on a fish that glint in turn, as shares of its size. */
+const GLINTS = [
+  [-0.32, -0.2],
+  [0.12, 0.3],
+  [0.38, -0.35],
+  [-0.05, -0.45],
+];
+
+/**
+ * Makes a golden fish glitter, with its middle at 0, 0. Not for a fish on the
+ * line, where a flash can mean "tap now".
+ */
+export function drawGlints(
+  paint: Paint,
+  { width, height }: Pictures,
+  time: number,
+) {
+  GLINTS.forEach(([x, y], i) => {
+    const twinkle = Math.sin(time * 3.5 + 1 - i * 1.7);
+    if (twinkle < 0.2) return;
+    const size = twinkle > 0.75 ? 2 : 1;
+    sparkle(paint, x * width, y * height, size, "#fff6d8");
+  });
+}
+
 /** Whether a tap now would be a mistake that the fish lets everyone see. */
 export function isWild({ step, beat }: Fight): boolean {
   return step.tap === "strain" && beat !== "fake";
@@ -166,6 +213,7 @@ export function isWild({ step, beat }: Fight): boolean {
 
 interface HookedFish {
   id: string;
+  variant?: Variant;
   fight: Fight;
   /** The mouth of the fish, on the canvas. */
   x: number;
@@ -189,7 +237,7 @@ export function drawHooked(ctx: CanvasRenderingContext2D, hooked: HookedFish) {
   // Without motion the fish still swims, but nothing shakes or flickers
   const now = still ? 0 : performance.now();
   const wild = isWild(fight);
-  const images = picturesDuring(id, fight);
+  const images = picturesDuring(hooked);
   const { flipped, angle } = stance(hooked);
   const quiet = beat === "guard" || beat === "check";
   const shake = wild && !quiet ? Math.round(Math.sin(now / 30)) : 0;

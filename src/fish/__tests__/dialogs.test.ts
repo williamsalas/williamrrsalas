@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderCompendium } from "../dialogs.ts";
+import { renderCatch, renderCompendium } from "../dialogs.ts";
 import { addCatch, emptySave } from "../save.ts";
 import { BONUS_SPECIES, SPECIES } from "../species.ts";
 
@@ -29,6 +29,46 @@ describe("the compendium", () => {
     expect(open([BONUS_SPECIES]).querySelectorAll(".grid button")).toHaveLength(
       SPECIES.length + 1,
     );
+  });
+});
+
+describe("the golden sticker", () => {
+  it("is only on species that were caught in gold", () => {
+    const dialog = document.createElement("dialog");
+    const save = emptySave();
+    const [plain, golden] = SPECIES;
+    addCatch(save, { species: plain, weight: 1 });
+    addCatch(save, { species: golden, variant: "golden", weight: 1 });
+    renderCompendium(dialog, save, vi.fn(), vi.fn());
+
+    const buttons = [...dialog.querySelectorAll<HTMLElement>(".grid button")];
+    const stickered = buttons.filter((b) => b.querySelector(".sticker"));
+    expect(stickered.map((b) => b.getAttribute("aria-label"))).toEqual([
+      `${golden.name}, golden sticker`,
+    ]);
+
+    const entry = dialog.querySelector(".entry")!;
+    expect(entry.querySelector(".sticker")).toBeNull();
+    stickered[0].click();
+    expect(entry.querySelector(".sticker")).not.toBeNull();
+    expect(entry.textContent).toContain("caught: 1, golden: 1");
+  });
+
+  it("is announced with the first golden catch", () => {
+    const dialog = document.createElement("dialog");
+    const save = emptySave();
+    const [species] = SPECIES;
+    const golden = { species, variant: "golden", weight: 1 } as const;
+    addCatch(save, { species, weight: 2 });
+    renderCatch(dialog, golden, addCatch(save, golden));
+    expect(dialog.querySelector("h2")!.textContent).toBe(
+      `Golden ${species.name}`,
+    );
+    expect(dialog.querySelector(".tag")!.textContent).toBe(
+      "new golden sticker!",
+    );
+    renderCatch(dialog, golden, addCatch(save, golden));
+    expect(dialog.querySelector(".tag")!.textContent).toBe("");
   });
 });
 

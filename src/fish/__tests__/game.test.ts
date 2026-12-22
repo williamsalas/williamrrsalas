@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   FISH_COUNT,
+  GOLDEN_CHANCE,
   Game,
   RULES,
   SHORE_CASTS,
@@ -188,6 +189,36 @@ describe("pickSpecies", () => {
   it("brings the legendary in often when only that one is missing", () => {
     expect(legendaryShare(others)).toBeGreaterThan(0.3);
     expect(legendaryShare([...others, legendary.id])).toBeLessThan(0.1);
+  });
+});
+
+describe("golden fish", () => {
+  it("are about one in twenty of the fish that swim in", () => {
+    const game = new Game([], seeded(5));
+    const golden = new Map<number, boolean>();
+    for (let i = 0; i < 20000; i++) {
+      run(game, 1);
+      for (const { key, variant } of game.fish) golden.set(key, !!variant);
+    }
+    const share = [...golden.values()].filter(Boolean).length / golden.size;
+    expect(golden.size).toBeGreaterThan(2000);
+    expect(share).toBeGreaterThan(GOLDEN_CHANCE - 0.015);
+    expect(share).toBeLessThan(GOLDEN_CHANCE + 0.015);
+  });
+
+  it.each(["golden", undefined] as const)("are caught as they are: %s", (v) => {
+    const game = gameAtBite("bluegill");
+    if (game.phase.name !== "bite") throw new Error("no bite");
+    game.phase.fish.variant = v;
+    game.tap(null);
+    const events: GameEvent[] = [];
+    for (let i = 0; i < 4; i++) {
+      events.push(...run(game, 0.3));
+      game.tap(null);
+    }
+    events.push(...game.takeEvents());
+    const caught = events.find((e) => e.type === "caught");
+    expect(caught?.result.variant).toBe(v);
   });
 });
 

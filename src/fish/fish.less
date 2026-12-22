@@ -242,12 +242,28 @@ dialog {
 }
 
 .frame {
+  position: relative;
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   place-items: center;
   background: @parchment-dark;
   padding: 14px;
   margin: 12px @px;
+}
+
+.stickers {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.sticker {
+  width: 45px;
+  image-rendering: pixelated;
+  filter: drop-shadow(2px 2px 0 rgba(47, 31, 23, 0.45));
 }
 
 .rarity {
@@ -407,6 +423,17 @@ dialog {
       background: @parchment-dark;
       box-shadow: none;
       min-width: 0;
+      position: relative;
+
+      .stickers {
+        top: -4px;
+        right: -4px;
+        gap: 0;
+      }
+
+      .sticker {
+        width: 30px;
+      }
 
       &[aria-pressed="true"] {
         .pixel-frame(@rust);

@@ -4,10 +4,11 @@ import type { Beat, Fight } from "./fights.ts";
 import { CAST_SECONDS, ZONE } from "./game.ts";
 import type { Game, Point } from "./game.ts";
 import {
-  FISH_IMAGES,
   bubblePlaces,
+  drawGlints,
   drawHooked,
   drawSwimmer,
+  fishImages,
   isWild,
   sparkle,
 } from "./hooked.ts";
@@ -820,7 +821,7 @@ export class Scene {
     this.drawFish(game, extras, mouth, dt);
     if (fight) this.followFish(fight, game.hook, dt);
     else this.lastDepth = 1;
-    if (moment?.name === "parade") this.drawParade(moment);
+    if (moment?.name === "parade") this.drawParade(moment, dt);
     this.drawBoat(paint, game, bob, pose, extras);
     // In front of the hull, or a cast below the boat would hide the bobber
     this.drawLine(paint, game, pose.tip, mouth, pulling, moment);
@@ -950,7 +951,7 @@ export class Scene {
         : 1 - this.focus * 0.65;
     for (const fish of game.fish) {
       if (fish === busy && phase.name === "reeling") continue;
-      const image = FISH_IMAGES[fish.species.id];
+      const image = fishImages(fish.species.id, fish.variant);
       // A species shows its colors once it has been caught
       const known = caught.has(fish.species.id);
       const picture = known ? image.color : image.shadow;
@@ -967,6 +968,10 @@ export class Scene {
       const nose = fish === busy ? 0 : -Math.round(image.width / 2);
       const wiggle = Math.round(Math.sin(time * 5 + fish.key) * 0.6);
       drawSwimmer(ctx, picture, nose, wiggle);
+      if (fish.variant) {
+        ctx.translate(nose + Math.round(image.width / 2), 0);
+        drawGlints(painter(ctx), image, time + fish.key);
+      }
       ctx.restore();
     }
     ctx.globalAlpha = 1;
@@ -975,6 +980,7 @@ export class Scene {
     drawHooked(ctx, {
       ...mouth,
       id: fish.species.id,
+      variant: fish.variant,
       fight,
       side: from.x < 0 ? -1 : 1,
       direction: fish.direction,
@@ -984,10 +990,14 @@ export class Scene {
     });
   }
 
-  private drawParade({ time }: Moment) {
+  private drawParade(
+    { time, variant }: Extract<Moment, { name: "parade" }>,
+    dt: number,
+  ) {
     const { ctx, view } = this;
     paradeFish(time).forEach((fish, i) => {
-      const image = FISH_IMAGES[fish.species.id].color;
+      const images = fishImages(fish.species.id, variant);
+      const image = images.color;
       ctx.save();
       ctx.translate(
         Math.round(view.center + fish.x),
@@ -998,7 +1008,20 @@ export class Scene {
       ctx.globalAlpha = clamp01(edge);
       const beat = Math.round(Math.sin(time * 9 + i) * 1.2);
       drawSwimmer(ctx, image, -Math.round(image.width / 2), beat);
+      if (variant) drawGlints(painter(ctx), images, time + i);
       ctx.restore();
+
+      // It leaves a trail of glitter
+      if (!variant || edge < 0 || Math.random() > dt * 14) return;
+      this.particles.push({
+        x: view.center + fish.x - fish.direction * (image.width / 2),
+        y: view.water + fish.depth + (Math.random() - 0.5) * image.height,
+        vx: 0,
+        vy: 4,
+        life: 0.5 + Math.random() * 0.7,
+        color: Math.random() < 0.5 ? "#ffd23f" : "#fff6d8",
+        gravity: 10,
+      });
     });
   }
 
@@ -1010,8 +1033,8 @@ export class Scene {
     dt: number,
   ) {
     const { ctx, view } = this;
-    const { time, from, species, isNew } = moment;
-    const image = FISH_IMAGES[species.id].color;
+    const { time, from, species, variant, isNew } = moment;
+    const image = fishImages(species.id, variant).color;
     const { width, height } = image;
     const held = view.water - DECK + bob - 19 - Math.floor(height / 2) + 1;
     const leap = Math.min(1, time / LEAP_SECONDS);
@@ -1043,7 +1066,7 @@ export class Scene {
       });
     }
     if (leap < 1) return;
-    const stars = isNew ? 8 : 4;
+    const stars = isNew || variant ? 8 : 4;
     for (let i = 0; i < stars; i++) {
       const twinkle = Math.sin((time - LEAP_SECONDS) * 7 - i * 1.9);
       if (twinkle < 0) continue;

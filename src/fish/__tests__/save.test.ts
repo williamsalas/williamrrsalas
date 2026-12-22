@@ -44,6 +44,72 @@ describe("addCatch", () => {
   });
 });
 
+describe("a golden catch", () => {
+  const [species] = SPECIES;
+
+  it("counts as a normal catch, and is new only once", () => {
+    const save = emptySave();
+    expect(addCatch(save, { species, weight: 2 }).isNewVariant).toBe(false);
+    const golden = { species, variant: "golden", weight: 1 } as const;
+    expect(addCatch(save, golden)).toMatchObject({
+      isNew: false,
+      isNewVariant: true,
+    });
+    expect(addCatch(save, golden).isNewVariant).toBe(false);
+    // The sticker stays after a plain catch
+    addCatch(save, { species, weight: 1 });
+    expect(save.records[species.id]).toEqual({ count: 4, best: 2, golden: 2 });
+    expect(parseSave(JSON.stringify(save))).toEqual(save);
+  });
+
+  it("completes the variant once, on the last species", () => {
+    const save = emptySave();
+    const catchAll = () =>
+      SPECIES.map(
+        (one) =>
+          addCatch(save, { species: one, variant: "golden", weight: 1 })
+            .justCompletedVariant,
+      );
+    const last = SPECIES.map((_, i) => i === SPECIES.length - 1);
+    expect(catchAll()).toEqual(last);
+    expect(catchAll()).not.toContain(true);
+  });
+
+  it("can complete the variant and the compendium at once", () => {
+    const save = emptySave();
+    const results = SPECIES.map((one) =>
+      addCatch(save, { species: one, variant: "golden", weight: 1 }),
+    );
+    expect(results.at(-1)).toMatchObject({
+      justCompleted: true,
+      justCompletedVariant: true,
+    });
+  });
+
+  it("doesn't need the bonus species, which can't complete it again", () => {
+    const save = emptySave();
+    const bonus = {
+      species: BONUS_SPECIES,
+      variant: "golden",
+      weight: 128,
+    } as const;
+    for (const one of SPECIES) {
+      addCatch(save, { species: one, variant: "golden", weight: 1 });
+    }
+    expect(addCatch(save, bonus)).toMatchObject({
+      isNewVariant: true,
+      justCompletedVariant: false,
+    });
+  });
+
+  it("is ignored in a save when it makes no sense", () => {
+    const records = { [species.id]: { count: 2, best: 1, golden: "yes" } };
+    expect(parseSave(JSON.stringify({ records })).records).toEqual({
+      [species.id]: { count: 2, best: 1 },
+    });
+  });
+});
+
 describe("the bonus species", () => {
   it("is saved, but doesn't count towards completion", () => {
     const save = emptySave();
