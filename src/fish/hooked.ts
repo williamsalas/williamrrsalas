@@ -36,7 +36,7 @@ function redraw(
   return pictures(to, shadow);
 }
 
-const FLUSHED = FISH_SPRITES["red-snapper"].toCanvas("#d8281c");
+export const FLUSHED = FISH_SPRITES["red-snapper"].toCanvas("#d8281c");
 /** The flame starts at this column. */
 const ROCKET_FLAME = 34;
 /** The sack hangs below the belly, and gets flatter with every coin it loses. */
@@ -97,8 +97,12 @@ export function drawSwimmer(
   );
 }
 
-function picturesDuring({ id, variant, fight }: HookedFish): Pictures {
-  const { load = 1 } = fight.step;
+/** `load` is what is left in the sack or the fuel tank, from 1 down to 0. */
+export function imagesAtLoad(
+  id: string,
+  variant: Variant | undefined,
+  load: number,
+): Pictures {
   const { whole, rocketOut, sacks } = variant
     ? VARIANT_PICTURES[variant]
     : PLAIN;
@@ -237,7 +241,7 @@ export function drawHooked(ctx: CanvasRenderingContext2D, hooked: HookedFish) {
   // Without motion the fish still swims, but nothing shakes or flickers
   const now = still ? 0 : performance.now();
   const wild = isWild(fight);
-  const images = picturesDuring(hooked);
+  const images = imagesAtLoad(id, hooked.variant, fight.step.load ?? 1);
   const { flipped, angle } = stance(hooked);
   const quiet = beat === "guard" || beat === "check";
   const shake = wild && !quiet ? Math.round(Math.sin(now / 30)) : 0;
@@ -289,11 +293,11 @@ export function drawHooked(ctx: CanvasRenderingContext2D, hooked: HookedFish) {
   }
 }
 
-/** What glows or burns on the fish itself. */
-function drawDetails(
+/** What glows or burns on the fish itself, with its mouth at 0, 0. */
+export function drawDetails(
   paint: Paint,
-  { beat, time }: Fight,
-  { width }: Pictures,
+  { beat, time }: Pick<Fight, "beat" | "time">,
+  { width }: { width: number },
   still: boolean,
 ) {
   const flicker = still ? 0 : Math.floor(time * 16);
@@ -324,7 +328,7 @@ function drawDetails(
 }
 
 /** Slices of the fish that can't agree on where it is. */
-function drawGlitched(
+export function drawGlitched(
   ctx: CanvasRenderingContext2D,
   image: HTMLCanvasElement,
   step: number,
@@ -340,7 +344,7 @@ function drawGlitched(
   }
 }
 
-function drawCoin(paint: Paint, x: number, y: number) {
+export function drawCoin(paint: Paint, x: number, y: number) {
   paint(x - 2, y - 1, 5, 4, "#2a1d1a");
   paint(x - 1, y - 2, 3, 6, "#2a1d1a");
   paint(x - 1, y - 1, 3, 4, "#f0c64c");
@@ -348,6 +352,19 @@ function drawCoin(paint: Paint, x: number, y: number) {
 }
 
 const BUBBLE = [".www.", "w...w", "wh..w", "w...w", ".www."];
+
+/** With its middle at x, y. */
+export function drawBubble(paint: Paint, x: number, y: number) {
+  paint(x - 3, y - 2, 7, 5, "#1d3a3f");
+  paint(x - 2, y - 3, 5, 7, "#1d3a3f");
+  BUBBLE.forEach((row, dy) => {
+    [...row].forEach((letter, dx) => {
+      if (letter === ".") return;
+      const color = letter === "h" ? "#ffffff" : "#d8f3ef";
+      paint(x - 2 + dx, y - 2 + dy, 1, 1, color);
+    });
+  });
+}
 
 /** One for every tap that the tuna still wants. */
 export function bubblePlaces({ beat, step, taps, time }: Fight): number[] {
@@ -363,14 +380,6 @@ export function bubblePlaces({ beat, step, taps, time }: Fight): number[] {
 function drawBubbles(paint: Paint, fight: Fight, x: number, y: number) {
   bubblePlaces(fight).forEach((offset, i) => {
     const bob = Math.round(Math.sin(performance.now() / 260 + i * 1.7) * 0.8);
-    paint(x + offset - 3, y - 2 + bob, 7, 5, "#1d3a3f");
-    paint(x + offset - 2, y - 3 + bob, 5, 7, "#1d3a3f");
-    BUBBLE.forEach((row, dy) => {
-      [...row].forEach((letter, dx) => {
-        if (letter === ".") return;
-        const color = letter === "h" ? "#ffffff" : "#d8f3ef";
-        paint(x + offset - 2 + dx, y - 2 + dy + bob, 1, 1, color);
-      });
-    });
+    drawBubble(paint, x + offset, y + bob);
   });
 }

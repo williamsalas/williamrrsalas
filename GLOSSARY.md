@@ -24,6 +24,18 @@ _Avoid_: Tier, level
 The visitor's record of every species, showing which ones they have caught.
 _Avoid_: Collection, inventory, fishdex
 
+**Aquarium**:
+A separate blue lake that fills the screen, where the visitor displays up to 12 of their catches. It is opened from the compendium and looks the same in every season.
+_Avoid_: Fish tank, collection
+
+**Resident**:
+One fish that the visitor put in the aquarium. There can be as many of a species as were caught, and golden ones are counted apart.
+_Avoid_: Pet, slot
+
+**Reaction**:
+What a resident does after a tap. Every species has its own, based on its fight.
+_Avoid_: Trick, animation
+
 **Completion**:
 The point where the visitor has at least one catch of every species, apart from the bonus species.
 _Avoid_: Winning, 100%

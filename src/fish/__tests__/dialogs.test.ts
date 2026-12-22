@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderCatch, renderCompendium } from "../dialogs.ts";
+import { renderCatch, renderChooser, renderCompendium } from "../dialogs.ts";
 import { addCatch, emptySave } from "../save.ts";
 import { BONUS_SPECIES, SPECIES } from "../species.ts";
 
@@ -18,7 +18,7 @@ describe("the compendium", () => {
     const dialog = document.createElement("dialog");
     const save = emptySave();
     for (const species of caught) addCatch(save, { species, weight: 1 });
-    renderCompendium(dialog, save, vi.fn(), vi.fn());
+    renderCompendium(dialog, save, vi.fn(), vi.fn(), vi.fn());
     return dialog;
   }
 
@@ -32,6 +32,51 @@ describe("the compendium", () => {
   });
 });
 
+describe("the way to the aquarium", () => {
+  it("is there from the first catch", () => {
+    const dialog = document.createElement("dialog");
+    const save = emptySave();
+    const visit = vi.fn();
+    const button = () => dialog.querySelector<HTMLElement>(".visit-aquarium");
+    renderCompendium(dialog, save, vi.fn(), vi.fn(), visit);
+    expect(button()).toBeNull();
+    addCatch(save, { species: SPECIES[0], weight: 1 });
+    renderCompendium(dialog, save, vi.fn(), vi.fn(), visit);
+    button()!.click();
+    expect(visit).toHaveBeenCalledOnce();
+  });
+});
+
+describe("choosing fish for the aquarium", () => {
+  it("adds and removes them, up to what was caught", () => {
+    const panel = document.createElement("section");
+    const save = emptySave();
+    const [species] = SPECIES;
+    const golden = { species, variant: "golden", weight: 1 } as const;
+    addCatch(save, { species, weight: 1 });
+    addCatch(save, golden);
+    const onChange = vi.fn();
+    renderChooser(panel, save, onChange, vi.fn());
+
+    const press = (label: string) =>
+      panel.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click();
+    expect(panel.querySelectorAll("li")).toHaveLength(2);
+    press(`Add one ${species.name}`);
+    press(`Add one ${species.name}`);
+    press(`Add one Golden ${species.name}`);
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(save.aquarium).toEqual([
+      { id: species.id },
+      { id: species.id, variant: "golden" },
+    ]);
+    expect(panel.querySelector(".count")!.textContent).toBe("2 of 12 fish");
+    press(`Remove one ${species.name}`);
+    press(`Remove one ${species.name}`);
+    expect(onChange).toHaveBeenCalledTimes(3);
+    expect(save.aquarium).toEqual([{ id: species.id, variant: "golden" }]);
+  });
+});
+
 describe("the golden sticker", () => {
   it("is only on species that were caught in gold", () => {
     const dialog = document.createElement("dialog");
@@ -39,7 +84,7 @@ describe("the golden sticker", () => {
     const [plain, golden] = SPECIES;
     addCatch(save, { species: plain, weight: 1 });
     addCatch(save, { species: golden, variant: "golden", weight: 1 });
-    renderCompendium(dialog, save, vi.fn(), vi.fn());
+    renderCompendium(dialog, save, vi.fn(), vi.fn(), vi.fn());
 
     const buttons = [...dialog.querySelectorAll<HTMLElement>(".grid button")];
     const stickered = buttons.filter((b) => b.querySelector(".sticker"));
@@ -60,7 +105,7 @@ describe("the golden sticker", () => {
     const [golden, plain] = SPECIES;
     addCatch(save, { species: golden, variant: "golden", weight: 1 });
     addCatch(save, { species: plain, weight: 1 });
-    renderCompendium(dialog, save, vi.fn(), vi.fn());
+    renderCompendium(dialog, save, vi.fn(), vi.fn(), vi.fn());
 
     const entry = dialog.querySelector(".entry")!;
     const name = () => entry.querySelector("h3")!.textContent;
@@ -104,7 +149,7 @@ describe("the compendium cheat", () => {
   function setup() {
     const dialog = document.createElement("dialog");
     const onCheat = vi.fn();
-    renderCompendium(dialog, emptySave(), vi.fn(), onCheat);
+    renderCompendium(dialog, emptySave(), vi.fn(), onCheat, vi.fn());
     const title = dialog.querySelector("h2")!;
     function tapAt(time: number) {
       const click = new MouseEvent("click");

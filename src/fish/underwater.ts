@@ -27,7 +27,7 @@ export interface Depths {
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** From -0.5 to 0.5, in the checked pattern used where two colors meet. */
-function dither(x: number, y: number): number {
+export function dither(x: number, y: number): number {
   return BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.47;
 }
 

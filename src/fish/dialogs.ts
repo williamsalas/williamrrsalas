@@ -1,4 +1,12 @@
 import {
+  AQUARIUM_LIMIT,
+  addResident,
+  canAdd,
+  caughtLooks,
+  countOf,
+  removeResident,
+} from "./aquarium.ts";
+import {
   BONUS_SPECIES,
   SPECIES,
   VARIANTS,
@@ -226,6 +234,7 @@ export function renderCompendium(
   save: Save,
   onReset: () => void,
   onCheat: () => void,
+  onAquarium: () => void,
 ) {
   const entry = el("section", { className: "entry" });
   entry.setAttribute("aria-live", "polite");
@@ -312,9 +321,94 @@ export function renderCompendium(
           `${caughtCount(save)} of ${SPECIES.length} species${hasBonus ? " + 1" : ""}`,
         ),
         grid,
+        ...(totalCatches(save) > 0
+          ? [
+              el(
+                "button",
+                {
+                  type: "button",
+                  className: "visit-aquarium",
+                  onclick: onAquarium,
+                },
+                "aquarium",
+              ),
+            ]
+          : []),
       ),
     ),
     footer,
   );
   select(SPECIES.find((species) => save.records[species.id]) ?? SPECIES[0]);
+}
+
+/** Where the visitor picks who swims in the aquarium. */
+export function renderChooser(
+  panel: HTMLElement,
+  save: Save,
+  onChange: () => void,
+  onDone: () => void,
+) {
+  const count = el("p", { className: "count" });
+  count.setAttribute("role", "status");
+  const updates: (() => void)[] = [];
+  function update() {
+    count.textContent = `${save.aquarium.length} of ${AQUARIUM_LIMIT} fish`;
+    for (const one of updates) one();
+  }
+
+  const rows = caughtLooks(save.records).map(({ species, variant, caught }) => {
+    const look = { id: species.id, variant };
+    const name = fullName(species, variant);
+    const amount = el("p", {});
+    const change = (label: string, text: string, apply: () => void) => {
+      const button = el(
+        "button",
+        {
+          type: "button",
+          onclick: () => {
+            // Not disabled at the limit, or the keyboard would lose its place
+            if (button.getAttribute("aria-disabled") === "true") return;
+            apply();
+            update();
+            onChange();
+          },
+        },
+        text,
+      );
+      button.setAttribute("aria-label", `${label} ${name}`);
+      return button;
+    };
+    const less = change("Remove one", "−", () => removeResident(save, look));
+    const more = change("Add one", "+", () => addResident(save, look));
+    updates.push(() => {
+      const inside = countOf(save.aquarium, look);
+      amount.textContent = `${inside} of ${caught}`;
+      less.setAttribute("aria-disabled", String(inside === 0));
+      more.setAttribute("aria-disabled", String(!canAdd(save, look)));
+    });
+    const scale = Math.min(2, 60 / FISH_SPRITES[species.id].width);
+    return el(
+      "li",
+      {},
+      el("div", { className: "frame" }, picture(species, scale, { variant })),
+      el("div", {}, el("h3", {}, name), amount),
+      less,
+      more,
+    );
+  });
+
+  panel.replaceChildren(
+    el(
+      "header",
+      {},
+      el("div", {}, el("h2", { id: "chooser-title" }, "choose fish"), count),
+      el(
+        "button",
+        { type: "button", className: "primary", onclick: onDone },
+        "done",
+      ),
+    ),
+    el("ul", {}, ...rows),
+  );
+  update();
 }
