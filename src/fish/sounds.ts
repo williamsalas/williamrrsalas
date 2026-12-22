@@ -1,6 +1,8 @@
 import { BUBBLE_SECONDS, DASH_SECONDS } from "./fights.ts";
 import type { Beat, Fight } from "./fights.ts";
 import type { Rarity } from "./species.ts";
+import { BURN_SECONDS } from "./tank.ts";
+import type { Reaction } from "./tank.ts";
 
 /**
  * Every sound in the game, made from oscillators and noise like an old console
@@ -565,6 +567,68 @@ export function tapSound(beat: Beat, fight: Fight | null): Sound {
     default:
       return reel(progress);
   }
+}
+
+/** A quick swish under water, with a few bubbles after it. */
+function dash(after: number): Sound {
+  return (stage) => {
+    hiss(stage, {
+      after,
+      seconds: 0.28,
+      filter: "bandpass",
+      from: 500,
+      to: 1500,
+      q: 1.2,
+      gain: 0.3,
+      attack: 0.05,
+    });
+    for (let i = 0; i < 3; i++) bubble(stage, after + 0.1 + i * 0.07, i + 1);
+  };
+}
+
+/** A tap on the water of the aquarium. */
+export const ripple: Sound = (stage) => {
+  bubble(stage, 0, 0);
+  bubble(stage, 0.09, 2);
+};
+
+/** What a fish in the aquarium does after a tap. */
+export function reactionSound(
+  id: string,
+  { seconds, boltAt, bubbles }: Reaction,
+): Sound {
+  return (stage) => {
+    if (boltAt !== null) dash(boltAt)(stage);
+    switch (id) {
+      case "red-snapper":
+        return simmer(0.6)(stage);
+      case "bluegill":
+        return tone(stage, {
+          seconds: 0.35,
+          wave: "triangle",
+          from: 140,
+          to: 420,
+          gain: 0.25,
+          attack: 0.05,
+        });
+      case "raider-swordfish":
+        return ring(stage, 2093, 0.7, 0.03);
+      case "tutor-tuna":
+        for (let i = 0; i < bubbles; i++) {
+          bubble(stage, i * BUBBLE_SECONDS, i);
+        }
+        return;
+      case "goldfin-sacks":
+        return coin(0.5)(stage);
+      case "rocket-fish":
+        burn(BURN_SECONDS)(stage);
+        return sputter({ ...stage, at: stage.at + BURN_SECONDS });
+      case "rabid-squirrel-fish":
+        return growl(boltAt ?? seconds)(stage);
+      case "missingno-fish":
+        return garble(seconds)(stage);
+    }
+  };
 }
 
 /** A tune is a list of notes: how many half steps above A4, and how long. */

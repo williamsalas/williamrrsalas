@@ -451,6 +451,18 @@ button.frame {
     }
   }
 
+  .visit-aquarium {
+    width: calc(100% - 2 * @px);
+    margin-top: 18px;
+    justify-content: center;
+    color: #12385c;
+    background: #8ed8fb;
+
+    &:hover:not(:disabled) {
+      background: #b9ecff;
+    }
+  }
+
   footer {
     position: sticky;
     bottom: 0;
@@ -489,6 +501,198 @@ button.frame {
       button {
         height: 56px;
       }
+    }
+  }
+}
+
+// Not a card like the others, but a whole screen of water
+#aquarium {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  background: #35b4fb;
+  box-shadow: none;
+}
+
+#tank {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+#aquarium-hint {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 48px);
+  margin: 0;
+  padding: 5px 12px;
+  color: @parchment;
+  background: @ink;
+  pointer-events: none;
+
+  &:empty {
+    visibility: hidden;
+  }
+}
+
+#aquarium-controls {
+  position: absolute;
+  inset: calc(16px + env(safe-area-inset-top))
+    calc(16px + env(safe-area-inset-right))
+    calc(16px + env(safe-area-inset-bottom))
+    calc(16px + env(safe-area-inset-left));
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+  transition: opacity 0.6s steps(4);
+
+  button {
+    pointer-events: auto;
+  }
+
+  .sound {
+    padding: 0;
+    width: 44px;
+    justify-content: center;
+
+    canvas {
+      width: 27px;
+      image-rendering: pixelated;
+    }
+  }
+
+  #choose-fish {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-left: 0;
+    margin-right: 0;
+    white-space: nowrap;
+  }
+}
+
+#aquarium.idle {
+  cursor: none;
+
+  #tank {
+    cursor: none;
+  }
+
+  #aquarium-controls {
+    opacity: 0;
+
+    button {
+      pointer-events: none;
+    }
+  }
+}
+
+#aquarium.choosing #aquarium-controls {
+  display: none;
+}
+
+#chooser {
+  position: absolute;
+  top: calc(22px + env(safe-area-inset-top));
+  right: calc(22px + env(safe-area-inset-right));
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  width: 370px;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: @parchment;
+  outline: none;
+  .pixel-frame(@leather, 6px);
+
+  &[hidden] {
+    display: none;
+  }
+
+  // The one over the lake is stuck to the screen
+  header {
+    position: static;
+    align-items: center;
+    padding: 12px 14px;
+    background: @parchment-dark;
+    pointer-events: auto;
+  }
+
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+
+  ul {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 4px 14px 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 72px 1fr 44px 44px;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 3px 7px 0;
+  }
+
+  h3 {
+    font-size: 15px;
+    line-height: 1.25;
+  }
+
+  .frame {
+    height: 52px;
+    margin: 0;
+    padding: 4px;
+  }
+
+  li button {
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+    font-size: 22px;
+
+    &[aria-disabled="true"] {
+      opacity: 0.35;
+      cursor: default;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  #chooser {
+    top: auto;
+    left: 6px;
+    right: 6px;
+    bottom: 0;
+    width: auto;
+    height: 52%;
+
+    ul {
+      padding-bottom: calc(10px + env(safe-area-inset-bottom));
     }
   }
 }

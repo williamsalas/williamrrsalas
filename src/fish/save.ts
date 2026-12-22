@@ -1,3 +1,5 @@
+import { parseResidents } from "./aquarium.ts";
+import type { Resident } from "./aquarium.ts";
 import { BONUS_SPECIES, SPECIES, VARIANTS } from "./species.ts";
 import type { Variant } from "./species.ts";
 import { rollWeight } from "./game.ts";
@@ -19,10 +21,12 @@ export interface Save {
   seconds: number;
   /** Totals at the moment of completion, or null until then. */
   completed: { seconds: number; catches: number } | null;
+  /** The fish that the visitor put in the aquarium, in that order. */
+  aquarium: Resident[];
 }
 
 export function emptySave(): Save {
-  return { records: {}, seconds: 0, completed: null };
+  return { records: {}, seconds: 0, completed: null, aquarium: [] };
 }
 
 function isAmount(value: unknown): value is number {
@@ -54,6 +58,7 @@ export function parseSave(raw: string | null): Save {
   if (isAmount(seconds) && isAmount(catches)) {
     save.completed = { seconds, catches };
   }
+  save.aquarium = parseResidents(data?.aquarium, save.records);
   return save;
 }
 

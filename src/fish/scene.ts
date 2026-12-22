@@ -475,6 +475,34 @@ export function pickScale(deviceWidth: number, deviceHeight: number): number {
   );
 }
 
+/** How many art pixels fit on a canvas that fills the screen. */
+export function artSize(canvas: HTMLCanvasElement): {
+  width: number;
+  height: number;
+} {
+  const ratio = window.devicePixelRatio || 1;
+  const cssWidth = canvas.clientWidth || window.innerWidth;
+  const cssHeight = canvas.clientHeight || window.innerHeight;
+  const scale = pickScale(cssWidth * ratio, cssHeight * ratio);
+  return {
+    width: Math.max(1, Math.round((cssWidth * ratio) / scale)),
+    height: Math.max(1, Math.round((cssHeight * ratio) / scale)),
+  };
+}
+
+/** Turns a position on the page into art pixels. */
+export function toArt(
+  canvas: HTMLCanvasElement,
+  clientX: number,
+  clientY: number,
+): Spot {
+  const box = canvas.getBoundingClientRect();
+  return {
+    x: ((clientX - box.left) / box.width) * canvas.width,
+    y: ((clientY - box.top) / box.height) * canvas.height,
+  };
+}
+
 export function layout(width: number, height: number): View {
   return {
     width,
@@ -662,12 +690,7 @@ export class Scene {
   }
 
   resize() {
-    const ratio = window.devicePixelRatio || 1;
-    const cssWidth = this.canvas.clientWidth || window.innerWidth;
-    const cssHeight = this.canvas.clientHeight || window.innerHeight;
-    const scale = pickScale(cssWidth * ratio, cssHeight * ratio);
-    const width = Math.max(1, Math.round((cssWidth * ratio) / scale));
-    const height = Math.max(1, Math.round((cssHeight * ratio) / scale));
+    const { width, height } = artSize(this.canvas);
     // Setting the size clears the canvas, even when it stays the same
     if (width === this.view.width && height === this.view.height) return;
     this.canvas.width = width;
@@ -697,15 +720,6 @@ export class Scene {
       y: Math.random(),
       seed,
     }));
-  }
-
-  /** Turns a position on the page into art pixels. */
-  toArt(clientX: number, clientY: number): { x: number; y: number } {
-    const box = this.canvas.getBoundingClientRect();
-    return {
-      x: ((clientX - box.left) / box.width) * this.view.width,
-      y: ((clientY - box.top) / box.height) * this.view.height,
-    };
   }
 
   /** The spot in the fishing zone, or null above the water. */

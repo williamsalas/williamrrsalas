@@ -1,5 +1,6 @@
 import "./fish.less";
 import { loadAnalytics } from "../lib/analytics.ts";
+import { AquariumView, SEA_COLOR } from "./aquarium-view.ts";
 import { wavingCrew } from "./crew.ts";
 import {
   renderCatch,
@@ -22,7 +23,7 @@ import {
   storeSave,
   totalCatches,
 } from "./save.ts";
-import { Scene } from "./scene.ts";
+import { Scene, toArt } from "./scene.ts";
 import { LOOKS, loadSeason, nextSeason, storeSeason } from "./seasons.ts";
 import {
   bark,
@@ -31,6 +32,7 @@ import {
   cast,
   fanfare,
   jingle,
+  ripple,
   slipped,
   snap,
   splash,
@@ -54,7 +56,8 @@ const catchDialog = byId<HTMLDialogElement>("catch");
 const compendium = byId<HTMLDialogElement>("compendium");
 const complete = byId<HTMLDialogElement>("complete");
 const hi = byId<HTMLDialogElement>("hi");
-const dialogs = [catchDialog, compendium, complete, hi];
+const aquariumDialog = byId<HTMLDialogElement>("aquarium");
+const dialogs = [catchDialog, compendium, complete, hi, aquariumDialog];
 
 let save = loadSave();
 const game = new Game(Object.keys(save.records));
@@ -62,6 +65,9 @@ let season = loadSeason();
 const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const scene = new Scene(canvas, still, season);
 const speaker = new Speaker(loadSound());
+const aquarium = new AquariumView(aquariumDialog, speaker, still, () =>
+  storeSave(save),
+);
 /** Only set once someone plays with the keyboard. */
 let aim: Point | null = null;
 /** A short message that replaces the hint, and when it goes away. */
@@ -276,6 +282,9 @@ for (const dialog of [catchDialog, complete]) {
 }
 for (const dialog of dialogs) {
   dialog.addEventListener("close", () => {
+    // The compendium closes when the visitor goes on to the aquarium
+    if (isPaused()) return;
+    showThemeColor(LOOKS[season].sky[0]);
     canvas.focus({ preventScroll: true });
     if (parades.length === 0 || moment) return;
     const variant = parades.shift();
@@ -310,14 +319,20 @@ function cheat() {
   game.reset(Object.keys(save.records));
   showProgress();
   parades = [undefined];
-  renderCompendium(compendium, save, resetProgress, cheat);
+  renderCompendium(compendium, save, resetProgress, cheat, visitAquarium);
   compendium.querySelector(".count")!.prepend("woof! ");
+}
+
+function visitAquarium() {
+  compendium.close();
+  aquarium.open(save);
+  showThemeColor(SEA_COLOR);
 }
 
 byId("open-compendium").addEventListener("click", () => {
   // The fight pauses, so the fish should be quiet too
   speaker.playBeat(null);
-  renderCompendium(compendium, save, resetProgress, cheat);
+  renderCompendium(compendium, save, resetProgress, cheat, visitAquarium);
   compendium.showModal();
 });
 
@@ -326,6 +341,12 @@ byId("open-hi").addEventListener("click", () => {
   hi.showModal();
 });
 
+function showThemeColor(color: string) {
+  document
+    .querySelector('meta[name="theme-color"]')!
+    .setAttribute("content", color);
+}
+
 const seasonButton = byId("season");
 function showSeason() {
   const icon = SEASON_ICONS[season].toCanvas();
@@ -333,9 +354,7 @@ function showSeason() {
   seasonButton.replaceChildren(icon);
   seasonButton.setAttribute("aria-label", `Season: ${season}`);
   seasonButton.title = `${season}, tap for ${nextSeason(season)}`;
-  document
-    .querySelector('meta[name="theme-color"]')!
-    .setAttribute("content", LOOKS[season].sky[0]);
+  showThemeColor(LOOKS[season].sky[0]);
 }
 
 seasonButton.addEventListener("click", (e) => {
@@ -351,23 +370,31 @@ seasonButton.addEventListener("click", (e) => {
   if (e.detail > 0) canvas.focus({ preventScroll: true });
 });
 
-const soundButton = byId("sound");
+/** One over the lake, and one in the aquarium. */
+const soundButtons = document.querySelectorAll<HTMLElement>("button.sound");
 function showSound() {
-  const icon = SOUND_ICONS[speaker.on ? "on" : "off"].toCanvas();
-  icon.setAttribute("aria-hidden", "true");
-  soundButton.replaceChildren(icon);
-  soundButton.setAttribute("aria-label", "Sound");
-  soundButton.setAttribute("aria-pressed", String(speaker.on));
-  soundButton.title = speaker.on ? "turn sound off" : "turn sound on";
+  for (const button of soundButtons) {
+    const icon = SOUND_ICONS[speaker.on ? "on" : "off"].toCanvas();
+    icon.setAttribute("aria-hidden", "true");
+    button.replaceChildren(icon);
+    button.setAttribute("aria-label", "Sound");
+    button.setAttribute("aria-pressed", String(speaker.on));
+    button.title = speaker.on ? "turn sound off" : "turn sound on";
+  }
 }
 
-soundButton.addEventListener("click", (e) => {
-  if (speaker.on) speaker.turnOff();
-  else speaker.turnOn(bark);
-  storeSound(speaker.on);
-  showSound();
-  if (e.detail > 0) canvas.focus({ preventScroll: true });
-});
+for (const button of soundButtons) {
+  button.addEventListener("click", (e) => {
+    const inAquarium = aquariumDialog.open;
+    if (speaker.on) speaker.turnOff();
+    else speaker.turnOn(inAquarium ? ripple : bark);
+    storeSound(speaker.on);
+    showSound();
+    if (e.detail === 0) return;
+    if (inAquarium) aquarium.focus();
+    else canvas.focus({ preventScroll: true });
+  });
+}
 // Someone who left the sound on still has to tap or press something first
 for (const type of ["pointerup", "keydown"]) {
   window.addEventListener(type, () => void speaker.wake());
@@ -377,7 +404,7 @@ canvas.addEventListener("pointerdown", (e) => {
   if (!e.isPrimary || e.button !== 0) return;
   if (skipMoment()) return;
   aim = null;
-  const spot = scene.toArt(e.clientX, e.clientY);
+  const spot = toArt(canvas, e.clientX, e.clientY);
   const calm = game.phase.name === "idle" || game.phase.name === "waiting";
   if (calm && scene.isDog(spot)) {
     scene.cheer(2);
@@ -437,11 +464,14 @@ function frame(now: number) {
     for (const event of game.takeEvents()) handle(event);
     showHint();
   }
-  scene.draw(game, dt, {
-    aim,
-    caught: new Set(Object.keys(save.records)),
-    moment: moment ?? (catchDialog.open && !still ? landed : null),
-  });
+  if (aquariumDialog.open) aquarium.frame(dt);
+  else {
+    scene.draw(game, dt, {
+      aim,
+      caught: new Set(Object.keys(save.records)),
+      moment: moment ?? (catchDialog.open && !still ? landed : null),
+    });
+  }
   requestAnimationFrame(frame);
 }
 
