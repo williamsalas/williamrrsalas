@@ -43,6 +43,7 @@ import { Speaker, loadSound, storeSound } from "./speaker.ts";
 import { BONUS_SPECIES, SPECIES } from "./species.ts";
 import type { Variant } from "./species.ts";
 import { SEASON_ICONS, SOUND_ICONS } from "./sprites.ts";
+import { capitalize } from "./text.ts";
 import { titleSprite } from "./title.ts";
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -77,40 +78,40 @@ const ESCAPED: Record<
   Extract<GameEvent, { type: "escaped" }>["reason"],
   string
 > = {
-  missed: "too slow, it got away",
-  snapped: "the line snapped!",
-  slack: "it slipped off the hook",
+  missed: "Too slow, it got away",
+  snapped: "The line snapped!",
+  slack: "It slipped off the hook",
 };
 
 /** What the fish on the line wants. */
 const BEAT_HINTS: Record<Beat, string> = {
-  calm: "tap to reel it in",
-  pull: "it's pulling, wait!",
-  flush: "it's turning red...",
-  ask: "count the bubbles...",
-  answer: "tap once for each bubble",
-  check: "now wait, it's checking",
-  guard: "wait for the flash...",
-  flash: "tap now!",
-  dive: "it's diving, wait!",
-  leap: "it's in the air, reel!",
-  heavy: "tap fast, that sack is heavy",
-  chase: "it wants its coin back, wait!",
-  burn: "it's burning, wait!",
-  sputter: "it's sputtering, reel!",
-  dart: "it's darting, wait!",
-  fake: "it looks calm...",
-  rush: "it's coming for the boat!",
-  climb: "tap to make the collie bark!",
+  calm: "Tap to reel it in",
+  pull: "It's pulling, wait!",
+  flush: "It's turning red...",
+  ask: "Count the bubbles...",
+  answer: "Tap once for each bubble",
+  check: "Now wait, it's checking",
+  guard: "Wait for the flash...",
+  flash: "Tap now!",
+  dive: "It's diving, wait!",
+  leap: "It's in the air, reel!",
+  heavy: "Tap fast, that sack is heavy",
+  chase: "It wants its coin back, wait!",
+  burn: "It's burning, wait!",
+  sputter: "It's sputtering, reel!",
+  dart: "It's darting, wait!",
+  fake: "It looks calm...",
+  rush: "It's coming for the boat!",
+  climb: "Tap to make the collie bark!",
 };
 
 /** Other mistakes only get the plain warning. */
 const MISTAKES: Partial<Record<Beat, string>> = {
-  check: "too many, it asks again",
-  guard: "too early!",
-  flash: "too slow!",
-  fake: "it was only pretending!",
-  climb: "it reached the boat!",
+  check: "Too many, it asks again",
+  guard: "Too early!",
+  flash: "Too slow!",
+  fake: "It was only pretending!",
+  climb: "It reached the boat!",
 };
 
 function say(text: string, seconds = 2) {
@@ -183,12 +184,12 @@ function hintText(): string {
   if (totalCatches(save) >= 3 && !isBroken()) return "";
   switch (phase.name) {
     case "idle":
-      return "tap the water to cast near a fish";
+      return "Tap the water to cast near a fish";
     case "waiting":
     case "approaching":
-      return "wait for a bite...";
+      return "Wait for a bite...";
     case "bite":
-      return "tap now!";
+      return "Tap now!";
     case "reeling":
       return BEAT_HINTS.calm;
     default:
@@ -221,7 +222,7 @@ function handle(event: GameEvent) {
       speaker.play(tapSound(event.beat, fight));
       break;
     case "strain":
-      say(MISTAKES[event.beat] ?? "easy, the line is straining!", 0.9);
+      say(MISTAKES[event.beat] ?? "Easy, the line is straining!", 0.9);
       speaker.play(strain);
       break;
     case "escaped":
@@ -320,7 +321,7 @@ function cheat() {
   showProgress();
   parades = [undefined];
   renderCompendium(compendium, save, resetProgress, cheat, visitAquarium);
-  compendium.querySelector(".count")!.prepend("woof! ");
+  compendium.querySelector(".count")!.prepend("Woof! ");
 }
 
 function visitAquarium() {
@@ -353,7 +354,7 @@ function showSeason() {
   icon.setAttribute("aria-hidden", "true");
   seasonButton.replaceChildren(icon);
   seasonButton.setAttribute("aria-label", `Season: ${season}`);
-  seasonButton.title = `${season}, tap for ${nextSeason(season)}`;
+  seasonButton.title = `${capitalize(season)}, tap for ${nextSeason(season)}`;
   showThemeColor(LOOKS[season].sky[0]);
 }
 
@@ -364,7 +365,7 @@ seasonButton.addEventListener("click", (e) => {
   showSeason();
   // Hints about the fish on the line matter more
   if (game.phase.name === "idle" || game.phase.name === "waiting") {
-    say(season, 1.2);
+    say(capitalize(season), 1.2);
   }
   // After a click, space should cast again. Keyboard users stay on the button.
   if (e.detail > 0) canvas.focus({ preventScroll: true });
@@ -379,7 +380,7 @@ function showSound() {
     button.replaceChildren(icon);
     button.setAttribute("aria-label", "Sound");
     button.setAttribute("aria-pressed", String(speaker.on));
-    button.title = speaker.on ? "turn sound off" : "turn sound on";
+    button.title = speaker.on ? "Turn sound off" : "Turn sound on";
   }
 }
 
@@ -409,7 +410,7 @@ canvas.addEventListener("pointerdown", (e) => {
   if (calm && scene.isDog(spot)) {
     scene.cheer(2);
     speaker.play(bark);
-    say("woof!", 1.2);
+    say("Woof!", 1.2);
     return;
   }
   game.tap(scene.toWater(spot));

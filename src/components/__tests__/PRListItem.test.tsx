@@ -38,8 +38,8 @@ describe("PRListItem", () => {
     expect(container.querySelector("svg.status-icon")).toBeInTheDocument();
   });
 
-  it("shows (no title) when title is empty", () => {
+  it("shows (No title) when title is empty", () => {
     render(<PRListItem event={{ ...mockEvent, title: "" }} />);
-    expect(screen.getByText("(no title)")).toBeInTheDocument();
+    expect(screen.getByText("(No title)")).toBeInTheDocument();
   });
 });

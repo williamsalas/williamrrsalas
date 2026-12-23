@@ -124,7 +124,7 @@ export const FundInput = memo(function FundInput({
                   if (!e.target.value)
                     setNoteOpen((prev) => ({ ...prev, [i]: false }));
                 }}
-                placeholder="add note..."
+                placeholder="Add note..."
                 maxLength={200}
                 autoFocus={noteOpen[i] && !entry.description}
                 aria-label={`Note for ${ticker} entry ${i + 1}`}

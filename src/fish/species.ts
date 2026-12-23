@@ -1,3 +1,5 @@
+import { capitalize } from "./text.ts";
+
 export type Rarity = "common" | "rare" | "legendary" | "glitch";
 
 /** A rare look that any species can have. */
@@ -88,7 +90,7 @@ export const BONUS_SPECIES: Species = {
 /** "Golden Bluegill", or only the species without a variant. */
 export function fullName({ name }: Species, variant?: Variant): string {
   if (!variant) return name;
-  return `${variant[0].toUpperCase()}${variant.slice(1)} ${name}`;
+  return `${capitalize(variant)} ${name}`;
 }
 
 export function formatWeight(pounds: number): string {

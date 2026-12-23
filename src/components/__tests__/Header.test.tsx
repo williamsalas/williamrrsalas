@@ -9,7 +9,7 @@ const noop = () => {};
 describe("Header", () => {
   it("renders greeting", () => {
     render(<Header navigate={noop} />);
-    expect(screen.getByText(/hi, i'm william salas/)).toBeInTheDocument();
+    expect(screen.getByText(/Hi, I'm William Salas/)).toBeInTheDocument();
   });
 
   it("renders project carousel", () => {
@@ -21,7 +21,7 @@ describe("Header", () => {
   it("renders bio text", () => {
     render(<Header navigate={noop} />);
     expect(
-      screen.getByText(/software developer from southern california/),
+      screen.getByText(/Software developer from Southern California/),
     ).toBeInTheDocument();
   });
 });

@@ -18,6 +18,7 @@ import type { Catch } from "./game.ts";
 import { caughtCount, formatDuration, totalCatches } from "./save.ts";
 import type { Save, addCatch } from "./save.ts";
 import { FISH_SPRITES, STICKERS, VARIANT_SPRITES } from "./sprites.ts";
+import { capitalize } from "./text.ts";
 
 type Child = Node | string;
 
@@ -72,7 +73,7 @@ function rarityLabel(species: Species) {
   return el(
     "span",
     { className: `rarity rarity--${species.rarity}` },
-    species.rarity,
+    capitalize(species.rarity),
   );
 }
 
@@ -89,14 +90,14 @@ export function renderCatch(
   { species, variant, weight }: Catch,
   { isNew, isNewVariant, isRecord }: ReturnType<typeof addCatch>,
 ) {
-  let tag = isNew ? "new species!" : isRecord ? "new record!" : "";
+  let tag = isNew ? "New species!" : isRecord ? "New record!" : "";
   if (isNewVariant) {
     tag = isNew
-      ? `new species, and it's ${variant}!`
-      : `new ${variant} sticker!`;
+      ? `New species, and it's ${variant}!`
+      : `New ${variant} sticker!`;
   }
   dialog.replaceChildren(
-    el("p", { className: "lead" }, "you caught a"),
+    el("p", { className: "lead" }, "You caught a"),
     el("h2", { id: "catch-name" }, fullName(species, variant)),
     el(
       "div",
@@ -107,7 +108,7 @@ export function renderCatch(
     el("p", { className: "weight" }, formatWeight(weight)),
     el("p", {}, rarityLabel(species)),
     el("p", { className: "tag" }, tag),
-    closeButton(dialog, "keep fishing"),
+    closeButton(dialog, "Keep fishing"),
   );
 }
 
@@ -118,11 +119,15 @@ export function renderVariantComplete(
   variant: Variant,
 ) {
   dialog.replaceChildren(
-    el("p", { className: "lead" }, `${variant} compendium complete`),
+    el(
+      "p",
+      { className: "lead" },
+      `${capitalize(variant)} compendium complete`,
+    ),
     el(
       "h2",
       { id: "complete-title" },
-      `every fish in the lake, all ${variant}`,
+      `Every fish in the lake, all ${variant}`,
     ),
     el(
       "div",
@@ -134,16 +139,16 @@ export function renderVariantComplete(
       {},
       `${formatDuration(save.seconds)} on the water, ${totalCatches(save)} fish caught`,
     ),
-    el("p", {}, "nobody on shore is going to believe this."),
-    closeButton(dialog, "keep fishing"),
+    el("p", {}, "Nobody on shore is going to believe this."),
+    closeButton(dialog, "Keep fishing"),
   );
 }
 
 export function renderComplete(dialog: HTMLDialogElement, save: Save) {
   const { seconds, catches } = save.completed!;
   dialog.replaceChildren(
-    el("p", { className: "lead" }, "compendium complete"),
-    el("h2", { id: "complete-title" }, "that's every fish in the lake"),
+    el("p", { className: "lead" }, "Compendium complete"),
+    el("h2", { id: "complete-title" }, "That's every fish in the lake"),
     el(
       "div",
       { className: "frame parade" },
@@ -158,10 +163,10 @@ export function renderComplete(dialog: HTMLDialogElement, save: Save) {
       "p",
       {},
       save.records[BONUS_SPECIES.id]
-        ? "the lake stays open if you want bigger ones."
-        : "but they say something odd bites if you keep casting up and down the eastern shore.",
+        ? "The lake stays open if you want bigger ones."
+        : "But they say something odd bites if you keep casting up and down the eastern shore.",
     ),
-    closeButton(dialog, "keep fishing"),
+    closeButton(dialog, "Keep fishing"),
   );
 }
 
@@ -208,7 +213,7 @@ function renderEntry(species: Species, save: Save): Child[] {
       frame,
       el("h3", {}, "???"),
       el("p", {}, rarityLabel(species)),
-      el("p", { className: "note" }, "not caught yet"),
+      el("p", { className: "note" }, "Not caught yet"),
     ];
   }
   return [
@@ -216,12 +221,12 @@ function renderEntry(species: Species, save: Save): Child[] {
       ? lookSwitcher(species, variants)
       : [frame, el("h3", {}, species.name)]),
     el("p", {}, rarityLabel(species)),
-    el("p", {}, `biggest: ${formatWeight(record.best)}`),
+    el("p", {}, `Biggest: ${formatWeight(record.best)}`),
     el(
       "p",
       {},
       [
-        `caught: ${record.count}`,
+        `Caught: ${record.count}`,
         ...variants.map((variant) => `${variant}: ${record[variant]}`),
       ].join(", "),
     ),
@@ -282,23 +287,23 @@ export function renderCompendium(
     const reset = el(
       "button",
       { type: "button", className: "quiet", onclick: confirmReset },
-      "reset",
+      "Reset",
     );
     reset.disabled = totalCatches(save) === 0;
-    footer.replaceChildren(reset, closeButton(dialog, "back to the lake"));
+    footer.replaceChildren(reset, closeButton(dialog, "Back to the lake"));
   }
   function confirmReset() {
     const keep = el(
       "button",
       { type: "button", className: "primary", onclick: showReset },
-      "keep it",
+      "Keep it",
     );
     footer.replaceChildren(
-      el("span", {}, "erase everything you caught?"),
+      el("span", {}, "Erase everything you caught?"),
       el(
         "button",
         { type: "button", className: "quiet", onclick: onReset },
-        "erase",
+        "Erase",
       ),
       keep,
     );
@@ -314,7 +319,7 @@ export function renderCompendium(
       el(
         "section",
         {},
-        el("h2", { id: "compendium-title", onclick: countTap }, "compendium"),
+        el("h2", { id: "compendium-title", onclick: countTap }, "Compendium"),
         el(
           "p",
           { className: "count" },
@@ -330,7 +335,7 @@ export function renderCompendium(
                   className: "visit-aquarium",
                   onclick: onAquarium,
                 },
-                "aquarium",
+                "Aquarium",
               ),
             ]
           : []),
@@ -401,11 +406,11 @@ export function renderChooser(
     el(
       "header",
       {},
-      el("div", {}, el("h2", { id: "chooser-title" }, "choose fish"), count),
+      el("div", {}, el("h2", { id: "chooser-title" }, "Choose fish"), count),
       el(
         "button",
         { type: "button", className: "primary", onclick: onDone },
-        "done",
+        "Done",
       ),
     ),
     el("ul", {}, ...rows),

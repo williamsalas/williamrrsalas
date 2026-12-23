@@ -16,7 +16,7 @@ export function PRListItem({ event }: PRListItemProps) {
         rel="noopener noreferrer"
         className="pr-title-link"
       >
-        {event.title || "(no title)"}
+        {event.title || "(No title)"}
       </a>
       <small className="github-date">
         {event.created_at ? formatMonthDay(event.created_at) : ""}
