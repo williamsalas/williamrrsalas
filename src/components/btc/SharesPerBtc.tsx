@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { ALL_FUNDS } from "../../lib/btc.ts";
 import type { BtcPrices } from "../../lib/types.ts";
 
 interface SharesPerBtcProps {
@@ -6,21 +7,13 @@ interface SharesPerBtcProps {
   visibleTickers: Set<string>;
 }
 
-const TICKER_PRICE_KEY: Record<string, keyof BtcPrices> = {
-  FBTC: "fbtc",
-  IBIT: "ibit",
-  GBTC: "gbtc",
-};
-
 export const SharesPerBtc = memo(function SharesPerBtc({
   prices,
   visibleTickers,
 }: SharesPerBtcProps) {
-  const visibleEtfs = Object.keys(TICKER_PRICE_KEY).filter((t) =>
-    visibleTickers.has(t),
-  );
+  const visibleEtfs = ALL_FUNDS.filter((f) => visibleTickers.has(f.ticker));
 
-  if (visibleEtfs.length === 0) return null;
+  if (!visibleEtfs.some((f) => f.priceKey !== "btc")) return null;
 
   return (
     <div className="btc-shares-per-btc">
@@ -36,10 +29,10 @@ export const SharesPerBtc = memo(function SharesPerBtc({
           </tr>
         </thead>
         <tbody>
-          {visibleEtfs.map((ticker) => {
-            const priceKey = TICKER_PRICE_KEY[ticker];
-            const etfPrice = prices[priceKey] as number;
-            const sharesPerBtc = prices.btc / etfPrice;
+          {visibleEtfs.map(({ ticker, priceKey }) => {
+            if (priceKey === "btc") return null;
+            const etfPrice = prices[priceKey];
+            const sharesPerBtc = 1 / prices.btcPerShare[priceKey];
             return (
               <tr
                 className={`shares-row--${ticker.toLowerCase()}`}
@@ -64,8 +57,8 @@ export const SharesPerBtc = memo(function SharesPerBtc({
         </tbody>
       </table>
       <p className="btc-shares-per-btc-note">
-        Based on BTC at $
-        {prices.btc.toLocaleString("en-US", { maximumFractionDigits: 2 })}
+        Measured while the stock market is open. ETF prices stop when it closes,
+        but BTC doesn't.
       </p>
     </div>
   );

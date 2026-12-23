@@ -11,6 +11,7 @@ const prices: BtcPrices = {
   ibit: 41.45,
   gbtc: 56.975,
   ts: "2025-01-01T00:00:00Z",
+  btcPerShare: { fbtc: 0.00086835, ibit: 0.00056515, gbtc: 0.00076914 },
   source: "default",
 };
 
@@ -39,12 +40,13 @@ describe("SharesPerBtc", () => {
     expect(screen.getByText("IBIT")).toBeInTheDocument();
   });
 
-  it("computes the correct shares-per-BTC ratio", () => {
-    render(<SharesPerBtc prices={prices} visibleTickers={new Set(["FBTC"])} />);
-    const expected = (prices.btc / prices.fbtc).toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    expect(screen.getByText(new RegExp(expected))).toBeInTheDocument();
+  it("doesn't change with the BTC price while the ETFs aren't trading", () => {
+    render(
+      <SharesPerBtc
+        prices={{ ...prices, btc: 60_000 }}
+        visibleTickers={new Set(["FBTC"])}
+      />,
+    );
+    expect(screen.getByText("1,151.61")).toBeInTheDocument();
   });
 });

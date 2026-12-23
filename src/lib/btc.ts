@@ -1,9 +1,52 @@
-import type { BtcPrices, FundConfig, FundEntry, FundMode } from "./types.ts";
+import type {
+  BtcPrices,
+  EtfKey,
+  FundConfig,
+  FundEntry,
+  PriceData,
+} from "./types.ts";
 
-export const DEFAULT_BTC_PRICE = 72_508.44;
-export const DEFAULT_FBTC_PRICE = 63.68;
-export const DEFAULT_IBIT_PRICE = 41.45;
-export const DEFAULT_GBTC_PRICE = 56.975;
+// Only used when neither the worker nor the cached file can be loaded
+export const DEFAULT_PRICES: PriceData = {
+  btc: 48_368.51,
+  fbtc: 40.88,
+  ibit: 26.61,
+  gbtc: 36.2,
+  ts: "2026-12-22T23:25:25Z",
+};
+
+// Measured during market hours in December 2026. Fund fees lower these very
+// slowly, by 0.25% a year for FBTC and IBIT and 1.5% for GBTC.
+const DEFAULT_BTC_PER_SHARE: Record<EtfKey, number> = {
+  fbtc: 0.00086835,
+  ibit: 0.00056515,
+  gbtc: 0.00076914,
+};
+
+// BTC never moves this much while the stock market is closed. A bigger gap
+// means that the fund changed, for example with a share split.
+const MAX_RATIO_GAP = 0.3;
+
+/**
+ * How much BTC a share of each ETF holds.
+ *
+ * Share price / BTC price is off by up to 12% while the stock market is
+ * closed, because only BTC keeps moving. So this uses the ratio that
+ * tools/update_btc_prices.py measured while it was open.
+ */
+export function btcPerShare(
+  prices: PriceData,
+  measured?: Partial<Record<EtfKey, number>>,
+): Record<EtfKey, number> {
+  const ratio = (key: EtfKey) => {
+    const fromPrices = prices[key] / prices.btc;
+    const known = measured?.[key] ?? DEFAULT_BTC_PER_SHARE[key];
+    return Math.abs(known / fromPrices - 1) < MAX_RATIO_GAP
+      ? known
+      : fromPrices;
+  };
+  return { fbtc: ratio("fbtc"), ibit: ratio("ibit"), gbtc: ratio("gbtc") };
+}
 
 export const WHAT_IF_PRICES = [100_000, 126_200, 200_000, 500_000, 1_000_000];
 
@@ -30,27 +73,28 @@ export function formatWithCommas(value: string): string {
   return dec !== undefined ? `${withCommas}.${dec}` : withCommas;
 }
 
-export function parseBtcHoldings(
-  amount: string,
-  mode: FundMode,
-  btcPrice: number,
-): number {
-  const n = parseFloat(amount);
-  if (isNaN(n) || n < 0) return 0;
-  if (mode === "btc") return n;
-  return n / btcPrice;
+/** The number as text for an amount field, without exponents or extra zeros. */
+export function toAmount(value: number, decimals: number): string {
+  const text = value.toFixed(decimals);
+  return text.includes(".") ? text.replace(/\.?0+$/, "") : text;
 }
 
-export function parseEtfHoldings(
-  amount: string,
-  mode: FundMode,
-  btcPrice: number,
-  fbtcPrice: number,
-): number {
-  const n = parseFloat(amount);
-  if (isNaN(n) || n < 0) return 0;
-  if (mode === "shares") return n * (fbtcPrice / btcPrice);
-  return n / btcPrice;
+export function sumHoldings(
+  entries: FundEntry[],
+  fund: FundConfig,
+  prices: BtcPrices,
+): { btc: number; usd: number } {
+  const amount = entries.reduce((sum, entry) => {
+    const n = parseFloat(entry.amount);
+    return n > 0 ? sum + n : sum;
+  }, 0);
+  return {
+    btc:
+      fund.priceKey === "btc"
+        ? amount
+        : amount * prices.btcPerShare[fund.priceKey],
+    usd: amount * prices[fund.priceKey],
+  };
 }
 
 export function formatUsd(value: number): string {
@@ -69,62 +113,78 @@ export function formatBtc(value: number): string {
   });
 }
 
-export function btcToCanonical(
-  amount: string,
-  mode: FundMode,
-  btcPrice: number,
-): string {
-  if (mode === "btc") return amount;
-  const n = parseFloat(amount);
-  if (isNaN(n) || n < 0) return "";
-  return (n / btcPrice).toString();
+function readAmount(value: unknown): string {
+  if (typeof value !== "string" && typeof value !== "number") return "";
+  const text = String(value);
+  // Tiny amounts used to be saved like "6.9e-7", which turns into 6.97 when
+  // it goes through an amount field
+  return /^[\d.]+e-?\d+$/.test(text) ? toAmount(Number(text), 12) : text;
 }
 
-export function etfToCanonicalShares(
-  amount: string,
-  mode: FundMode,
-  fbtcPrice: number,
-): string {
-  if (mode === "shares") return amount;
-  const n = parseFloat(amount);
-  if (isNaN(n) || n < 0) return "";
-  return (n / fbtcPrice).toString();
+export function toEntry(value: unknown): FundEntry {
+  // Legacy format: just the amount
+  if (typeof value !== "object" || value === null) {
+    return { amount: readAmount(value) };
+  }
+  const { amount, buyPrice, description } = value as Record<string, unknown>;
+  return {
+    amount: readAmount(amount),
+    ...(typeof buyPrice === "number" ? { buyPrice } : {}),
+    ...(typeof description === "string" && description ? { description } : {}),
+  };
 }
 
 export function parseStoredEntries(raw: string | null): FundEntry[] {
   if (!raw) return [{ amount: "" }];
   try {
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      // New FundEntry[] format: [{amount, buyPrice?, description?}, ...]
-      if (typeof parsed[0] === "object" && parsed[0] !== null) {
-        return parsed.map((e: unknown): FundEntry => {
-          if (typeof e !== "object" || e === null) return { amount: "" };
-          const entry = e as Record<string, unknown>;
-          return {
-            amount: typeof entry.amount === "string" ? entry.amount : "",
-            ...(typeof entry.buyPrice === "number"
-              ? { buyPrice: entry.buyPrice }
-              : {}),
-            ...(typeof entry.description === "string" && entry.description
-              ? { description: entry.description.slice(0, 200) }
-              : {}),
-          };
-        });
-      }
-      // Legacy string[] format: ["1.5", "2"] -> [{amount: "1.5"}, {amount: "2"}]
-      return parsed.map((s: string) => ({ amount: s }));
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.length > 0 ? parsed.map(toEntry) : [{ amount: "" }];
     }
-    if (Array.isArray(parsed)) return [{ amount: "" }];
-    return [{ amount: raw }];
   } catch {
-    return [{ amount: raw }];
+    // Fall through to the legacy format
   }
+  return [{ amount: raw }];
 }
 
-export function fundCurrentPrice(ticker: string, prices: BtcPrices): number {
-  const key = ticker.toLowerCase() as keyof BtcPrices;
-  return (prices[key] as number) ?? prices.btc;
+/** Merges the entries into one. Its buy price is the average that was paid. */
+export function consolidateEntries(entries: FundEntry[]): FundEntry {
+  let total = 0;
+  let cost: number | undefined = 0;
+  for (const { amount, buyPrice } of entries) {
+    const n = parseFloat(amount) || 0;
+    total += n;
+    if (n === 0) continue;
+    // Without the price of every part, an average would be wrong
+    cost =
+      cost === undefined || buyPrice === undefined
+        ? undefined
+        : cost + n * buyPrice;
+  }
+  const description = entries
+    .map((e) => e.description)
+    .filter(Boolean)
+    .join(" · ");
+  return {
+    amount: toAmount(total, 8),
+    ...(cost !== undefined && total > 0 ? { buyPrice: cost / total } : {}),
+    ...(description ? { description } : {}),
+  };
+}
+
+function etf(ticker: string, priceKey: EtfKey): FundConfig {
+  return {
+    ticker,
+    label: `${ticker} Holdings`,
+    lsKey: `btc-holdings-${priceKey}-shares`,
+    cssModifier: priceKey,
+    priceKey,
+    unit: "share",
+    decimals: 6,
+    nativePrefix: "Shares",
+    nativePlaceholder: "0",
+    nativeAriaLabel: `${ticker} shares`,
+  };
 }
 
 export const ALL_FUNDS: FundConfig[] = [
@@ -133,55 +193,14 @@ export const ALL_FUNDS: FundConfig[] = [
     label: "BTC Holdings",
     lsKey: "btc-holdings-btc",
     cssModifier: "btc",
-    nativeMode: "btc",
+    priceKey: "btc",
+    unit: "BTC",
+    decimals: 8,
     nativePrefix: "BTC",
     nativePlaceholder: "0.00000000",
     nativeAriaLabel: "BTC amount",
-    parseHoldings: (amount, mode, prices) =>
-      parseBtcHoldings(amount, mode, prices.btc),
-    toCanonical: (amount, mode, prices) =>
-      btcToCanonical(amount, mode, prices.btc),
   },
-  {
-    ticker: "FBTC",
-    label: "FBTC Holdings",
-    lsKey: "btc-holdings-fbtc-shares",
-    cssModifier: "fbtc",
-    nativeMode: "shares",
-    nativePrefix: "Shares",
-    nativePlaceholder: "0",
-    nativeAriaLabel: "FBTC shares",
-    parseHoldings: (amount, mode, prices) =>
-      parseEtfHoldings(amount, mode, prices.btc, prices.fbtc),
-    toCanonical: (amount, mode, prices) =>
-      etfToCanonicalShares(amount, mode, prices.fbtc),
-  },
-  {
-    ticker: "IBIT",
-    label: "IBIT Holdings",
-    lsKey: "btc-holdings-ibit-shares",
-    cssModifier: "ibit",
-    nativeMode: "shares",
-    nativePrefix: "Shares",
-    nativePlaceholder: "0",
-    nativeAriaLabel: "IBIT shares",
-    parseHoldings: (amount, mode, prices) =>
-      parseEtfHoldings(amount, mode, prices.btc, prices.ibit),
-    toCanonical: (amount, mode, prices) =>
-      etfToCanonicalShares(amount, mode, prices.ibit),
-  },
-  {
-    ticker: "GBTC",
-    label: "GBTC Holdings",
-    lsKey: "btc-holdings-gbtc-shares",
-    cssModifier: "gbtc",
-    nativeMode: "shares",
-    nativePrefix: "Shares",
-    nativePlaceholder: "0",
-    nativeAriaLabel: "GBTC shares",
-    parseHoldings: (amount, mode, prices) =>
-      parseEtfHoldings(amount, mode, prices.btc, prices.gbtc),
-    toCanonical: (amount, mode, prices) =>
-      etfToCanonicalShares(amount, mode, prices.gbtc),
-  },
+  etf("FBTC", "fbtc"),
+  etf("IBIT", "ibit"),
+  etf("GBTC", "gbtc"),
 ];

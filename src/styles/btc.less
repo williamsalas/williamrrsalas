@@ -2,6 +2,95 @@
 
 /* BTC Visualizer */
 
+// Small text here sits on @dark-gray too, where @muted is too hard to read
+@btc-muted: #aaa;
+
+.btc-tap-target() {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.btc-notice {
+  margin: 0;
+  padding: @spacing-lg @spacing-xl;
+  border: 1px solid @btc-orange;
+  border-radius: @radius-md;
+  background: rgba(247, 147, 26, 0.12);
+  color: @light-text;
+  font-size: 0.85rem;
+}
+
+.btc-undo {
+  position: fixed;
+  bottom: max(@spacing-3xl, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: @spacing-xl;
+  padding: @spacing-md @spacing-md @spacing-md @spacing-3xl;
+  border: 1px solid #555;
+  border-radius: @radius-md;
+  background: @dark-gray;
+  color: @light-text;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  z-index: 10;
+}
+
+.btc-undo-btn {
+  margin: 0;
+  padding: @spacing-md @spacing-lg;
+  border: none;
+  background: none;
+  color: @btc-orange;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btc-backup {
+  .card-panel();
+}
+
+.btc-backup-text {
+  margin: 0 0 @spacing-xl;
+  color: @btc-muted;
+  font-size: 0.85rem;
+}
+
+.btc-backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: @spacing-md;
+}
+
+.btc-backup-btn {
+  flex: 1;
+  margin: 0;
+  padding: @spacing-lg;
+  border: 1px solid #555;
+  border-radius: @radius-md;
+  background: @dark-gray;
+  color: @light-text;
+  font-family: inherit;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    border-color: @btc-muted;
+  }
+}
+
+.btc-backup-error {
+  margin: @spacing-md 0 0;
+  color: @btc-orange;
+  font-size: 0.85rem;
+}
+
 .btc-page {
   max-width: 600px;
   width: 100%;
@@ -38,6 +127,13 @@
   margin-top: @spacing-xxs;
 }
 
+.btc-total-banner-hidden {
+  display: block;
+  margin-top: @spacing-xs;
+  color: @btc-muted;
+  font-size: 0.8rem;
+}
+
 .fund-selector {
   display: flex;
   gap: @spacing-md;
@@ -54,7 +150,7 @@
   border-radius: @radius-pill;
   background: @dark-gray;
   border: 1px solid #555;
-  color: @muted;
+  color: @btc-muted;
   cursor: pointer;
   margin-top: 0;
   transition:
@@ -119,11 +215,16 @@
   align-items: center;
   background: @dark-gray;
   border-radius: @radius-md;
-  padding: @spacing-xs @spacing-md;
+  padding: @spacing-xs @spacing-xs @spacing-xs @spacing-md;
+
+  // The fields hide their own outline
+  &:has(.btc-input:focus-visible) {
+    outline: 1px solid var(--accent);
+  }
 }
 
 .btc-input-prefix {
-  color: @muted;
+  color: @btc-muted;
   margin-right: @spacing-sm;
   white-space: nowrap;
   font-size: 0.9rem;
@@ -141,7 +242,7 @@
   min-width: 0;
 
   &::placeholder {
-    color: @muted-dark;
+    color: @btc-muted;
   }
 }
 
@@ -186,7 +287,7 @@
 }
 
 .btc-summary-label {
-  color: @muted;
+  color: @btc-muted;
   min-width: 70px;
 }
 
@@ -208,16 +309,20 @@
 
 .btc-summary-amounts {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: baseline;
+  font-size: 0.9rem;
   gap: @spacing-sm;
   text-align: right;
 }
 
 .btc-summary-sep {
-  color: @muted-dark;
+  color: @btc-muted;
   font-size: 0.85rem;
 
   & ~ .btc-summary-value {
+    white-space: nowrap;
     color: unset;
   }
 }
@@ -235,7 +340,7 @@
 .btc-summary-note {
   margin-top: @spacing-md;
   font-size: 0.8rem;
-  color: @muted-dark;
+  color: @btc-muted;
 }
 
 .btc-whatif {
@@ -253,7 +358,7 @@
 
   th {
     text-align: left;
-    color: @muted;
+    color: @btc-muted;
     font-weight: normal;
     padding: @spacing-sm 0;
     border-bottom: 1px solid @dark-gray;
@@ -300,9 +405,15 @@
 }
 
 .btc-custom-input {
+  // Its default width pushes the table out of the card on phones
+  width: 0;
   padding: @spacing-xs @spacing-sm;
   background: @dark-gray;
   border-radius: @radius-sm;
+
+  &:focus-visible {
+    outline: 1px solid @btc-orange;
+  }
 }
 
 .btc-entry-wrap + .btc-entry-wrap {
@@ -312,10 +423,10 @@
 .btc-note-toggle {
   background: none;
   border: none;
-  color: @muted-dark;
+  color: @btc-muted;
   font-size: 0.9rem;
   cursor: pointer;
-  padding: @spacing-xxs @spacing-xs;
+  .btc-tap-target();
   margin: 0;
   line-height: 1;
   display: inline-flex;
@@ -329,7 +440,7 @@
   }
 
   &:hover {
-    color: @muted;
+    color: @btc-muted;
   }
 
   &--active {
@@ -348,7 +459,7 @@
   background: transparent;
   border: none;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
-  color: @muted;
+  color: @btc-muted;
   font-family: inherit;
   font-size: 0.78rem;
   padding: @spacing-xs @spacing-md;
@@ -357,7 +468,7 @@
   animation: note-fade-in 0.15s ease-out;
 
   &::placeholder {
-    color: @muted-dark;
+    color: @btc-muted;
   }
 
   &:focus {
@@ -377,7 +488,7 @@
 }
 
 .btc-entry-buy-price {
-  color: @muted;
+  color: @btc-muted;
   font-size: 0.8rem;
   white-space: nowrap;
   margin: 0 @spacing-xs;
@@ -386,10 +497,10 @@
 .btc-entry-remove {
   background: none;
   border: none;
-  color: @muted-dark;
+  color: @btc-muted;
   font-size: 1rem;
   cursor: pointer;
-  padding: @spacing-xxs @spacing-sm;
+  .btc-tap-target();
   margin: 0;
   line-height: 1;
   display: inline-flex;
@@ -410,7 +521,7 @@
   background: transparent;
   border: 1px dashed #555;
   border-radius: @radius-md;
-  color: @muted;
+  color: @btc-muted;
   cursor: pointer;
   transition:
     border-color 0.2s,
@@ -420,37 +531,6 @@
     border-color: @muted;
     color: #ccc;
   }
-}
-
-.btc-fbtc-per-btc {
-  .card-panel();
-}
-
-.btc-fbtc-per-btc-heading {
-  margin: 0 0 @spacing-xl 0;
-  color: @light-text;
-}
-
-.btc-fbtc-per-btc-row {
-  display: flex;
-  justify-content: space-between;
-  padding: @spacing-xs 0;
-}
-
-.btc-fbtc-per-btc-label {
-  color: @btc-orange;
-  font-weight: bold;
-}
-
-.btc-fbtc-per-btc-value {
-  color: @fbtc-green;
-  font-weight: bold;
-}
-
-.btc-fbtc-per-btc-note {
-  margin-top: @spacing-md;
-  font-size: 0.8rem;
-  color: @muted-dark;
 }
 
 .btc-shares-per-btc {
@@ -468,7 +548,7 @@
 
   th {
     text-align: left;
-    color: @muted;
+    color: @btc-muted;
     font-weight: normal;
     padding: @spacing-sm 0;
     border-bottom: 1px solid @dark-gray;
@@ -508,16 +588,16 @@
 .btc-shares-per-btc-note {
   margin-top: @spacing-md;
   font-size: 0.8rem;
-  color: @muted-dark;
+  color: @btc-muted;
 }
 
 .btc-loading {
-  color: @muted;
+  color: @btc-muted;
   text-align: center;
 }
 
 .btc-price-source {
-  color: @muted;
+  color: @btc-muted;
   font-size: 0.8rem;
   text-align: center;
   margin: @spacing-5xl 0 0;
@@ -610,7 +690,7 @@
   border-radius: @radius-md;
   background: @dark-gray;
   border: 1px solid #555;
-  color: @muted;
+  color: @btc-muted;
   cursor: pointer;
   margin-top: 0;
   transition:
@@ -630,7 +710,7 @@
   display: flex;
   flex-direction: column;
   gap: @spacing-xs;
-  color: @muted;
+  color: @btc-muted;
   font-size: 0.85rem;
 }
 
@@ -687,7 +767,7 @@
   border-radius: @radius-md;
   background: @dark-gray;
   border: 1px solid #555;
-  color: @muted;
+  color: @btc-muted;
   cursor: pointer;
   margin-top: 0;
   transition:
@@ -725,6 +805,10 @@
 }
 
 @media (min-width: @breakpoint-desktop) {
+  .btc-summary-amounts {
+    font-size: 1rem;
+  }
+
   .btc-input-group {
     flex: 0 1 calc(50% - @spacing-md);
   }

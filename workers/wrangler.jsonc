@@ -1,0 +1,16 @@
+// Cloudflare deploys the worker with these settings when main changes. They
+// replace the ones in its dashboard, except for secrets, which stay there:
+// TWELVEDATA_API_KEY
+{
+  "name": "wrrs",
+  "main": "btc-prices-worker.js",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "kv_namespaces": [
+    { "binding": "PRICES", "id": "d2e13ff27864412e86c83349bb2aec86" },
+  ],
+  "observability": {
+    "logs": { "enabled": true, "invocation_logs": true, "persist": true },
+  },
+}

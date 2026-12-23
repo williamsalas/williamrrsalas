@@ -1,5 +1,9 @@
 import { useRef, useEffect, useState } from "react";
-import { sanitizeNumericInput, formatWithCommas } from "../../lib/btc.ts";
+import {
+  sanitizeNumericInput,
+  formatWithCommas,
+  toAmount,
+} from "../../lib/btc.ts";
 import type { FundConfig, FundEntry } from "../../lib/types.ts";
 
 const DISMISS_THRESHOLD = 100;
@@ -15,16 +19,17 @@ interface AddEntryDialogProps {
   fund: FundConfig;
   currentPrice: number;
   onAdd: (entry: FundEntry) => void;
-  onCancel: () => void;
+  onClose: () => void;
 }
 
 export function AddEntryDialog({
   fund,
   currentPrice,
   onAdd,
-  onCancel,
+  onClose,
 }: AddEntryDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const amountRef = useRef<HTMLInputElement>(null);
   const dragY = useRef<number | null>(null);
   const offsetYRef = useRef(0);
   const [offsetY, setOffsetY] = useState(0);
@@ -35,6 +40,8 @@ export function AddEntryDialog({
 
   useEffect(() => {
     dialogRef.current?.showModal();
+    // showModal focuses the first button, even with autoFocus on the input
+    amountRef.current?.focus();
   }, []);
 
   useEffect(() => {
@@ -73,29 +80,25 @@ export function AddEntryDialog({
     };
   }, []);
 
-  const parsedAmount = parseFloat(amount);
-  const parsedBuyPrice = parseFloat(buyPrice);
-  const isValid =
-    mode === "native"
-      ? !isNaN(parsedAmount) && parsedAmount > 0
-      : !isNaN(parsedAmount) &&
-        parsedAmount > 0 &&
-        !isNaN(parsedBuyPrice) &&
-        parsedBuyPrice > 0;
+  // Rounded to what the row can show, such as 8 decimals for BTC
+  const converted = toAmount(
+    parseFloat(amount) / parseFloat(buyPrice),
+    fund.decimals,
+  );
+  const newAmount = mode === "native" ? amount : converted;
+  const isValid = parseFloat(newAmount) > 0 && isFinite(parseFloat(newAmount));
 
-  const handleAdd = () => {
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
     if (!isValid) return;
-    const desc = description.trim() || undefined;
-    if (mode === "native") {
-      onAdd({ amount, ...(desc ? { description: desc } : {}) });
-    } else {
-      const converted = (parsedAmount / parsedBuyPrice).toString();
-      onAdd({
-        amount: converted,
-        buyPrice: parsedBuyPrice,
-        ...(desc ? { description: desc } : {}),
-      });
-    }
+    const desc = description.trim();
+    onAdd({
+      amount: newAmount,
+      ...(mode === "usd" ? { buyPrice: parseFloat(buyPrice) } : {}),
+      ...(desc ? { description: desc } : {}),
+    });
+    // Closing it, instead of only removing it, puts the focus back on "+"
+    dialogRef.current?.close();
   };
 
   const style: React.CSSProperties & Record<string, string> = {
@@ -111,13 +114,13 @@ export function AddEntryDialog({
       ref={dialogRef}
       className="add-entry-dialog"
       style={style}
-      onClose={onCancel}
+      onClose={onClose}
       onClick={(e) => {
         if (e.target === dialogRef.current) dialogRef.current?.close();
       }}
     >
       <div className="add-entry-dialog-handle" />
-      <div className="add-entry-dialog-content">
+      <form className="add-entry-dialog-content" onSubmit={handleSubmit}>
         <h3 className="add-entry-dialog-title">Add {fund.ticker} Entry</h3>
         <div className="add-entry-dialog-toggle">
           <button
@@ -138,13 +141,13 @@ export function AddEntryDialog({
         <label className="add-entry-dialog-label">
           {mode === "native" ? fund.nativePrefix : "USD Amount"}
           <input
+            ref={amountRef}
             className="add-entry-dialog-input"
             type="text"
             inputMode="decimal"
             value={amount}
             onChange={(e) => setAmount(sanitizeNumericInput(e.target.value))}
             placeholder={mode === "native" ? fund.nativePlaceholder : "0.00"}
-            autoFocus
             aria-label={
               mode === "native"
                 ? `${fund.ticker} amount`
@@ -166,31 +169,25 @@ export function AddEntryDialog({
         </label>
         <div
           className={`add-entry-dialog-usd-fields${mode === "usd" ? " add-entry-dialog-usd-fields--open" : ""}`}
+          inert={mode !== "usd"}
         >
           <div className="add-entry-dialog-usd-fields-inner">
             <label className="add-entry-dialog-label">
-              Price per {fund.nativeMode === "btc" ? "BTC" : "share"}
+              Price per {fund.unit}
               <input
                 className="add-entry-dialog-input"
                 type="text"
                 inputMode="decimal"
                 value={buyPrice}
-                tabIndex={mode === "usd" ? 0 : -1}
                 onChange={(e) =>
                   setBuyPrice(sanitizeNumericInput(e.target.value))
                 }
-                aria-label={`Buy price per ${fund.nativeMode === "btc" ? "BTC" : "share"}`}
+                aria-label={`Buy price per ${fund.unit}`}
               />
             </label>
-            {isValid && (
+            {mode === "usd" && isValid && (
               <div className="add-entry-dialog-preview">
-                ={" "}
-                {formatWithCommas(
-                  (parsedAmount / parsedBuyPrice).toFixed(
-                    fund.nativeMode === "btc" ? 8 : 2,
-                  ),
-                )}{" "}
-                {fund.nativePrefix}
+                = {formatWithCommas(converted)} {fund.nativePrefix}
               </div>
             )}
           </div>
@@ -205,14 +202,13 @@ export function AddEntryDialog({
           </button>
           <button
             className="add-entry-dialog-add"
-            onClick={handleAdd}
             disabled={!isValid}
-            type="button"
+            type="submit"
           >
             Add
           </button>
         </div>
-      </div>
+      </form>
     </dialog>
   );
 }

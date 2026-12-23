@@ -1,5 +1,8 @@
 import { memo, useState, useEffect } from "react";
+import { formatUsd } from "../../lib/btc.ts";
 import type { BtcPrices } from "../../lib/types.ts";
+
+const OLD_AFTER_MS = 60 * 60_000;
 
 interface PriceSourceProps {
   prices: BtcPrices;
@@ -25,6 +28,30 @@ export function formatRelativeTime(isoString: string, now: number): string {
   if (parts.length === 1) return `${parts[0]} ago`;
   const last = parts.pop()!;
   return `${parts.join(", ")} and ${last} ago`;
+}
+
+export function PriceNotice({ prices }: PriceSourceProps) {
+  const now = Date.now();
+  if (prices.source === "default") {
+    const date = new Date(prices.ts).toLocaleDateString("en-US", {
+      dateStyle: "long",
+    });
+    return (
+      <p className="btc-notice" role="status">
+        Current prices couldn't be loaded. Dollar amounts use{" "}
+        {formatUsd(prices.btc)} per BTC from {date}, so they may be far off.
+      </p>
+    );
+  }
+  if (now - Date.parse(prices.ts) > OLD_AFTER_MS) {
+    return (
+      <p className="btc-notice" role="status">
+        Live prices aren't available right now. These are from{" "}
+        {formatRelativeTime(prices.ts, now)}.
+      </p>
+    );
+  }
+  return null;
 }
 
 export const PriceSource = memo(function PriceSource({
