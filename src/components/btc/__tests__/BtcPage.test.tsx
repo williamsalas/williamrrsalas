@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import {
+  act,
   render,
   screen,
   cleanup,
@@ -8,19 +9,18 @@ import {
 } from "@testing-library/react";
 import { BtcPage } from "../BtcPage.tsx";
 
-vi.mock("../../../hooks/useBtcPrices.ts", () => ({
-  useBtcPrices: () => ({
-    prices: {
-      btc: 72_508.44,
-      fbtc: 63.68,
-      ibit: 41.45,
-      gbtc: 56.975,
-      ts: "2025-01-01T00:00:00Z",
-      source: "default" as const,
-    },
-    loading: false,
-  }),
-}));
+vi.mock("../../../hooks/useBtcPrices.ts", () => {
+  const prices = {
+    btc: 72_508.44,
+    fbtc: 63.68,
+    ibit: 41.45,
+    gbtc: 56.975,
+    btcPerShare: { fbtc: 0.00088, ibit: 0.00057, gbtc: 0.00079 },
+    ts: "2025-01-01T00:00:00Z",
+    source: "default" as const,
+  };
+  return { useBtcPrices: () => ({ prices, loading: false }) };
+});
 
 beforeEach(() => {
   localStorage.clear();
@@ -39,7 +39,27 @@ beforeEach(() => {
     window.matchMedia || vi.fn(() => ({ matches: false }) as MediaQueryList);
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const SAVED_BTC = "btc-holdings-btc";
+const SAVED_FBTC = "btc-holdings-fbtc-shares";
+
+function type(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+/** Saves something like another tab would */
+function saveInOtherTab(key: string, entries: unknown[]) {
+  localStorage.setItem(key, JSON.stringify(entries));
+  window.dispatchEvent(new StorageEvent("storage", { key }));
+}
+
+function savedIn(key: string) {
+  return JSON.parse(localStorage.getItem(key) ?? "null");
+}
 
 describe("BtcPage", () => {
   it("renders the heading", () => {
@@ -158,11 +178,14 @@ describe("BtcPage", () => {
     render(<BtcPage />);
     fireEvent.click(screen.getAllByText("+")[0]);
     const amountInput = screen.getByLabelText("BTC amount");
+    expect(amountInput).toHaveFocus();
     fireEvent.change(amountInput, { target: { value: "1.5" } });
-    fireEvent.click(screen.getByText("Add"));
+    fireEvent.submit(amountInput);
+    expect(screen.queryByText("Add BTC Entry")).not.toBeInTheDocument();
+    // It takes the place of the blank row
     const inputs = screen.getAllByLabelText(/^BTC amount \d+$/);
-    expect(inputs).toHaveLength(2);
-    expect((inputs[1] as HTMLInputElement).value).toBe("1.5");
+    expect(inputs).toHaveLength(1);
+    expect((inputs[0] as HTMLInputElement).value).toBe("1.5");
   });
 
   it("adds entry via dialog in USD mode with buy price annotation", () => {
@@ -281,5 +304,124 @@ describe("BtcPage", () => {
     // Sum of 1 + 3 = 4 in first position, unselected entry "2" kept
     expect((inputs[0] as HTMLInputElement).value).toBe("4");
     expect((inputs[1] as HTMLInputElement).value).toBe("2");
+  });
+
+  it("saves only the fund that changed", () => {
+    render(<BtcPage />);
+    // Without the storage event, like in a tab that was frozen
+    localStorage.setItem(SAVED_BTC, '[{"amount":"5"}]');
+    type("FBTC shares 1", "10");
+    expect(savedIn(SAVED_FBTC)).toEqual([{ amount: "10" }]);
+    expect(savedIn(SAVED_BTC)).toEqual([{ amount: "5" }]);
+  });
+
+  it("shows what other tabs saved, and keeps it", () => {
+    render(<BtcPage />);
+    act(() => saveInOtherTab(SAVED_BTC, [{ amount: "5" }]));
+    expect(screen.getByLabelText("BTC amount 1")).toHaveValue("5");
+    fireEvent.click(screen.getByLabelText("Add BTC entry"));
+    type("BTC amount", "2");
+    fireEvent.click(screen.getByText("Add"));
+    expect(savedIn(SAVED_BTC)).toEqual([{ amount: "5" }, { amount: "2" }]);
+  });
+
+  it("catches up with other tabs when it becomes visible", () => {
+    render(<BtcPage />);
+    localStorage.setItem(SAVED_BTC, '[{"amount":"5"}]');
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(screen.getByLabelText("BTC amount 1")).toHaveValue("5");
+  });
+
+  it("works without storage and says that nothing is saved", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    render(<BtcPage />);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    type("BTC amount 1", "1");
+    expect(screen.getByTestId("total-btc")).toHaveTextContent("1.00000000");
+    expect(screen.getByRole("alert")).toHaveTextContent("isn't saving");
+  });
+
+  it("keeps the note while the amount is being replaced", () => {
+    const entry = { amount: "1", buyPrice: 30000, description: "Coinbase" };
+    localStorage.setItem(SAVED_BTC, JSON.stringify([entry]));
+    render(<BtcPage />);
+    type("BTC amount 1", "");
+    expect(savedIn(SAVED_BTC)).toEqual([{ ...entry, amount: "" }]);
+  });
+
+  it("removes the note and buy price with the only entry, and undoes it", () => {
+    const entry = { amount: "1", buyPrice: 30000, description: "Coinbase" };
+    localStorage.setItem(SAVED_BTC, JSON.stringify([entry]));
+    render(<BtcPage />);
+    fireEvent.click(screen.getByLabelText("Remove BTC entry 1"));
+    expect(savedIn(SAVED_BTC)).toBeNull();
+    fireEvent.click(screen.getByText("Undo"));
+    expect(savedIn(SAVED_BTC)).toEqual([entry]);
+    expect(screen.queryByText("Undo")).not.toBeInTheDocument();
+  });
+
+  it("doesn't offer to undo removing a blank row", () => {
+    render(<BtcPage />);
+    fireEvent.click(screen.getByLabelText("Remove BTC entry 1"));
+    expect(screen.queryByText("Undo")).not.toBeInTheDocument();
+  });
+
+  it("undoes a consolidation", () => {
+    localStorage.setItem(SAVED_BTC, '["1","2"]');
+    render(<BtcPage />);
+    fireEvent.click(screen.getByLabelText("Select BTC entry 1"));
+    fireEvent.click(screen.getByLabelText("Select BTC entry 2"));
+    fireEvent.click(screen.getByText("Consolidate 2 selected"));
+    expect(savedIn(SAVED_BTC)).toEqual([{ amount: "3" }]);
+    fireEvent.click(screen.getByText("Undo"));
+    expect(savedIn(SAVED_BTC)).toEqual([{ amount: "1" }, { amount: "2" }]);
+  });
+
+  it("says which funds the total leaves out", () => {
+    localStorage.setItem("btc-holdings-gbtc-shares", '["1000"]');
+    render(<BtcPage />);
+    expect(screen.getByTestId("total-banner")).toHaveTextContent(
+      "Not counting GBTC, which is turned off below",
+    );
+  });
+
+  it("hides and shows a note", () => {
+    localStorage.setItem(SAVED_BTC, '[{"amount":"1","description":"x"}]');
+    render(<BtcPage />);
+    fireEvent.click(screen.getByLabelText("Hide note for BTC entry 1"));
+    expect(
+      screen.queryByLabelText("Note for BTC entry 1"),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Show note for BTC entry 1"));
+    expect(screen.getByLabelText("Note for BTC entry 1")).toHaveValue("x");
+  });
+
+  it("restores a backup, and undoes it", async () => {
+    localStorage.setItem(SAVED_BTC, '["1"]');
+    render(<BtcPage />);
+    const pick = (text: string) =>
+      fireEvent.change(screen.getByLabelText("Backup file"), {
+        target: { files: [new File([text], "backup.json")] },
+      });
+
+    pick('{"hello":1}');
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "isn't a backup",
+    );
+    expect(savedIn(SAVED_BTC)).toEqual(["1"]);
+
+    pick('{"version":1,"holdings":{"FBTC":[{"amount":"7"}]}}');
+    await screen.findByText("Undo");
+    expect(savedIn(SAVED_BTC)).toBeNull();
+    expect(savedIn(SAVED_FBTC)).toEqual([{ amount: "7" }]);
+
+    fireEvent.click(screen.getByText("Undo"));
+    expect(savedIn(SAVED_BTC)).toEqual([{ amount: "1" }]);
+    expect(savedIn(SAVED_FBTC)).toBeNull();
   });
 });

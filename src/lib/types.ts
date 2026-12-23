@@ -28,12 +28,15 @@ export interface TransformedEvent {
   action: string | null;
 }
 
-export interface BtcPrices {
-  btc: number;
-  fbtc: number;
-  ibit: number;
-  gbtc: number;
+export type EtfKey = "fbtc" | "ibit" | "gbtc";
+export type PriceKey = "btc" | EtfKey;
+
+export interface PriceData extends Record<PriceKey, number> {
   ts: string;
+}
+
+export interface BtcPrices extends PriceData {
+  btcPerShare: Record<EtfKey, number>;
   source: "live" | "cached" | "default";
 }
 
@@ -43,17 +46,18 @@ export interface FundEntry {
   description?: string;
 }
 
-export type FundMode = "btc" | "shares" | "usd";
+/** The entries of each fund, by ticker */
+export type Holdings = Record<string, FundEntry[]>;
 
 export interface FundConfig {
   ticker: string;
   label: string;
   lsKey: string;
   cssModifier: string;
-  nativeMode: FundMode;
+  priceKey: PriceKey;
+  unit: "BTC" | "share";
+  decimals: number;
   nativePrefix: string;
   nativePlaceholder: string;
   nativeAriaLabel: string;
-  parseHoldings: (amount: string, mode: FundMode, prices: BtcPrices) => number;
-  toCanonical: (amount: string, mode: FundMode, prices: BtcPrices) => string;
 }

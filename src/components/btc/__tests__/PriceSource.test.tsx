@@ -1,7 +1,13 @@
 import { describe, it, expect, afterEach, vi, beforeEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
-import { PriceSource, formatRelativeTime } from "../PriceSource.tsx";
+import {
+  PriceNotice,
+  PriceSource,
+  formatRelativeTime,
+} from "../PriceSource.tsx";
 import type { BtcPrices } from "../../../lib/types.ts";
+
+const btcPerShare = { fbtc: 0.00086835, ibit: 0.00056515, gbtc: 0.00076914 };
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -68,6 +74,7 @@ describe("PriceSource", () => {
       fbtc: 84.23,
       ibit: 55.12,
       gbtc: 76.45,
+      btcPerShare,
       ts: "2026-03-01T14:30:00Z",
       source: "live",
     };
@@ -90,6 +97,7 @@ describe("PriceSource", () => {
       fbtc: 63.68,
       ibit: 41.45,
       gbtc: 56.975,
+      btcPerShare,
       ts: "2026-03-01T12:00:00Z",
       source: "cached",
     };
@@ -104,10 +112,45 @@ describe("PriceSource", () => {
       fbtc: 63.68,
       ibit: 41.45,
       gbtc: 56.975,
+      btcPerShare,
       ts: "2026-03-01T00:00:00Z",
       source: "default",
     };
     render(<PriceSource prices={prices} />);
     expect(screen.getByText(/1 hour and 0 seconds ago/)).toBeInTheDocument();
+  });
+});
+
+describe("PriceNotice", () => {
+  const prices: BtcPrices = {
+    btc: 48368.51,
+    fbtc: 40.88,
+    ibit: 26.61,
+    gbtc: 36.2,
+    btcPerShare,
+    ts: "2026-12-22T12:00:00Z",
+    source: "live",
+  };
+
+  it("says nothing about recent prices", () => {
+    vi.setSystemTime(new Date("2026-12-22T12:59:00Z"));
+    render(<PriceNotice prices={{ ...prices, source: "cached" }} />);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("says how old the prices are, even if the worker sent them", () => {
+    vi.setSystemTime(new Date("2026-12-22T15:00:00Z"));
+    render(<PriceNotice prices={prices} />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "These are from 3 hours and 0 seconds ago",
+    );
+  });
+
+  it("warns about the built-in prices", () => {
+    vi.setSystemTime(new Date("2026-12-22T12:00:00Z"));
+    render(<PriceNotice prices={{ ...prices, source: "default" }} />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Dollar amounts use $48,368.51 per BTC from December 22, 2026",
+    );
   });
 });

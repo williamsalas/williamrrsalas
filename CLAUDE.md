@@ -13,8 +13,9 @@ Personal site: React, TypeScript, Vite and LESS, hosted on GitHub Pages.
 - A push to `main` publishes the site, and there is no staging. Work on a branch and open a PR.
 - Two scheduled jobs commit to `public/data/` on `main` several times a day. Leave those files out of your changes, or you get merge conflicts and stale data.
 - `workers/btc-prices-worker.js` is a copy. The live worker is pasted into the Cloudflare dashboard by hand, so say in the PR when a change there needs that step.
-- The worker caches prices because the Twelvedata plan has few API credits. Keep both cache layers.
-- The BTC page tries the worker, then `public/data/btc-prices.json`, then hardcoded prices. Seeing cached prices without network access is expected, not a bug.
+- The worker caches prices because the Twelvedata plan has few API credits: 8 a minute and 800 a day, and a refresh costs 4. Keep both cache layers.
+- The BTC page shows the newest prices from the worker and `public/data/btc-prices.json`, or hardcoded ones if it gets neither. Seeing cached prices without network access is expected, not a bug.
+- Don't calculate an ETF's BTC as share price / BTC price. Only BTC trades while the stock market is closed, so that is off by up to 12%. `tools/update_btc_prices.py` measures `btcPerShare` during market hours, and the page uses that.
 - The homepage (`index.html`) is the fishing game in `src/fish/`, which doesn't use React. The React app is `/about` and `/btc`.
 - GitHub Pages can't serve client-side routes, so every React route needs its own HTML file, like `btc.html`. Add a new one to `vite.config.ts` and to the list in `public/404.html`, which fixes addresses like `/btc/`.
 - `public/preview.png` is the picture for shared links. It was staged by hand with the game's own art, so it doesn't change when the art does.

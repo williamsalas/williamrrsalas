@@ -1,19 +1,18 @@
 import { describe, it, expect } from "vitest";
 import {
+  ALL_FUNDS,
+  DEFAULT_PRICES,
+  btcPerShare,
+  consolidateEntries,
   sanitizeNumericInput,
-  parseBtcHoldings,
-  parseEtfHoldings,
+  sumHoldings,
+  toAmount,
   formatUsd,
   formatBtc,
-  btcToCanonical,
-  etfToCanonicalShares,
   parseStoredEntries,
   formatWithCommas,
-  DEFAULT_BTC_PRICE,
-  DEFAULT_FBTC_PRICE,
-  DEFAULT_IBIT_PRICE,
-  DEFAULT_GBTC_PRICE,
 } from "../btc.ts";
+import type { BtcPrices } from "../types.ts";
 
 describe("sanitizeNumericInput", () => {
   it("allows digits and a single decimal point", () => {
@@ -37,65 +36,97 @@ describe("sanitizeNumericInput", () => {
   });
 });
 
-describe("parseBtcHoldings", () => {
-  it("returns BTC amount directly in btc mode", () => {
-    expect(parseBtcHoldings("1.5", "btc", DEFAULT_BTC_PRICE)).toBe(1.5);
+// Saturday, December 5, 2026: BTC had dropped 12% since the ETFs last traded
+const weekend = {
+  btc: 42_687.77,
+  fbtc: 42.34,
+  ibit: 27.56,
+  gbtc: 37.48,
+  ts: "2026-12-05T23:32:55Z",
+};
+const measured = { fbtc: 0.00086688, ibit: 0.00056463, gbtc: 0.00076866 };
+
+describe("btcPerShare", () => {
+  it("uses the measured ratio instead of prices from different times", () => {
+    expect(btcPerShare(weekend, measured)).toEqual(measured);
   });
 
-  it("converts USD to BTC in usd mode", () => {
-    const result = parseBtcHoldings(
-      String(DEFAULT_BTC_PRICE),
-      "usd",
-      DEFAULT_BTC_PRICE,
-    );
-    expect(result).toBeCloseTo(1, 8);
+  it("has a ratio for when none was measured yet", () => {
+    const ratio = btcPerShare(weekend);
+    expect(ratio.fbtc / measured.fbtc).toBeCloseTo(1, 2);
+    expect(ratio.ibit / measured.ibit).toBeCloseTo(1, 2);
+    expect(ratio.gbtc / measured.gbtc).toBeCloseTo(1, 2);
   });
 
-  it("returns 0 for empty string", () => {
-    expect(parseBtcHoldings("", "btc", DEFAULT_BTC_PRICE)).toBe(0);
-  });
-
-  it("returns 0 for negative values", () => {
-    expect(parseBtcHoldings("-1", "btc", DEFAULT_BTC_PRICE)).toBe(0);
-  });
-
-  it("returns 0 for non-numeric input", () => {
-    expect(parseBtcHoldings("abc", "btc", DEFAULT_BTC_PRICE)).toBe(0);
+  it("goes by the prices after a share split", () => {
+    const split = { ...weekend, fbtc: weekend.fbtc / 3 };
+    const ratio = btcPerShare(split, measured);
+    expect(ratio.fbtc).toBe(split.fbtc / split.btc);
+    expect(ratio.ibit).toBe(measured.ibit);
   });
 });
 
-describe("parseEtfHoldings", () => {
-  it("converts shares to BTC using FBTC/BTC ratio", () => {
-    const result = parseEtfHoldings(
-      "100",
-      "shares",
-      DEFAULT_BTC_PRICE,
-      DEFAULT_FBTC_PRICE,
-    );
-    const expected = 100 * (DEFAULT_FBTC_PRICE / DEFAULT_BTC_PRICE);
-    expect(result).toBeCloseTo(expected, 8);
+describe("sumHoldings", () => {
+  const prices: BtcPrices = {
+    ...weekend,
+    btcPerShare: measured,
+    source: "live",
+  };
+  const [btc, fbtc] = ALL_FUNDS;
+
+  it("adds up BTC", () => {
+    const sum = sumHoldings([{ amount: "1" }, { amount: "0.5" }], btc, prices);
+    expect(sum).toEqual({ btc: 1.5, usd: 1.5 * weekend.btc });
   });
 
-  it("converts USD to BTC in usd mode", () => {
-    const result = parseEtfHoldings(
-      String(DEFAULT_BTC_PRICE),
-      "usd",
-      DEFAULT_BTC_PRICE,
-      DEFAULT_FBTC_PRICE,
-    );
-    expect(result).toBeCloseTo(1, 8);
+  it("values shares at their own price and measured BTC", () => {
+    const sum = sumHoldings([{ amount: "100" }], fbtc, prices);
+    expect(sum.usd).toBeCloseTo(4234, 6);
+    expect(sum.btc).toBeCloseTo(0.086688, 10);
   });
 
-  it("returns 0 for empty string", () => {
+  it("skips blank and unreadable amounts", () => {
+    const entries = [{ amount: "" }, { amount: "{bad" }, { amount: "-1" }];
+    expect(sumHoldings(entries, btc, prices)).toEqual({ btc: 0, usd: 0 });
+  });
+});
+
+describe("toAmount", () => {
+  it.each([
+    [100, 8, "100"],
+    [0.002067460833505105, 8, "0.00206746"],
+    [0.0000005, 8, "0.0000005"],
+    [1.5, 0, "2"],
+    [0, 8, "0"],
+  ])("formats %s with up to %s decimals", (value, decimals, expected) => {
+    expect(toAmount(value, decimals)).toBe(expected);
+  });
+});
+
+describe("consolidateEntries", () => {
+  it("averages the buy price by amount", () => {
     expect(
-      parseEtfHoldings("", "shares", DEFAULT_BTC_PRICE, DEFAULT_FBTC_PRICE),
-    ).toBe(0);
+      consolidateEntries([
+        { amount: "1", buyPrice: 30_000 },
+        { amount: "3", buyPrice: 50_000 },
+      ]),
+    ).toEqual({ amount: "4", buyPrice: 45_000 });
   });
 
-  it("returns 0 for negative values", () => {
+  it("has no buy price when one of the entries doesn't", () => {
     expect(
-      parseEtfHoldings("-5", "shares", DEFAULT_BTC_PRICE, DEFAULT_FBTC_PRICE),
-    ).toBe(0);
+      consolidateEntries([{ amount: "1", buyPrice: 30_000 }, { amount: "3" }]),
+    ).toEqual({ amount: "4" });
+  });
+
+  it("joins the notes", () => {
+    expect(
+      consolidateEntries([
+        { amount: "1", description: "Coinbase" },
+        { amount: "1" },
+        { amount: "1", description: "Kraken" },
+      ]).description,
+    ).toBe("Coinbase · Kraken");
   });
 });
 
@@ -120,46 +151,6 @@ describe("formatBtc", () => {
 
   it("formats zero", () => {
     expect(formatBtc(0)).toBe("0.00000000");
-  });
-});
-
-describe("btcToCanonical", () => {
-  it("returns amount as-is in btc mode", () => {
-    expect(btcToCanonical("1.5", "btc", DEFAULT_BTC_PRICE)).toBe("1.5");
-  });
-
-  it("converts USD to BTC string in usd mode", () => {
-    const result = parseFloat(
-      btcToCanonical(String(DEFAULT_BTC_PRICE), "usd", DEFAULT_BTC_PRICE),
-    );
-    expect(result).toBeCloseTo(1, 8);
-  });
-
-  it("returns empty string for invalid input", () => {
-    expect(btcToCanonical("abc", "usd", DEFAULT_BTC_PRICE)).toBe("");
-  });
-});
-
-describe("etfToCanonicalShares", () => {
-  it("returns amount as-is in shares mode", () => {
-    expect(etfToCanonicalShares("100", "shares", DEFAULT_FBTC_PRICE)).toBe(
-      "100",
-    );
-  });
-
-  it("converts USD to shares in usd mode", () => {
-    const result = parseFloat(
-      etfToCanonicalShares(
-        String(DEFAULT_FBTC_PRICE),
-        "usd",
-        DEFAULT_FBTC_PRICE,
-      ),
-    );
-    expect(result).toBeCloseTo(1, 8);
-  });
-
-  it("returns empty string for invalid input", () => {
-    expect(etfToCanonicalShares("abc", "usd", DEFAULT_FBTC_PRICE)).toBe("");
   });
 });
 
@@ -193,6 +184,18 @@ describe("parseStoredEntries", () => {
     expect(parseStoredEntries("[]")).toEqual([{ amount: "" }]);
   });
 
+  it("keeps long notes whole", () => {
+    const description = "a".repeat(300);
+    const raw = JSON.stringify([{ amount: "1", description }]);
+    expect(parseStoredEntries(raw)).toEqual([{ amount: "1", description }]);
+  });
+
+  it("reads amounts that were saved with an exponent", () => {
+    expect(parseStoredEntries('[{"amount":"6.9e-7"}]')).toEqual([
+      { amount: "0.00000069" },
+    ]);
+  });
+
   it("returns legacy value as FundEntry for invalid JSON", () => {
     expect(parseStoredEntries("{bad")).toEqual([{ amount: "{bad" }]);
   });
@@ -221,8 +224,9 @@ describe("formatWithCommas", () => {
 });
 
 describe("default prices", () => {
-  it("exports IBIT and GBTC default prices", () => {
-    expect(DEFAULT_IBIT_PRICE).toBeGreaterThan(0);
-    expect(DEFAULT_GBTC_PRICE).toBeGreaterThan(0);
+  it("have a price for every fund", () => {
+    for (const fund of ALL_FUNDS) {
+      expect(DEFAULT_PRICES[fund.priceKey]).toBeGreaterThan(0);
+    }
   });
 });
