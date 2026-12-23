@@ -1,7 +1,5 @@
-// Cloudflare Worker - paste into dashboard at https://dash.cloudflare.com
-// Requires:
-//   - TWELVEDATA_API_KEY secret configured in worker settings
-//   - PRICES KV namespace bound to the worker (variable name: PRICES)
+// Cloudflare Worker, deployed from main by Workers Builds. Its settings are in
+// wrangler.jsonc, except for the TWELVEDATA_API_KEY secret.
 
 const KV_KEY = "btc-prices";
 const KV_TTL = 600; // 10 minutes - how long KV data is considered fresh

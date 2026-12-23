@@ -12,7 +12,7 @@ Personal site: React, TypeScript, Vite and LESS, hosted on GitHub Pages.
 
 - A push to `main` publishes the site, and there is no staging. Work on a branch and open a PR.
 - Two scheduled jobs commit to `public/data/` on `main` several times a day. Leave those files out of your changes, or you get merge conflicts and stale data.
-- `workers/btc-prices-worker.js` is a copy. The live worker is pasted into the Cloudflare dashboard by hand, so say in the PR when a change there needs that step.
+- Cloudflare deploys `workers/` when it changes on `main` (Workers Builds). `workers/wrangler.jsonc` replaces the settings in the dashboard, so change them there. Secrets are only in the dashboard.
 - The worker caches prices because the Twelvedata plan has few API credits: 8 a minute and 800 a day, and a refresh costs 4. Keep both cache layers.
 - The BTC page shows the newest prices from the worker and `public/data/btc-prices.json`, or hardcoded ones if it gets neither. Seeing cached prices without network access is expected, not a bug.
 - Don't calculate an ETF's BTC as share price / BTC price. Only BTC trades while the stock market is closed, so that is off by up to 12%. `tools/update_btc_prices.py` measures `btcPerShare` during market hours, and the page uses that.
