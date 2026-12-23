@@ -1206,6 +1206,83 @@ export const SOUND_ICONS = {
   ),
 };
 
+/** The fisherman from the front, for the button that says who he is. */
+export const FACE_ICON = fromRows(
+  [
+    "..hhhhh..",
+    "..hhhhh..",
+    "..bbbbb..",
+    "HHHHHHHHH",
+    "..dfffd..",
+    "..fkfkf..",
+    "..fffff..",
+    "...fff...",
+    ".rrRrRrr.",
+  ],
+  FISHER_COLORS,
+);
+
+const LINK_COLORS = { k: INK, w: "#fff8e6", b: "#3f7ba6", r: "#9c3a24" };
+
+/** For the links on the hi card. */
+export const LINK_ICONS = {
+  github: fromRows(
+    [
+      "....kkkkk....",
+      "..kkkkkkkkk..",
+      ".kk.kkkkk.kk.",
+      ".kk..kkk..kk.",
+      "kkk.......kkk",
+      "kkk.......kkk",
+      "kkk.......kkk",
+      "kkk.......kkk",
+      "k.kk.....kkkk",
+      ".k.kk...kkkk.",
+      ".kk.....kkkk.",
+      "..kkk...kkk..",
+      "....k...k....",
+    ],
+    LINK_COLORS,
+  ),
+  linkedin: fromRows(
+    [
+      ".bbbbbbbbbbb.",
+      "bbbbbbbbbbbbb",
+      "bbwwbbbbbbbbb",
+      "bbwwbbbbbbbbb",
+      "bbbbbbbbbbbbb",
+      "bbwwbwwwwwbbb",
+      "bbwwbwwwwwwbb",
+      "bbwwbwwbbwwbb",
+      "bbwwbwwbbwwbb",
+      "bbwwbwwbbwwbb",
+      "bbwwbwwbbwwbb",
+      "bbbbbbbbbbbbb",
+      ".bbbbbbbbbbb.",
+    ],
+    LINK_COLORS,
+  ),
+  // The empty rows make it as tall as the others
+  email: fromRows(
+    [
+      "...............",
+      "kkkkkkkkkkkkkkk",
+      "kkwwwwwwwwwwwkk",
+      "kwkwwwwwwwwwkwk",
+      "kwwkwwwwwwwkwwk",
+      "kwwwkkrrrkkwwwk",
+      "kwwwwkrrrkwwwwk",
+      "kwwwwwrrrwwwwwk",
+      "kwwwwwwwwwwwwwk",
+      "kwwwwwwwwwwwwwk",
+      "kwwwwwwwwwwwwwk",
+      "kkkkkkkkkkkkkkk",
+      "...............",
+    ],
+    LINK_COLORS,
+  ),
+};
+
 /** One for each season, for the button that changes it. */
 export const SEASON_ICONS = {
   spring: fromRows(

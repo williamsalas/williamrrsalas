@@ -42,7 +42,8 @@ import {
 import { Speaker, loadSound, storeSound } from "./speaker.ts";
 import { BONUS_SPECIES, SPECIES } from "./species.ts";
 import type { Variant } from "./species.ts";
-import { SEASON_ICONS, SOUND_ICONS } from "./sprites.ts";
+import { FACE_ICON, LINK_ICONS, SEASON_ICONS, SOUND_ICONS } from "./sprites.ts";
+import type { Sprite } from "./sprites.ts";
 import { capitalize } from "./text.ts";
 import { titleSprite } from "./title.ts";
 
@@ -348,11 +349,16 @@ function showThemeColor(color: string) {
     .setAttribute("content", color);
 }
 
+/** The text next to it, or the button's label, already says what it means. */
+function iconCanvas(sprite: Sprite) {
+  const icon = sprite.toCanvas();
+  icon.setAttribute("aria-hidden", "true");
+  return icon;
+}
+
 const seasonButton = byId("season");
 function showSeason() {
-  const icon = SEASON_ICONS[season].toCanvas();
-  icon.setAttribute("aria-hidden", "true");
-  seasonButton.replaceChildren(icon);
+  seasonButton.replaceChildren(iconCanvas(SEASON_ICONS[season]));
   seasonButton.setAttribute("aria-label", `Season: ${season}`);
   seasonButton.title = `${capitalize(season)}, tap for ${nextSeason(season)}`;
   showThemeColor(LOOKS[season].sky[0]);
@@ -375,9 +381,7 @@ seasonButton.addEventListener("click", (e) => {
 const soundButtons = document.querySelectorAll<HTMLElement>("button.sound");
 function showSound() {
   for (const button of soundButtons) {
-    const icon = SOUND_ICONS[speaker.on ? "on" : "off"].toCanvas();
-    icon.setAttribute("aria-hidden", "true");
-    button.replaceChildren(icon);
+    button.replaceChildren(iconCanvas(SOUND_ICONS[speaker.on ? "on" : "off"]));
     button.setAttribute("aria-label", "Sound");
     button.setAttribute("aria-pressed", String(speaker.on));
     button.title = speaker.on ? "Turn sound off" : "Turn sound on";
@@ -479,6 +483,12 @@ function frame(now: number) {
 title.setAttribute("aria-hidden", "true");
 byId("title").append(title);
 byId("crew").append(wavingCrew());
+byId("open-hi").prepend(iconCanvas(FACE_ICON));
+for (const link of hi.querySelectorAll<HTMLElement>("[data-icon]")) {
+  link.prepend(
+    iconCanvas(LINK_ICONS[link.dataset.icon as keyof typeof LINK_ICONS]),
+  );
+}
 showProgress();
 showSeason();
 showSound();
