@@ -5,10 +5,12 @@ import {
   canAdd,
   caughtLooks,
   countOf,
+  hasEveryGolden,
   removeResident,
+  showsTreasure,
 } from "../aquarium.ts";
 import { addCatch, emptySave, parseSave } from "../save.ts";
-import { SPECIES } from "../species.ts";
+import { BONUS_SPECIES, SPECIES } from "../species.ts";
 import type { Species, Variant } from "../species.ts";
 
 const [first, second] = SPECIES;
@@ -70,6 +72,48 @@ describe("removing from the aquarium", () => {
     removeResident(save, { id: first.id });
     removeResident(save, { id: first.id });
     expect(save.aquarium).toEqual([{ id: first.id, variant: "golden" }]);
+  });
+});
+
+describe("the treasure", () => {
+  const golden = ({ id }: Species) => ({ id, variant: "golden" }) as const;
+  const catches = [...SPECIES, BONUS_SPECIES].flatMap(
+    (species): [Species, number, Variant?][] => [
+      [species, 1],
+      [species, 1, "golden"],
+    ],
+  );
+
+  it("is unlocked by every species in gold, without the bonus species", () => {
+    const save = saveWith(...catches);
+    expect(hasEveryGolden(save)).toBe(false);
+    for (const species of SPECIES.slice(1)) addResident(save, golden(species));
+    // Neither of these can stand in for the missing one
+    addResident(save, { id: first.id });
+    addResident(save, golden(BONUS_SPECIES));
+    expect(hasEveryGolden(save)).toBe(false);
+    addResident(save, golden(first));
+    expect(hasEveryGolden(save)).toBe(true);
+  });
+
+  it("is only there while it is both unlocked and turned on", () => {
+    const save = saveWith(...catches);
+    for (const species of SPECIES) addResident(save, golden(species));
+    expect(showsTreasure(save)).toBe(false);
+    save.treasure = true;
+    expect(showsTreasure(save)).toBe(true);
+    removeResident(save, golden(first));
+    expect(showsTreasure(save)).toBe(false);
+    // The choice is remembered
+    addResident(save, golden(first));
+    expect(showsTreasure(save)).toBe(true);
+  });
+
+  it("is stored, and off in a save that doesn't make sense", () => {
+    const save = { ...saveWith([first, 1]), treasure: true };
+    expect(parseSave(JSON.stringify(save))).toEqual(save);
+    const broken = { ...save, treasure: "yes" };
+    expect(parseSave(JSON.stringify(broken)).treasure).toBe(false);
   });
 });
 

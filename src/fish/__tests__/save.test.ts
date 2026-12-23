@@ -4,6 +4,7 @@ import {
   caughtCount,
   emptySave,
   fillCompendium,
+  fillGolden,
   formatDuration,
   parseSave,
 } from "../save.ts";
@@ -140,6 +141,26 @@ describe("fillCompendium", () => {
     save.seconds += 60;
     fillCompendium(save);
     expect(save).toEqual({ ...before, seconds: before.seconds + 60 });
+  });
+});
+
+describe("fillGolden", () => {
+  it("adds the missing golden fish and keeps real catches", () => {
+    const save = emptySave();
+    const [species] = SPECIES;
+    addCatch(save, { species, variant: "golden", weight: 500 });
+    fillGolden(save);
+    for (const { id } of [...SPECIES, BONUS_SPECIES]) {
+      expect(save.records[id].golden).toBe(1);
+    }
+    expect(save.records[species.id]).toEqual({
+      count: 1,
+      best: 500,
+      golden: 1,
+    });
+    const before = structuredClone(save);
+    fillGolden(save);
+    expect(save).toEqual(before);
   });
 });
 

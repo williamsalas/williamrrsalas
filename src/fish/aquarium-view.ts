@@ -1,9 +1,11 @@
+import { hasEveryGolden, showsTreasure } from "./aquarium.ts";
 import { renderChooser } from "./dialogs.ts";
 import { clamp } from "./pixels.ts";
 import type { Save } from "./save.ts";
 import { toArt } from "./scene.ts";
 import { reactionSound, ripple, splash } from "./sounds.ts";
 import type { Speaker } from "./speaker.ts";
+import { TREASURE_ICONS } from "./sprites.ts";
 import { TankScene } from "./tank-scene.ts";
 import { Tank } from "./tank.ts";
 import type { Room, Spot } from "./tank.ts";
@@ -29,6 +31,7 @@ export class AquariumView {
   private canvas: HTMLCanvasElement;
   private chooser: HTMLElement;
   private hint: HTMLElement;
+  private treasureButton: HTMLElement;
   private speaker: Speaker;
   private store: () => void;
   private tank: Tank;
@@ -39,7 +42,7 @@ export class AquariumView {
   private lastActive = 0;
   private wokeByTouch = 0;
 
-  /** `store` runs after the visitor changed which fish are in here. */
+  /** `store` runs after the visitor changed what is in here. */
   constructor(
     dialog: HTMLDialogElement,
     speaker: Speaker,
@@ -52,6 +55,7 @@ export class AquariumView {
     this.canvas = find("canvas");
     this.chooser = find("#chooser");
     this.hint = find("#aquarium-hint");
+    this.treasureButton = find("#treasure");
     this.speaker = speaker;
     this.store = store;
     this.tank = new Tank(still);
@@ -59,6 +63,14 @@ export class AquariumView {
 
     find("#leave-aquarium").addEventListener("click", () => dialog.close());
     find("#choose-fish").addEventListener("click", () => this.openChooser());
+    this.treasureButton.addEventListener("click", (e) => {
+      if (!this.save) return;
+      this.save.treasure = !this.save.treasure;
+      store();
+      this.showTreasure();
+      // After a click, space should tap the water. Keyboard users stay here.
+      if (e.detail > 0) this.focus();
+    });
     // Escape closes one thing at a time
     dialog.addEventListener("cancel", (e) => {
       if (this.chooser.hidden) return;
@@ -103,6 +115,7 @@ export class AquariumView {
     this.aim = null;
     this.chooser.hidden = true;
     this.dialog.showModal();
+    this.showTreasure();
     this.fit();
     this.tank.fill(save.aquarium);
     this.wake();
@@ -145,6 +158,19 @@ export class AquariumView {
     this.dialog.classList.remove("idle");
   }
 
+  /** Also shows the button for it, but only once it is unlocked. */
+  private showTreasure() {
+    const { save, scene, treasureButton: button } = this;
+    if (!save) return;
+    scene.setTreasure(showsTreasure(save));
+    const icon = TREASURE_ICONS[save.treasure ? "on" : "off"].toCanvas();
+    icon.setAttribute("aria-hidden", "true");
+    button.replaceChildren(icon);
+    button.hidden = !hasEveryGolden(save);
+    button.setAttribute("aria-pressed", String(save.treasure));
+    button.title = save.treasure ? "Hide the treasure" : "Show the treasure";
+  }
+
   /** After the screen or the free part of it changed size. */
   private fit() {
     this.scene.resize();
@@ -169,6 +195,7 @@ export class AquariumView {
     const changed = () => {
       this.store();
       this.tank.update(save.aquarium);
+      this.showTreasure();
       this.showHint();
     };
     renderChooser(chooser, save, changed, () => this.closeChooser());

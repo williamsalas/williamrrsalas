@@ -23,10 +23,18 @@ export interface Save {
   completed: { seconds: number; catches: number } | null;
   /** The fish that the visitor put in the aquarium, in that order. */
   aquarium: Resident[];
+  /** Whether they want treasure in there, for when it is unlocked. */
+  treasure: boolean;
 }
 
 export function emptySave(): Save {
-  return { records: {}, seconds: 0, completed: null, aquarium: [] };
+  return {
+    records: {},
+    seconds: 0,
+    completed: null,
+    aquarium: [],
+    treasure: false,
+  };
 }
 
 function isAmount(value: unknown): value is number {
@@ -59,6 +67,7 @@ export function parseSave(raw: string | null): Save {
     save.completed = { seconds, catches };
   }
   save.aquarium = parseResidents(data?.aquarium, save.records);
+  save.treasure = data?.treasure === true;
   return save;
 }
 
@@ -135,6 +144,15 @@ export function fillCompendium(save: Save, rng: Rng = Math.random) {
     addCatch(save, { species, weight: rollWeight(species, rng) });
   }
   save.completed ??= { seconds: save.seconds, catches: totalCatches(save) };
+}
+
+/** The second cheat: a golden one of every species that has none yet. */
+export function fillGolden(save: Save, rng: Rng = Math.random) {
+  for (const species of [...SPECIES, BONUS_SPECIES]) {
+    if (save.records[species.id]?.golden) continue;
+    const weight = rollWeight(species, rng);
+    addCatch(save, { species, variant: "golden", weight });
+  }
 }
 
 export function formatDuration(seconds: number): string {

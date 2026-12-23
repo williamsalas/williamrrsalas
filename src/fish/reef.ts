@@ -81,6 +81,8 @@ export interface Reef {
   front: Pixels;
   /** The plants in each position, for the back and for the front. */
   sway: { back: Pixels; front: Pixels }[];
+  /** Where each ledge starts per column, from the back to the front. */
+  ledges: number[][];
 }
 
 function smooth(t: number): number {
@@ -198,7 +200,7 @@ export function reef(width: number, height: number): Reef {
     });
     return layers;
   });
-  return { back, front, sway };
+  return { back, front, sway, ledges: tops };
 }
 
 /** Sunlight that slants down from the surface, and slowly comes and goes. */

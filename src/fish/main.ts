@@ -19,6 +19,7 @@ import {
   caughtCount,
   emptySave,
   fillCompendium,
+  fillGolden,
   loadSave,
   storeSave,
   totalCatches,
@@ -315,14 +316,21 @@ function resetProgress() {
   compendium.close();
 }
 
+/** All the normal fish first, and all the golden ones the next time. */
 function cheat() {
-  fillCompendium(save);
+  const golden = [...SPECIES, BONUS_SPECIES].every(
+    ({ id }) => save.records[id],
+  );
+  if (golden) fillGolden(save);
+  else fillCompendium(save);
   storeSave(save);
   game.reset(Object.keys(save.records));
   showProgress();
-  parades = [undefined];
+  parades = [golden ? "golden" : undefined];
   renderCompendium(compendium, save, resetProgress, cheat, visitAquarium);
-  compendium.querySelector(".count")!.prepend("Woof! ");
+  compendium
+    .querySelector(".count")!
+    .prepend(golden ? "Golden woof! " : "Woof! ");
 }
 
 function visitAquarium() {
