@@ -54,7 +54,9 @@
         <button id="season" type="button"></button>
         <button id="sound" class="sound" type="button"></button>
       </div>
-      <button id="open-hi" type="button" title="Who is this?">Hi</button>
+      <button id="open-hi" type="button" aria-label="Who's this?">
+        <span><span class="long">Who's this</span>?</span>
+      </button>
     </header>
     <p id="hint" role="status"></p>
     <dialog id="hi" aria-labelledby="hi-title">
@@ -68,17 +70,19 @@
       <nav>
         <a
           href="https://github.com/williamsalas"
+          data-icon="github"
           target="_blank"
           rel="noopener noreferrer"
           >GitHub</a
         >
         <a
           href="https://linkedin.com/in/williamsalas"
+          data-icon="linkedin"
           target="_blank"
           rel="noopener noreferrer"
           >LinkedIn</a
         >
-        <a href="mailto:williamrrsalas@gmail.com">Email</a>
+        <a href="mailto:williamrrsalas@gmail.com" data-icon="email">Email</a>
         <a href="/btc">BTC Visualizer</a>
         <a href="/about">Recent activity</a>
       </nav>

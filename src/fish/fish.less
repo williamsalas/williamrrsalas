@@ -82,6 +82,13 @@ header {
 
 #open-hi {
   justify-self: end;
+  // The icon is taller than a line of text
+  padding-block: 8px;
+
+  canvas {
+    width: 9 * @px;
+    image-rendering: pixelated;
+  }
 }
 
 #title {
@@ -179,6 +186,18 @@ nav a {
   }
 }
 
+// Only the face and the question mark fit, also on phones held sideways
+@media (max-width: 480px), (max-height: 480px) {
+  #open-hi {
+    padding-inline: 4px;
+    gap: 2px;
+
+    .long {
+      display: none;
+    }
+  }
+}
+
 @media (max-width: 370px) {
   header {
     left: 12px;
@@ -189,7 +208,6 @@ nav a {
     width: 40px;
   }
 
-  #open-hi,
   #open-compendium {
     padding: 9px 8px;
     font-size: 14px;
@@ -352,12 +370,26 @@ button.frame {
     flex-wrap: wrap;
     justify-content: center;
     gap: 6px;
-    margin: 14px 0 10px;
+    margin: 12px 0 8px;
 
     a {
       flex-grow: 1;
       justify-content: center;
       padding: 9px 8px;
+    }
+
+    // Like items: the picture over its name
+    [data-icon] {
+      flex: 1 0 0;
+      flex-direction: column;
+      gap: 3px;
+      padding: 7px 4px 5px;
+      line-height: 1.2;
+    }
+
+    canvas {
+      height: 13 * @px;
+      image-rendering: pixelated;
     }
   }
 }
