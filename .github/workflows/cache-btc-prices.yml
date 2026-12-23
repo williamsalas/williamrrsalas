@@ -29,29 +29,8 @@ jobs:
             "https://wrrs.williamsalas24.workers.dev/prices" \
             -o /tmp/btc-prices.json
 
-      - name: Validate response shape
-        run: |
-          python3 -c "
-          import json, sys
-          d = json.load(open('/tmp/btc-prices.json'))
-          assert isinstance(d.get('btc'), (int, float)) and d['btc'] > 0
-          assert isinstance(d.get('fbtc'), (int, float)) and d['fbtc'] > 0
-          assert isinstance(d.get('ibit'), (int, float)) and d['ibit'] > 0
-          assert isinstance(d.get('gbtc'), (int, float)) and d['gbtc'] > 0
-          assert isinstance(d.get('ts'), str)
-          print('Valid:', d)
-          "
-
-      - name: Update fallback JSON
-        run: |
-          python3 -c "
-          import json
-          with open('/tmp/btc-prices.json') as f:
-              d = json.load(f)
-          with open('public/data/btc-prices.json', 'w') as f:
-              json.dump({'btc': d['btc'], 'fbtc': d['fbtc'], 'ibit': d['ibit'], 'gbtc': d['gbtc'], 'ts': d['ts']}, f, indent=2)
-              f.write('\n')
-          "
+      - name: Check the prices and update the cache
+        run: python3 tools/update_btc_prices.py /tmp/btc-prices.json public/data/btc-prices.json
 
       - name: Commit if changed
         run: |
