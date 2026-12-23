@@ -5,6 +5,7 @@ import {
   screen,
   cleanup,
   fireEvent,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { BtcPage } from "../BtcPage.tsx";
@@ -417,7 +418,8 @@ describe("BtcPage", () => {
 
     pick('{"version":1,"holdings":{"FBTC":[{"amount":"7"}]}}');
     await screen.findByText("Undo");
-    expect(savedIn(SAVED_BTC)).toBeNull();
+    // It saves in an effect, which can run after the button shows
+    await waitFor(() => expect(savedIn(SAVED_BTC)).toBeNull());
     expect(savedIn(SAVED_FBTC)).toEqual([{ amount: "7" }]);
 
     fireEvent.click(screen.getByText("Undo"));
