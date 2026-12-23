@@ -6,6 +6,7 @@
 const KV_KEY = "btc-prices";
 const KV_TTL = 600; // 10 minutes - how long KV data is considered fresh
 const EDGE_CACHE_TTL = 60; // 1 minute - short-lived per-PoP layer in front of KV
+const API_TIMEOUT_MS = 5000;
 
 function corsHeaders(origin) {
   const allowed =
@@ -25,10 +26,45 @@ function jsonResponse(body, status, origin) {
     status,
     headers: {
       "Content-Type": "application/json",
-      "Cache-Control": `public, max-age=${EDGE_CACHE_TTL}`,
+      // Browsers shouldn't hold on to an error after the prices are back
+      "Cache-Control":
+        status === 200 ? `public, max-age=${EDGE_CACHE_TTL}` : "no-store",
+      Vary: "Origin",
       ...corsHeaders(origin),
     },
   });
+}
+
+function putInEdgeCache(cacheKey, body) {
+  return caches.default.put(
+    cacheKey,
+    new Response(body, {
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": `public, max-age=${EDGE_CACHE_TTL}`,
+      },
+    }),
+  );
+}
+
+async function fetchFromTwelvedata(apiKey) {
+  const res = await fetch(
+    `https://api.twelvedata.com/price?symbol=BTC/USD,FBTC,IBIT,GBTC&apikey=${apiKey}`,
+    { signal: AbortSignal.timeout(API_TIMEOUT_MS) },
+  );
+  if (!res.ok) throw new Error(`Twelvedata HTTP ${res.status}`);
+  const data = await res.json();
+
+  const prices = {
+    btc: parseFloat(data["BTC/USD"]?.price),
+    fbtc: parseFloat(data["FBTC"]?.price),
+    ibit: parseFloat(data["IBIT"]?.price),
+    gbtc: parseFloat(data["GBTC"]?.price),
+  };
+  if (!Object.values(prices).every((p) => Number.isFinite(p) && p > 0)) {
+    throw new Error("Invalid price data from Twelvedata");
+  }
+  return JSON.stringify({ ...prices, ts: new Date().toISOString() });
 }
 
 export default {
@@ -44,91 +80,39 @@ export default {
       return jsonResponse(JSON.stringify({ error: "Not found" }), 404, origin);
     }
 
-    // Layer 1: Per-PoP edge cache (fast, but independent per location)
-    const cache = caches.default;
-    const cacheKey = new Request(url.toString(), { method: "GET" });
-    const edgeHit = await cache.match(cacheKey);
-    if (edgeHit) {
-      const headers = new Headers(edgeHit.headers);
-      Object.entries(corsHeaders(origin)).forEach(([k, v]) =>
-        headers.set(k, v),
-      );
-      return new Response(edgeHit.body, { status: 200, headers });
-    }
+    // Layer 1: Per-PoP edge cache (fast, but independent per location).
+    // The key leaves out the query string, so adding one can't skip the cache.
+    const cacheKey = new Request(`${url.origin}/prices`, { method: "GET" });
+    const edgeHit = await caches.default.match(cacheKey);
+    if (edgeHit) return jsonResponse(edgeHit.body, 200, origin);
 
     // Layer 2: KV global cache (shared across all PoPs)
+    let saved = null;
     try {
-      const { value: kvData, metadata } =
-        await env.PRICES.getWithMetadata(KV_KEY);
-
-      if (kvData && metadata?.ts) {
-        const ageSeconds = (Date.now() - metadata.ts) / 1000;
-
-        if (ageSeconds < KV_TTL) {
-          // KV is fresh - serve it and populate edge cache
-          await cache.put(
-            cacheKey,
-            new Response(kvData, {
-              status: 200,
-              headers: {
-                "Content-Type": "application/json",
-                "Cache-Control": `public, max-age=${EDGE_CACHE_TTL}`,
-              },
-            }),
-          );
-          return jsonResponse(kvData, 200, origin);
-        }
+      const { value, metadata } = await env.PRICES.getWithMetadata(KV_KEY);
+      saved = value;
+      if (saved) {
+        // Even when it's too old, this goes in the edge cache first. Requests
+        // that arrive during a refresh then get it instead of also spending
+        // API credits, and a failed refresh is retried once a minute at most.
+        await putInEdgeCache(cacheKey, saved);
+        const ageSeconds = (Date.now() - (metadata?.ts ?? 0)) / 1000;
+        if (ageSeconds < KV_TTL) return jsonResponse(saved, 200, origin);
       }
 
       // Layer 3: KV stale or missing - fetch from Twelvedata
-      const apiUrl = `https://api.twelvedata.com/price?symbol=BTC/USD,FBTC,IBIT,GBTC&apikey=${env.TWELVEDATA_API_KEY}`;
-      const apiRes = await fetch(apiUrl);
-      if (!apiRes.ok) throw new Error(`Twelvedata HTTP ${apiRes.status}`);
-      const data = await apiRes.json();
-
-      const btcPrice = parseFloat(data["BTC/USD"]?.price);
-      const fbtcPrice = parseFloat(data["FBTC"]?.price);
-      const ibitPrice = parseFloat(data["IBIT"]?.price);
-      const gbtcPrice = parseFloat(data["GBTC"]?.price);
-
-      if (
-        isNaN(btcPrice) ||
-        isNaN(fbtcPrice) ||
-        isNaN(ibitPrice) ||
-        isNaN(gbtcPrice)
-      ) {
-        // Twelvedata returned bad data - serve stale KV if available
-        if (kvData) return jsonResponse(kvData, 200, origin);
-        throw new Error("Invalid price data from Twelvedata");
-      }
-
-      const body = JSON.stringify({
-        btc: btcPrice,
-        fbtc: fbtcPrice,
-        ibit: ibitPrice,
-        gbtc: gbtcPrice,
-        ts: new Date().toISOString(),
-      });
-
-      // Write to KV (global) + edge cache (local PoP) in parallel
+      const body = await fetchFromTwelvedata(env.TWELVEDATA_API_KEY);
       await Promise.all([
         env.PRICES.put(KV_KEY, body, { metadata: { ts: Date.now() } }),
-        cache.put(
-          cacheKey,
-          new Response(body, {
-            status: 200,
-            headers: {
-              "Content-Type": "application/json",
-              "Cache-Control": `public, max-age=${EDGE_CACHE_TTL}`,
-            },
-          }),
-        ),
+        putInEdgeCache(cacheKey, body),
       ]);
-
       return jsonResponse(body, 200, origin);
     } catch (err) {
+      console.error(err.message);
+      // The last known prices are better than none. The page shows their age.
+      if (saved) return jsonResponse(saved, 200, origin);
       return jsonResponse(
-        JSON.stringify({ error: err.message || "Failed to fetch prices" }),
+        JSON.stringify({ error: "Prices are unavailable" }),
         502,
         origin,
       );
