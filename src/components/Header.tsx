@@ -10,7 +10,7 @@ export function Header({ navigate }: HeaderProps) {
       <h2>Hi, I'm William Salas 👋</h2>
       <small>Software developer from Southern California</small>
       <small>
-        Part of Redfin's search team building the site's most visited pages,
+        On Redfin's search team, working on two of its most visited pages:
         search and home details
       </small>
       <ProjectCarousel navigate={navigate} />

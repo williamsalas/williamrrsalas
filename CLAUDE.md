@@ -17,7 +17,7 @@ Personal site: React, TypeScript, Vite and LESS, hosted on GitHub Pages.
 - The BTC page shows the newest prices from the worker and `public/data/btc-prices.json`, or hardcoded ones if it gets neither. Seeing cached prices without network access is expected, not a bug.
 - Don't calculate an ETF's BTC as share price / BTC price. Only BTC trades while the stock market is closed, so that is off by up to 12%. `tools/update_btc_prices.py` measures `btcPerShare` during market hours, and the page uses that.
 - The homepage (`index.html`) is the fishing game in `src/fish/`, which doesn't use React. The React app is `/about` and `/btc`.
-- GitHub Pages can't serve client-side routes, so every React route needs its own HTML file, like `btc.html`. Add a new one to `vite.config.ts` and to the list in `public/404.html`, which fixes addresses like `/btc/`.
+- GitHub Pages can't serve client-side routes, so every React route needs its own HTML file, like `btc.html`. Add a new one to `vite.config.ts`, to `public/sitemap.xml` and to the list in `public/404.html`, which fixes addresses like `/btc/`.
 - `public/preview.png` is the picture for shared links. It was staged by hand with the game's own art, so it doesn't change when the art does.
 - PR and repo icons are inline SVG components in `src/components/icons/`, to save requests. Don't swap them for Font Awesome.
 
