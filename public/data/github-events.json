@@ -1,5 +1,789 @@
 [
   {
+    "id": "24522978088",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 101,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/101",
+        "id": 5994075085,
+        "number": 101,
+        "head": {
+          "ref": "wrrs/events-token",
+          "sha": "a04038daadb428c1a31a8bd9fa4f22e6fe3f53ce",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "2b1c804ff4f5d82886501bc9ab5baa35a40b0cb4",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "fix: keep the events job under GitHub's rate limit",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/101",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-23T05:01:26Z"
+  },
+  {
+    "id": "24522826026",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 101,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/101",
+        "id": 5994075085,
+        "number": 101,
+        "head": {
+          "ref": "wrrs/events-token",
+          "sha": "a04038daadb428c1a31a8bd9fa4f22e6fe3f53ce",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "2b1c804ff4f5d82886501bc9ab5baa35a40b0cb4",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "fix: keep the events job under GitHub's rate limit",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/101",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-23T04:59:54Z"
+  },
+  {
+    "id": "24522014722",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 100,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/100",
+        "id": 5993867562,
+        "number": 100,
+        "head": {
+          "ref": "wrrs/pixel-links",
+          "sha": "7f0244637002a0fee3c479e7690ec61b701f7624",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "5d9a03ee74fd99bb14d591360587ad3474f15dc2",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat: add pixel art icons for the links and the bio button",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/100",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-23T04:51:06Z"
+  },
+  {
+    "id": "24521891269",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 99,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/99",
+        "id": 5993727170,
+        "number": 99,
+        "head": {
+          "ref": "wrrs/sentence-case",
+          "sha": "e36440d512c3d19401cb2512ca26216ee1dc014c",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "9f1594f912c6253c54949e219bc19bec526a45e5",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "style: start sentences and labels with a capital letter",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/99",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-23T04:49:46Z"
+  },
+  {
+    "id": "24521512045",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 100,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/100",
+        "id": 5993867562,
+        "number": 100,
+        "head": {
+          "ref": "wrrs/pixel-links",
+          "sha": "7f0244637002a0fee3c479e7690ec61b701f7624",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "5d9a03ee74fd99bb14d591360587ad3474f15dc2",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat: add pixel art icons for the links and the bio button",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/100",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-23T04:45:39Z"
+  },
+  {
+    "id": "24520612300",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 99,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/99",
+        "id": 5993727170,
+        "number": 99,
+        "head": {
+          "ref": "wrrs/sentence-case",
+          "sha": "e36440d512c3d19401cb2512ca26216ee1dc014c",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "9f1594f912c6253c54949e219bc19bec526a45e5",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "style: start sentences and labels with a capital letter",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/99",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-23T04:35:58Z"
+  },
+  {
+    "id": "24498668551",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 98,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/98",
+        "id": 5989822277,
+        "number": 98,
+        "head": {
+          "ref": "wrrs/btc-reliability",
+          "sha": "6e62feab4024113139f87f4b9d4bfd07d8e087ec",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "633d142702d8174ca33e0f10a62ac256a3ef3f57",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "fix: stop the BTC page from losing holdings and showing wrong amounts",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/98",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-23T00:48:56Z"
+  },
+  {
+    "id": "24494870633",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 98,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/98",
+        "id": 5989822277,
+        "number": 98,
+        "head": {
+          "ref": "wrrs/btc-reliability",
+          "sha": "6e62feab4024113139f87f4b9d4bfd07d8e087ec",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "633d142702d8174ca33e0f10a62ac256a3ef3f57",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "fix: stop the BTC page from losing holdings and showing wrong amounts",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/98",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-23T00:12:30Z"
+  },
+  {
+    "id": "24480452971",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 97,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/97",
+        "id": 5987553666,
+        "number": 97,
+        "head": {
+          "ref": "wrrs/aquarium",
+          "sha": "806b092c6724567ab3520a626e71a55593735b2f",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "5f6ea7c0d4485e6de5455e4274dbeaae97b71db6",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat: add an aquarium for the fish you caught",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/97",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-22T22:04:19Z"
+  },
+  {
+    "id": "24480032485",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 97,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/97",
+        "id": 5987553666,
+        "number": 97,
+        "head": {
+          "ref": "wrrs/aquarium",
+          "sha": "806b092c6724567ab3520a626e71a55593735b2f",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "5f6ea7c0d4485e6de5455e4274dbeaae97b71db6",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat: add an aquarium for the fish you caught",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/97",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-22T22:00:45Z"
+  },
+  {
+    "id": "24471617571",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 96,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/96",
+        "id": 5986070486,
+        "number": 96,
+        "head": {
+          "ref": "wrrs/golden-fish-tweaks",
+          "sha": "7ca0a6e564dd722e0c717e6254d2257b145341ad",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "d9df1a343f0e8ca9d0dab9164349542f16d92a52",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat: make golden fish rarer and show them in the compendium",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/96",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-22T20:52:07Z"
+  },
+  {
+    "id": "24470430888",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 96,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/96",
+        "id": 5986070486,
+        "number": 96,
+        "head": {
+          "ref": "wrrs/golden-fish-tweaks",
+          "sha": "7ca0a6e564dd722e0c717e6254d2257b145341ad",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "d9df1a343f0e8ca9d0dab9164349542f16d92a52",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat: make golden fish rarer and show them in the compendium",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/96",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-22T20:42:34Z"
+  },
+  {
+    "id": "24469512595",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 95,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/95",
+        "id": 5984985484,
+        "number": 95,
+        "head": {
+          "ref": "wrrs/golden-fish",
+          "sha": "c8d4c973f043c2ac69d6621dbd46c60db1a1f6f8",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "1bf3bbef88e450b13eff95f9359277e7dd2b9427",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat: add golden fish with their own stickers and parade",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/95",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-22T20:35:11Z"
+  },
+  {
+    "id": "24463330628",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 95,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/95",
+        "id": 5984985484,
+        "number": 95,
+        "head": {
+          "ref": "wrrs/golden-fish",
+          "sha": "c8d4c973f043c2ac69d6621dbd46c60db1a1f6f8",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "1bf3bbef88e450b13eff95f9359277e7dd2b9427",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat: add golden fish with their own stickers and parade",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/95",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-22T19:45:31Z"
+  },
+  {
+    "id": "24458345477",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 94,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/94",
+        "id": 5983961441,
+        "number": 94,
+        "head": {
+          "ref": "claude/elated-shaw-546070",
+          "sha": "fee849e568759f3550862ab311555f045cf70856",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "b04c5f2fcd8570c7808354a463a7e5a9526526c2",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat: turn the fisherman towards the cast and loosen the line",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/94",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-22T19:06:54Z"
+  },
+  {
+    "id": "24456592078",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 94,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/94",
+        "id": 5983961441,
+        "number": 94,
+        "head": {
+          "ref": "claude/elated-shaw-546070",
+          "sha": "fee849e568759f3550862ab311555f045cf70856",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "b04c5f2fcd8570c7808354a463a7e5a9526526c2",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat: turn the fisherman towards the cast and loosen the line",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/94",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-22T18:53:41Z"
+  },
+  {
     "id": "24322955283",
     "type": "PullRequestEvent",
     "actor": {
