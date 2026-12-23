@@ -190,7 +190,7 @@ export class AquariumView {
 
   private showHint() {
     const empty = this.save?.aquarium.length === 0 && this.chooser.hidden;
-    this.hint.textContent = empty ? "your aquarium is empty" : "";
+    this.hint.textContent = empty ? "Your aquarium is empty" : "";
   }
 
   private tap(spot: Spot) {

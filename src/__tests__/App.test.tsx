@@ -16,8 +16,8 @@ describe("App", () => {
 
   it("shows the bio and recent activity on /about", async () => {
     open("/about");
-    expect(await screen.findByText("recent activity")).toBeInTheDocument();
-    expect(document.title).toBe("about william salas");
+    expect(await screen.findByText("Recent activity")).toBeInTheDocument();
+    expect(document.title).toBe("About William Salas");
   });
 
   it("moves between its own pages without loading them", async () => {
@@ -26,7 +26,7 @@ describe("App", () => {
     fireEvent.click(screen.getByLabelText("Menu"));
     fireEvent.click(screen.getByText("About"));
     expect(window.location.pathname).toBe("/about");
-    expect(await screen.findByText("recent activity")).toBeInTheDocument();
+    expect(await screen.findByText("Recent activity")).toBeInTheDocument();
   });
 
   it("leaves the app for the homepage", () => {

@@ -13,7 +13,7 @@ function AboutPage({ navigate }: { navigate: (to: string) => void }) {
       <Header navigate={navigate} />
       <div className="bottom-flex-container">
         <div className="activity-panel">
-          <h3 className="github-activity">recent activity</h3>
+          <h3 className="github-activity">Recent activity</h3>
           <GitHubActivity />
         </div>
       </div>
@@ -29,7 +29,7 @@ export default function App() {
     const titles: Record<string, string> = {
       "/btc": "BTC Visualizer",
     };
-    document.title = titles[path] ?? "about william salas";
+    document.title = titles[path] ?? "About William Salas";
   }, [path]);
 
   return (

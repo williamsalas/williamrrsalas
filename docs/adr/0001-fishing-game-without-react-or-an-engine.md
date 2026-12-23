@@ -9,5 +9,5 @@ The fishing game is the homepage, so it has to load fast on a phone. We build it
 
 ## Consequences
 
-- Text that people or search engines need to read, such as the "hi" card, belongs in the HTML and not in the canvas.
+- Text that people or search engines need to read, such as the "Hi" card, belongs in the HTML and not in the canvas.
 - The repo has two styles of front-end code: the game at `/`, and the React app at `/about` and `/btc`. Moving between them loads a new page.

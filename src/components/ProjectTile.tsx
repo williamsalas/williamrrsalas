@@ -30,7 +30,7 @@ export function ProjectTile({ project, navigate }: ProjectTileProps) {
         aria-disabled="true"
         style={bgStyle}
       >
-        <span className="project-tile-badge">coming soon</span>
+        <span className="project-tile-badge">Coming soon</span>
         <span className="project-tile-label">{project.name}</span>
       </div>
     );

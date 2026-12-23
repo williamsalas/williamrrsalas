@@ -96,7 +96,7 @@ describe("the golden sticker", () => {
     expect(entry.querySelector(".sticker")).toBeNull();
     stickered[0].click();
     expect(entry.querySelector(".sticker")).not.toBeNull();
-    expect(entry.textContent).toContain("caught: 1, golden: 1");
+    expect(entry.textContent).toContain("Caught: 1, golden: 1");
   });
 
   it("comes with a picture that changes between the caught looks", () => {
@@ -138,7 +138,7 @@ describe("the golden sticker", () => {
       `Golden ${species.name}`,
     );
     expect(dialog.querySelector(".tag")!.textContent).toBe(
-      "new golden sticker!",
+      "New golden sticker!",
     );
     renderCatch(dialog, golden, addCatch(save, golden));
     expect(dialog.querySelector(".tag")!.textContent).toBe("");
