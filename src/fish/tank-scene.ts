@@ -9,14 +9,17 @@ import {
   drawSwimmer,
   fishImages,
   imagesAtLoad,
+  sparkle,
 } from "./hooked.ts";
 import { painter } from "./paint.ts";
 import type { Paint } from "./paint.ts";
 import { clamp } from "./pixels.ts";
+import type { Point } from "./pixels.ts";
 import { drawShafts, reef } from "./reef.ts";
 import { artSize } from "./scene.ts";
 import { BURN_SECONDS, loopAngle } from "./tank.ts";
 import type { Distance, Room, Spot, Tank, TankFish } from "./tank.ts";
+import { treasure } from "./treasure.ts";
 
 const HAZE = "#36aef8";
 /** How much of the water's color a fish takes on, from far to near. */
@@ -64,6 +67,14 @@ export class TankScene {
   private back: HTMLCanvasElement | null = null;
   private front: HTMLCanvasElement | null = null;
   private sway: { back: HTMLCanvasElement; front: HTMLCanvasElement }[] = [];
+  private ledges: number[][] = [];
+  private hasTreasure = false;
+  /** Only painted while it is on the screen. */
+  private loot: {
+    back: HTMLCanvasElement;
+    front: HTMLCanvasElement;
+    glints: Point[];
+  } | null = null;
   private drifters: Drifter[] = [];
   private ripples: (Spot & { age: number })[] = [];
   private time = 0;
@@ -86,16 +97,33 @@ export class TankScene {
     canvas.height = height;
     // Setting the size also resets this
     this.ctx.imageSmoothingEnabled = false;
-    const { back, front, sway } = reef(width, height);
+    const { back, front, sway, ledges } = reef(width, height);
     this.back = back.toCanvas();
     this.front = front.toCanvas();
     this.sway = sway.map((layers) => ({
       back: layers.back.toCanvas(),
       front: layers.front.toCanvas(),
     }));
+    this.ledges = ledges;
+    this.paintTreasure();
     this.drifters = [];
     this.ripples = [];
     return true;
+  }
+
+  setTreasure(shown: boolean) {
+    if (shown === this.hasTreasure) return;
+    this.hasTreasure = shown;
+    // Before the first resize there are no rocks to put it on
+    if (this.back) this.paintTreasure();
+  }
+
+  private paintTreasure() {
+    this.loot = null;
+    if (!this.hasTreasure) return;
+    const { width, height } = this.canvas;
+    const { back, front, glints } = treasure(width, height, this.ledges);
+    this.loot = { back: back.toCanvas(), front: front.toCanvas(), glints };
   }
 
   /** Where fish can swim, without the surface and the rock at the bottom. */
@@ -156,11 +184,16 @@ export class TankScene {
     ctx.drawImage(back, 0, 0);
     drawShafts(ctx, this.time);
     ctx.drawImage(sway.back, 0, 0);
+    if (this.loot) ctx.drawImage(this.loot.back, 0, 0);
     this.drawStreams(paint);
     for (const fish of at(0)) this.drawFish(fish, dt);
     this.drawCoins(paint, dt);
     ctx.drawImage(sway.front, 0, 0);
     ctx.drawImage(front, 0, 0);
+    if (this.loot) {
+      ctx.drawImage(this.loot.front, 0, 0);
+      this.drawTwinkles(paint, this.loot.glints);
+    }
     for (const fish of [...at(1), ...at(2)]) this.drawFish(fish, dt);
     this.drawBubbles(paint, dt);
     this.drawRipples(paint, dt);
@@ -302,6 +335,15 @@ export class TankScene {
       default:
         swim();
     }
+  }
+
+  /** Light that catches the gold here and there. */
+  private drawTwinkles(paint: Paint, glints: Point[]) {
+    glints.forEach(([x, y], i) => {
+      const twinkle = Math.sin(this.time * 1.6 + i * 2.4);
+      if (twinkle < 0.7) return;
+      sparkle(paint, x, y, twinkle > 0.9 ? 2 : 1, "#fff6d8");
+    });
   }
 
   /** Bubbles that come out of the rock now and then. */

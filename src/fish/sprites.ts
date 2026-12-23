@@ -1206,6 +1206,46 @@ export const SOUND_ICONS = {
   ),
 };
 
+const TREASURE_COLORS = {
+  k: INK,
+  w: "#a9632c",
+  d: "#5b3a24",
+  y: "#f3b826",
+  Y: "#fff0a8",
+};
+
+/** For the button that shows the treasure in the aquarium. */
+export const TREASURE_ICONS = {
+  on: fromRows(
+    [
+      ".kkkkkkk.",
+      "kwwwwwwwk",
+      "kdddYdddk",
+      "kdyyyYydk",
+      "kyYyyyyyk",
+      "kkkkykkkk",
+      "kwwkykwwk",
+      "kwwwwwwwk",
+      "kkkkkkkkk",
+    ],
+    TREASURE_COLORS,
+  ),
+  off: fromRows(
+    [
+      ".........",
+      ".kkkkkkk.",
+      "kwwwwwwwk",
+      "kwwwwwwwk",
+      "kkkkykkkk",
+      "kwwkykwwk",
+      "kwwwwwwwk",
+      "kwwwwwwwk",
+      "kkkkkkkkk",
+    ],
+    TREASURE_COLORS,
+  ),
+};
+
 /** The fisherman from the front, for the button that says who he is. */
 export const FACE_ICON = fromRows(
   [

@@ -32,6 +32,10 @@ _Avoid_: Fish tank, collection
 One fish that the visitor put in the aquarium. There can be as many of a species as were caught, and golden ones are counted apart.
 _Avoid_: Pet, slot
 
+**Treasure**:
+Coins, chests and other pirate loot on the rocks of the aquarium, which the visitor can show and hide. It is unlocked only while every species is a resident in gold, apart from the bonus species.
+_Avoid_: Golden theme, decorations
+
 **Reaction**:
 What a resident does after a tap. Every species has its own, based on its fight.
 _Avoid_: Trick, animation

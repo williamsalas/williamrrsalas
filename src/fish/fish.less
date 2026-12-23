@@ -613,7 +613,8 @@ button.frame {
     pointer-events: auto;
   }
 
-  .sound {
+  .sound,
+  #treasure {
     padding: 0;
     width: 44px;
     justify-content: center;
@@ -621,6 +622,16 @@ button.frame {
     canvas {
       width: 27px;
       image-rendering: pixelated;
+    }
+  }
+
+  #treasure {
+    // Next to the sound button instead of in the middle
+    margin-left: auto;
+    margin-right: 12px;
+
+    &[hidden] {
+      display: none;
     }
   }
 

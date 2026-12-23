@@ -76,6 +76,21 @@ export function removeResident({ aquarium }: Save, look: Resident) {
   if (last >= 0) aquarium.splice(last, 1);
 }
 
+/**
+ * Whether every species is in the aquarium in gold, which unlocks the
+ * treasure. The bonus species isn't needed.
+ */
+export function hasEveryGolden({ aquarium }: Save): boolean {
+  return SPECIES.every(
+    ({ id }) => countOf(aquarium, { id, variant: "golden" }) > 0,
+  );
+}
+
+/** Only while it is both unlocked and turned on. */
+export function showsTreasure(save: Save): boolean {
+  return save.treasure && hasEveryGolden(save);
+}
+
 /** Keeps the fish that make sense, and only as many as were caught. */
 export function parseResidents(stored: unknown, records: Records): Resident[] {
   const residents: Resident[] = [];
