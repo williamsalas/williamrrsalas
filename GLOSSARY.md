@@ -61,7 +61,7 @@ William's name and job in pixel letters over the lake. It fades at the first cas
 _Avoid_: Logo, header
 
 **Hi card**:
-The card behind the "Who's this?" button that says who William is and links to the rest of the site.
+The card behind the "About me" button that says who William is and links to the rest of the site.
 _Avoid_: Bio, about page (that is `/about`)
 
 **Sound**:

@@ -186,13 +186,14 @@ nav a {
   }
 }
 
-// Only the face and the question mark fit, also on phones held sideways
+// Only the face fits, also on phones held sideways
 @media (max-width: 480px), (max-height: 480px) {
   #open-hi {
-    padding-inline: 4px;
-    gap: 2px;
+    width: 44px;
+    padding-inline: 0;
+    justify-content: center;
 
-    .long {
+    span {
       display: none;
     }
   }
