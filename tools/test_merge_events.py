@@ -160,6 +160,65 @@ class TestEnrichPrEvents(unittest.TestCase):
         self.assertNotIn("title", result[0]["payload"]["pull_request"])
 
 
+class TestEnrichLookups(unittest.TestCase):
+    def event(self, id, action="opened", **details):
+        return {
+            "id": id,
+            "type": "PullRequestEvent",
+            "repo": {"name": "owner/repo"},
+            "payload": {"action": action, "pull_request": {"number": 5, **details}},
+        }
+
+    def enrich(self, events, cached=(), error=None, token=None):
+        """Return the PR of each event, and the mock that stands in for GitHub."""
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = json.dumps(
+            {"title": "fresh title", "html_url": "fresh url", "merged": True}
+        ).encode()
+        env = {"GITHUB_TOKEN": token} if token else {}
+        with patch.dict(os.environ, env, clear=True), patch(
+            "merge_events.urllib.request.urlopen", return_value=response, side_effect=error
+        ) as urlopen:
+            result = enrich_pr_events(events, cached)
+        return [e["payload"]["pull_request"] for e in result], urlopen
+
+    def test_looks_up_each_pr_once(self):
+        prs, urlopen = self.enrich([self.event("2", "merged"), self.event("1")])
+        self.assertEqual(urlopen.call_count, 1)
+        self.assertEqual([pr["title"] for pr in prs], ["fresh title", "fresh title"])
+
+    def test_a_failed_lookup_is_not_repeated(self):
+        _, urlopen = self.enrich(
+            [self.event("2", "merged"), self.event("1")], error=Exception("rate limited")
+        )
+        self.assertEqual(urlopen.call_count, 1)
+
+    def test_a_failed_lookup_keeps_the_cached_details(self):
+        cached = self.event("1", title="cached title", html_url="cached url", merged=False)
+        (pr,), _ = self.enrich([self.event("1")], [cached], Exception("rate limited"))
+        self.assertEqual(
+            pr, {"number": 5, "title": "cached title", "html_url": "cached url", "merged": False}
+        )
+
+    def test_a_new_event_does_not_copy_merged_from_an_older_one(self):
+        cached = self.event("1", title="cached title", html_url="cached url", merged=False)
+        (pr,), _ = self.enrich([self.event("2", "merged")], [cached], Exception("rate limited"))
+        self.assertEqual(pr["title"], "cached title")
+        # The page falls back to the event's action when this is missing
+        self.assertNotIn("merged", pr)
+
+    def test_a_fresh_title_wins_over_the_cached_one(self):
+        cached = self.event("1", title="cached title", html_url="cached url", merged=False)
+        (pr,), _ = self.enrich([self.event("1")], [cached])
+        self.assertEqual(pr["title"], "fresh title")
+
+    def test_sends_the_token_only_if_there_is_one(self):
+        for token, expected in (("abc", "Bearer abc"), (None, None)):
+            _, urlopen = self.enrich([self.event("1")], token=token)
+            request = urlopen.call_args.args[0]
+            self.assertEqual(request.get_header("Authorization"), expected)
+
+
 class TestLoadNewEvents(unittest.TestCase):
     def load(self, text):
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
