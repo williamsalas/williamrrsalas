@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: cache-github-events
@@ -23,17 +24,24 @@ jobs:
         with:
           ssh-key: ${{ secrets.DATA_DEPLOY_KEY }}
 
+      # Without a token, the limit is 60 requests an hour, shared with every
+      # other job on the runner's IP address
       - name: Fetch current events from GitHub API
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           # No --fail: on an HTTP error the body holds GitHub's message,
           # and merge_events.py shows it and fails without touching the cache
           curl -sS \
             -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
             -o /tmp/new-events.json \
             -w "GitHub answered with HTTP %{http_code}\n" \
             "https://api.github.com/users/williamsalas/events?per_page=100"
 
       - name: Merge and deduplicate events
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python3 tools/merge_events.py /tmp/new-events.json public/data/github-events.json
 
       - name: Commit if changed

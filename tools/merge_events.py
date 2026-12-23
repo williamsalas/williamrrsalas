@@ -57,38 +57,70 @@ def filter_pr_events(events):
     return [e for e in events if e.get("type") == "PullRequestEvent"]
 
 
-def enrich_pr_events(events):
-    """Fetch title, html_url, and merged from the PR API for events missing them."""
-    enriched = []
+def fetch_pr(repo_name, number):
+    """Ask GitHub for one PR. Uses GITHUB_TOKEN if it is set, for a higher rate limit."""
+    headers = {"Accept": "application/vnd.github+json"}
+    token = os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(
+        f"https://api.github.com/repos/{repo_name}/pulls/{number}",
+        headers=headers,
+    )
+    with urllib.request.urlopen(req) as resp:
+        return json.loads(resp.read())
+
+
+def pr_key(event):
+    """Identify the PR of an event as (repo, number), or None if either is missing."""
+    repo_name = event.get("repo", {}).get("name")
+    number = event.get("payload", {}).get("pull_request", {}).get("number")
+    return (repo_name, number) if repo_name and number else None
+
+
+def use_cached_details(event, cached_events):
+    """Fill in what the cache knows about the event's PR."""
+    pr = event["payload"]["pull_request"]
+    for cached in cached_events:
+        if pr_key(cached) != pr_key(event):
+            continue
+        cached_pr = cached["payload"]["pull_request"]
+        for field in ("title", "html_url"):
+            if cached_pr.get(field) and not pr.get(field):
+                pr[field] = cached_pr[field]
+        # Another event of the same PR can be from before it was merged
+        if cached.get("id") == event.get("id") and "merged" in cached_pr:
+            pr.setdefault("merged", cached_pr["merged"])
+
+
+def enrich_pr_events(events, cached_events=()):
+    """Add title, html_url and merged from the PR API to events missing them.
+
+    Each PR is looked up once, however many events it has. If that fails, the
+    details from cached_events are used, so a good title is never lost.
+    """
+    looked_up = {}
     for event in events:
         pr = event.get("payload", {}).get("pull_request", {})
-        if pr.get("title") and pr.get("html_url"):
-            enriched.append(event)
+        key = pr_key(event)
+        if not key or (pr.get("title") and pr.get("html_url")):
             continue
 
-        repo_name = event.get("repo", {}).get("name")
-        number = pr.get("number")
-        if not repo_name or not number:
-            enriched.append(event)
-            continue
+        if key not in looked_up:
+            try:
+                looked_up[key] = fetch_pr(*key)
+                print(f"  Enriched PR #{key[1]}: {looked_up[key].get('title')}")
+            except Exception as e:
+                looked_up[key] = None
+                print(f"  Warning: could not enrich PR #{key[1]}: {e}")
 
-        api_url = f"https://api.github.com/repos/{repo_name}/pulls/{number}"
-        try:
-            req = urllib.request.Request(
-                api_url,
-                headers={"Accept": "application/vnd.github+json"},
-            )
-            with urllib.request.urlopen(req) as resp:
-                pr_data = json.loads(resp.read())
-            pr["title"] = pr_data.get("title")
-            pr["html_url"] = pr_data.get("html_url")
-            pr["merged"] = pr_data.get("merged")
-            print(f"  Enriched PR #{number}: {pr['title']}")
-        except Exception as e:
-            print(f"  Warning: could not enrich PR #{number}: {e}")
-
-        enriched.append(event)
-    return enriched
+        pr_data = looked_up[key]
+        if pr_data:
+            for field in ("title", "html_url", "merged"):
+                pr[field] = pr_data.get(field)
+        else:
+            use_cached_details(event, cached_events)
+    return events
 
 
 def merge_events(new_events, existing_events, max_events=MAX_EVENTS):
@@ -137,7 +169,7 @@ def main():
         with open(cache_file) as f:
             existing = json.load(f)
 
-    merged = enrich_pr_events(merge_events(pr_events, existing))
+    merged = enrich_pr_events(merge_events(pr_events, existing), existing)
 
     os.makedirs(os.path.dirname(cache_file) or ".", exist_ok=True)
     # Write to a temporary file first, so a failed write can't leave a half-written cache
