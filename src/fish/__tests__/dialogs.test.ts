@@ -46,6 +46,26 @@ describe("the compendium", () => {
   });
 });
 
+describe("the card of a catch", () => {
+  it("shows the note and the aside only for a new species", () => {
+    const dialog = document.createElement("dialog");
+    const save = emptySave();
+    const species = SPECIES.find(({ aside }) => aside)!;
+    const land = (variant?: "golden") => {
+      const caught = { species, variant, weight: 1 };
+      renderCatch(dialog, caught, addCatch(save, caught));
+      return dialog.textContent;
+    };
+    const first = land();
+    expect(first).toContain(species.note);
+    expect(first).toContain(species.aside);
+    for (const later of [land(), land("golden")]) {
+      expect(later).not.toContain(species.note);
+      expect(later).not.toContain(species.aside);
+    }
+  });
+});
+
 describe("the way to the aquarium", () => {
   it("is there from the first catch", () => {
     const dialog = document.createElement("dialog");
