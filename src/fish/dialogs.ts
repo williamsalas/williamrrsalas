@@ -230,7 +230,14 @@ function renderEntry(species: Species, save: Save): Child[] {
         ...variants.map((variant) => `${variant}: ${record[variant]}`),
       ].join(", "),
     ),
-    el("p", { className: "note" }, species.note),
+    el(
+      "div",
+      { className: "note" },
+      el("p", {}, species.note),
+      ...(species.aside
+        ? [el("p", { className: "aside" }, species.aside)]
+        : []),
+    ),
   ];
 }
 

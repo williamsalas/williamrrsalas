@@ -24,6 +24,14 @@ _Avoid_: Tier, level
 The visitor's record of every species, showing which ones they have caught.
 _Avoid_: Collection, inventory, fishdex
 
+**Note**:
+The joke about a species, in the voice of the game. The compendium shows it once the species is caught.
+_Avoid_: Bio, description
+
+**Aside**:
+A sentence or two in italics below the note, where William says in his own voice what the species has to do with him. Not every species has one.
+_Avoid_: Bio, story, quote
+
 **Aquarium**:
 A separate blue lake that fills the screen, where the visitor displays up to 12 of their catches. It is opened from the compendium and looks the same in every season.
 _Avoid_: Fish tank, collection

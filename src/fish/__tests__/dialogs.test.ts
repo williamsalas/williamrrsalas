@@ -30,6 +30,20 @@ describe("the compendium", () => {
       SPECIES.length + 1,
     );
   });
+
+  it("shows an aside only once its species is caught", () => {
+    const species = SPECIES.find(({ aside }) => aside)!;
+    const plain = SPECIES.find(({ aside }) => !aside)!;
+    const aside = (caught: typeof SPECIES, shown = species) => {
+      const dialog = open(caught);
+      const buttons = dialog.querySelectorAll<HTMLElement>(".grid button");
+      buttons[SPECIES.indexOf(shown)].click();
+      return dialog.querySelector(".aside")?.textContent;
+    };
+    expect(aside([plain])).toBeUndefined();
+    expect(aside([species])).toBe(species.aside);
+    expect(aside([plain], plain)).toBeUndefined();
+  });
 });
 
 describe("the way to the aquarium", () => {
