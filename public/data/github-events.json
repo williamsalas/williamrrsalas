@@ -1,5 +1,103 @@
 [
   {
+    "id": "24673393656",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 105,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/105",
+        "id": 6017803597,
+        "number": 105,
+        "head": {
+          "ref": "claude/jovial-nobel-77fa2f",
+          "sha": "dd7cb416e69ec5f0f9af9ee41439e21fc983f247",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "d96514133a8c57c26dd97be22d453ae46532c03c",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "docs: write down the design rules and threat model for Claude",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/105",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-24T02:41:41Z"
+  },
+  {
+    "id": "24673083278",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 105,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/105",
+        "id": 6017803597,
+        "number": 105,
+        "head": {
+          "ref": "claude/jovial-nobel-77fa2f",
+          "sha": "dd7cb416e69ec5f0f9af9ee41439e21fc983f247",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "d96514133a8c57c26dd97be22d453ae46532c03c",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "docs: write down the design rules and threat model for Claude",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/105",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-24T02:38:20Z"
+  },
+  {
     "id": "24534416128",
     "type": "PullRequestEvent",
     "actor": {
