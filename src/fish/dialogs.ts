@@ -85,6 +85,16 @@ function closeButton(dialog: HTMLDialogElement, label: string) {
   );
 }
 
+/** The note, and the aside if there is one. */
+function about({ note, aside }: Species) {
+  return el(
+    "div",
+    { className: "note" },
+    el("p", {}, note),
+    ...(aside ? [el("p", { className: "aside" }, aside)] : []),
+  );
+}
+
 export function renderCatch(
   dialog: HTMLDialogElement,
   { species, variant, weight }: Catch,
@@ -108,6 +118,8 @@ export function renderCatch(
     el("p", { className: "weight" }, formatWeight(weight)),
     el("p", {}, rarityLabel(species)),
     el("p", { className: "tag" }, tag),
+    // Only once, so that catching the same species again stays quick
+    ...(isNew ? [about(species)] : []),
     closeButton(dialog, "Keep fishing"),
   );
 }
@@ -230,14 +242,7 @@ function renderEntry(species: Species, save: Save): Child[] {
         ...variants.map((variant) => `${variant}: ${record[variant]}`),
       ].join(", "),
     ),
-    el(
-      "div",
-      { className: "note" },
-      el("p", {}, species.note),
-      ...(species.aside
-        ? [el("p", { className: "aside" }, species.aside)]
-        : []),
-    ),
+    about(species),
   ];
 }
 

@@ -25,7 +25,7 @@ The visitor's record of every species, showing which ones they have caught.
 _Avoid_: Collection, inventory, fishdex
 
 **Note**:
-The joke about a species, in the voice of the game. The compendium shows it once the species is caught.
+The joke about a species, in the voice of the game. It is on the card of the first catch, and in the compendium from then on.
 _Avoid_: Bio, description
 
 **Aside**:
