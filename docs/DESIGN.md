@@ -4,7 +4,7 @@ What William decided about the site and the fishing game, so that new work fits 
 
 ## The site
 
-- The homepage is a game first, not a resume. Who William is stays in the title and the "Hi" card, and never in the compendium.
+- The homepage is a game first, not a resume. Who William is stays in the title and the "Hi" card. In the compendium, a caught species can add one aside: a sentence or two in italics, in William's own voice, about what the fish has to do with him. Titles, date ranges and bullets were tried there and removed.
 - The game loads fast on a phone: about 60 KB gzipped for the whole page, with no engine, no React and no image or sound downloads. [ADR 1](adr/0001-fishing-game-without-react-or-an-engine.md) has the reasons.
 
 ## Art
