@@ -8,6 +8,11 @@ Personal site: React, TypeScript, Vite and LESS, hosted on GitHub Pages.
 - `npm test` runs only the JS tests. `npm run format` fixes lint errors.
 - To see a change working in the real site, use the `verify` skill. Tests run in jsdom, so they miss layout and routing problems.
 
+## Read before you change
+
+- The game, or anything a visitor sees: `docs/DESIGN.md` has what William decided and what was left out on purpose. `GLOSSARY.md` has the words to use.
+- Workflows, the worker, saved data or anything with a secret: `docs/THREAT_MODEL.md` says what to protect and what isn't a concern.
+
 ## What the code doesn't tell you
 
 - A push to `main` publishes the site, and there is no staging. Work on a branch and open a PR.
@@ -23,4 +28,7 @@ Personal site: React, TypeScript, Vite and LESS, hosted on GitHub Pages.
 
 ## Working with me
 
+- Never merge a PR yourself, because merging publishes. The deny rules in `.claude/settings.json` block it, but threads in a Claude Project don't load them, or the Stop hook.
+- Every PR needs a before/after picture or GIF in its body. The `verify` skill has the steps.
+- When I decide something about design or security, write it in `docs/`. Cloud sessions can't read the memory on my Mac. The repo is public, so leave out private details and unfinished ideas.
 - When you find something with `gh` search, link straight to the file, so I can open it without searching again.
