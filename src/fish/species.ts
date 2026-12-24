@@ -75,7 +75,8 @@ export const SPECIES: readonly Species[] = [
     rarity: "rare",
     weight: [10, 35],
     note: "Already pre-approved for a bigger lake.",
-    aside: "Redfin, where I work, was acquired by Rocket Companies in 2025.",
+    aside:
+      "Redfin, where I work, was acquired in 2025 by Rocket Companies, best known for Rocket Mortgage.",
   },
   {
     id: "rabid-squirrel-fish",
