@@ -2,6 +2,13 @@ import "./fish.less";
 import { loadAnalytics } from "../lib/analytics.ts";
 import { chancesFor, showsShinyBoat } from "./achievements.ts";
 import { AquariumView, SEA_COLOR } from "./aquarium-view.ts";
+import {
+  BAIT_CATCHES,
+  baitProblem,
+  earnBait,
+  isBaitReady,
+  throwBait,
+} from "./bait.ts";
 import { CalloutView, calloutFor, calloutSpot } from "./callout.ts";
 import { wavingCrew } from "./crew.ts";
 import {
@@ -44,7 +51,13 @@ import {
 import { Speaker, loadSound, storeSound } from "./speaker.ts";
 import { BONUS_SPECIES, SPECIES } from "./species.ts";
 import type { Variant } from "./species.ts";
-import { FACE_ICON, LINK_ICONS, SEASON_ICONS, SOUND_ICONS } from "./sprites.ts";
+import {
+  BAIT_ICON,
+  FACE_ICON,
+  LINK_ICONS,
+  SEASON_ICONS,
+  SOUND_ICONS,
+} from "./sprites.ts";
 import type { Sprite } from "./sprites.ts";
 import { capitalize } from "./text.ts";
 import { titleSprite } from "./title.ts";
@@ -184,6 +197,19 @@ function showProgress() {
   byId("progress").textContent = `${caughtCount(save)}/${SPECIES.length}`;
 }
 
+const baitButton = byId("bait");
+const baitText = document.createElement("span");
+/** It turns gold only while a tap would throw the bait. */
+function showBait() {
+  // One thing at a time: it comes with the first catch
+  baitButton.hidden = totalCatches(save) === 0;
+  const text = isBaitReady(save)
+    ? "Throw bait"
+    : `Bait ${save.bait}/${BAIT_CATCHES}`;
+  if (baitText.textContent !== text) baitText.textContent = text;
+  baitButton.classList.toggle("ready", !baitProblem(save, game));
+}
+
 /** Whether the fish that breaks the game's text is at the hook. */
 function isBroken(): boolean {
   return "fish" in game.phase && game.phase.fish.species === BONUS_SPECIES;
@@ -220,6 +246,11 @@ function isLearning(): boolean {
   return totalCatches(save) < 3;
 }
 
+/** The first bait is ready, so it needs an explanation. */
+function isFirstBait(): boolean {
+  return totalCatches(save) === BAIT_CATCHES && !baitProblem(save, game);
+}
+
 function showCallout(dt: number) {
   const { phase, hook } = game;
   const spot = calloutSpot(phase, hook);
@@ -236,6 +267,7 @@ function hintText(): string {
   if (performance.now() < notice.until) return notice.text;
   // Each fight belongs to one species, so its hints are always worth repeating
   if (fight && fight.beat !== "calm") return BEAT_HINTS[fight.beat];
+  if (isFirstBait()) return "Throw your bait to lure a golden or shiny fish";
   if (!isLearning() && !isBroken()) return "";
   switch (phase.name) {
     case "idle":
@@ -290,6 +322,7 @@ function handle(event: GameEvent) {
       break;
     case "caught": {
       const news = addCatch(save, event.result);
+      earnBait(save);
       storeSave(save);
       game.chances = chancesFor(save);
       showProgress();
@@ -438,6 +471,25 @@ seasonButton.addEventListener("click", (e) => {
   if (e.detail > 0) canvas.focus({ preventScroll: true });
 });
 
+baitButton.addEventListener("click", (e) => {
+  if (skipMoment()) return;
+  const { name } = game.phase;
+  if (throwBait(save, game)) {
+    storeSave(save);
+    scene.throwBait();
+    speaker.play(bark);
+    speaker.play(splash(0.4), 0.5);
+    say("Something special is coming!");
+    canvas.focus({ preventScroll: true });
+    return;
+  }
+  // Hints about the fish on the line matter more
+  if (name === "idle" || name === "waiting") {
+    say(baitProblem(save, game) ?? "");
+  }
+  if (e.detail > 0) canvas.focus({ preventScroll: true });
+});
+
 /** One over the lake, and one in the aquarium. */
 const soundButtons = document.querySelectorAll<HTMLElement>("button.sound");
 function showSound() {
@@ -530,6 +582,7 @@ function frame(now: number) {
     else if ((moment.time += dt) >= moment.length) endMoment();
     for (const event of game.takeEvents()) handle(event);
     showHint();
+    showBait();
     showCallout(dt);
   }
   if (aquariumDialog.open) aquarium.frame(dt);
@@ -552,6 +605,7 @@ for (const link of hi.querySelectorAll<HTMLElement>("[data-icon]")) {
     iconCanvas(LINK_ICONS[link.dataset.icon as keyof typeof LINK_ICONS]),
   );
 }
+baitButton.append(iconCanvas(BAIT_ICON), baitText);
 showProgress();
 showSeason();
 showSound();

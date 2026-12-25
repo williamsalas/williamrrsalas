@@ -1219,6 +1219,22 @@ const ICON_COLORS = {
   b: "#4f86a8",
 };
 
+/** A worm on a hook, for the button that throws the bait. */
+export const BAIT_ICON = fromRows(
+  [
+    "......kk.",
+    ".....k..k",
+    "......kk.",
+    ".pp...k..",
+    "pPpp..k..",
+    "pk.pp.k..",
+    "k...ppk..",
+    "k..kPpp..",
+    ".kkk.pp..",
+  ],
+  ICON_COLORS,
+);
+
 const SOUND_COLORS = { k: INK, r: "#9c3a24" };
 
 /** For the button that turns the sound on and off. */

@@ -108,6 +108,10 @@ _Avoid_: Instructions, tooltip
 The word at the bobber that says what to do now, such as "TAP!". It moves with the line.
 _Avoid_: Bubble (those are the tuna's), popup
 
+**Bait**:
+What the visitor earns with every third catch and throws from a button. It swaps every fish in the lake for new ones, and one of those is golden or shiny.
+_Avoid_: Refresh, reroll, lure
+
 ### A single attempt
 
 **Cast**:

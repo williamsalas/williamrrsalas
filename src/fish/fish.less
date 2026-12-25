@@ -215,6 +215,41 @@ nav a {
   }
 }
 
+// On the rocks, where no fish swims and a thumb can reach it
+#bait {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+
+  &[hidden] {
+    display: none;
+  }
+
+  canvas {
+    width: 9 * @px;
+    image-rendering: pixelated;
+  }
+
+  &.ready {
+    background: @gold;
+    animation: bait-ready 0.3s steps(3) 3;
+
+    &:hover {
+      background: #ffdc73;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes bait-ready {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
 #hint {
   // The lowest that its bottom edge has to be to stay clear of the buttons
   --clear: calc(100px + env(safe-area-inset-top));

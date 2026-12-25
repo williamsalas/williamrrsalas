@@ -2,6 +2,7 @@ import { ACHIEVEMENTS, updateAchievements } from "./achievements.ts";
 import type { AchievementId } from "./achievements.ts";
 import { parseResidents } from "./aquarium.ts";
 import type { Resident } from "./aquarium.ts";
+import { BAIT_CATCHES } from "./bait.ts";
 import { BONUS_SPECIES, SPECIES, VARIANTS } from "./species.ts";
 import type { Variant } from "./species.ts";
 import { rollWeight } from "./game.ts";
@@ -33,6 +34,8 @@ export interface Save {
   achievements: AchievementId[];
   /** Whether they want the shiny boat, for when it is unlocked. */
   shinyBoat: boolean;
+  /** Catches since the last bait, up to what one throw costs. */
+  bait: number;
 }
 
 export function emptySave(): Save {
@@ -44,6 +47,7 @@ export function emptySave(): Save {
     treasure: false,
     achievements: [],
     shinyBoat: true,
+    bait: 0,
   };
 }
 
@@ -79,6 +83,9 @@ export function parseSave(raw: string | null): Save {
   save.aquarium = parseResidents(data?.aquarium, save.records);
   save.treasure = data?.treasure === true;
   save.shinyBoat = data?.shinyBoat !== false;
+  if (isAmount(data?.bait)) {
+    save.bait = Math.min(BAIT_CATCHES, Math.floor(data.bait));
+  }
   const stored = data?.achievements;
   if (Array.isArray(stored)) {
     save.achievements = ACHIEVEMENTS.map(({ id }) => id).filter((id) =>

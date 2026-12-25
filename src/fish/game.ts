@@ -64,6 +64,8 @@ export const CHANCES: Chances = { golden: 0.025, shiny: 0.01 };
 /** From the tap until the hook hits the water. */
 export const CAST_SECONDS = 0.7;
 const SINK_SPEED = 70;
+/** How fast fish flee from the bait, and how fast new ones come for it. */
+const DASH_SPEED = 90;
 const APPROACH_SPEED = 60;
 /**
  * The bonus species comes to anyone who casts up and down along the eastern
@@ -84,6 +86,10 @@ export interface Swimmer extends Point {
   homeDepth: number;
   direction: 1 | -1;
   age: number;
+  /** How much further it swims in a hurry, after bait. */
+  dash?: number;
+  /** Scared off by the bait, so it can't be caught and nothing replaces it. */
+  leaving?: boolean;
 }
 
 export interface Catch {
@@ -300,6 +306,33 @@ export class Game {
     }
   }
 
+  /** Whether a golden or shiny fish is around, also while it is hooked. */
+  get hasSpecial(): boolean {
+    return this.fish.some((fish) => fish.variant);
+  }
+
+  /**
+   * Swaps every fish for new ones, and the first is golden or shiny. Does
+   * nothing while the line is out or such a fish is already here.
+   */
+  bait(): boolean {
+    if (this.phase.name !== "idle" || this.hasSpecial) return false;
+    const scared = this.fish;
+    this.fish = [];
+    // From the edge at its own speed, so there is time to reach it
+    this.addFish(false, this.baitedFish());
+    while (this.fish.length < FISH_COUNT) {
+      this.addFish();
+      this.fish[this.fish.length - 1].dash = this.rng() * ZONE.width * 0.8;
+    }
+    for (const fish of scared) {
+      fish.leaving = true;
+      fish.direction = fish.x < 0 ? -1 : 1;
+    }
+    this.fish.push(...scared);
+    return true;
+  }
+
   tick(dt: number) {
     this.moveFish(dt);
     const { phase } = this;
@@ -373,7 +406,9 @@ export class Game {
   /** Takes the place of another fish, so the lake never holds more. */
   private addBonusFish() {
     const { depth } = this.target;
-    this.fish = this.fish.filter((fish) => fish.species !== BONUS_SPECIES);
+    this.fish = this.fish.filter(
+      (fish) => fish.species !== BONUS_SPECIES && !fish.leaving,
+    );
     this.fish.length = Math.min(this.fish.length, FISH_COUNT - 1);
     this.fish.push({
       key: this.nextKey++,
@@ -450,13 +485,13 @@ export class Game {
 
   private removeFish(fish: Swimmer) {
     this.fish = this.fish.filter((other) => other !== fish);
-    this.addFish();
+    if (!fish.leaving) this.addFish();
   }
 
   /** Only one fish in the lake is special at a time, also while it is hooked. */
   private newVariant(): Variant | undefined {
     const variant = rollVariant(this.rng, this.chances);
-    return this.fish.some((fish) => fish.variant) ? undefined : variant;
+    return this.hasSpecial ? undefined : variant;
   }
 
   /** Once every species was caught in a variant, all of them can return. */
@@ -487,8 +522,27 @@ export class Game {
       : { species: pickSpecies(caught, rng, allowLegendary) };
   }
 
-  private addFish(anywhere = false) {
-    const { species, variant } = this.nextFish();
+  /**
+   * What the bait brings: a look that some species still misses, or any once
+   * nothing is missing. Golden and shiny keep their chances next to each other.
+   */
+  private baitedFish(): Pick<Swimmer, "species" | "variant"> {
+    const { caught, rng, variants } = this;
+    const missing = VARIANTS.filter((variant) => !this.isComplete(variant));
+    const variant = pickWeighted(
+      missing.length > 0 ? missing : VARIANTS,
+      (one) => this.chances[one],
+      rng,
+    );
+    const species =
+      missing.length > 0
+        ? pickMissing(caught, variants[variant], rng)
+        : undefined;
+    return { species: species ?? pickSpecies(caught, rng), variant };
+  }
+
+  private addFish(anywhere = false, next = this.nextFish()) {
+    const { species, variant } = next;
     const [min, max] = RULES[species.rarity].depth;
     const homeDepth = min + this.rng() * (max - min);
     const direction = this.rng() < 0.5 ? 1 : -1;
@@ -510,7 +564,10 @@ export class Game {
     for (const fish of [...this.fish]) {
       fish.age += dt;
       if (fish === busy) continue;
-      fish.x += fish.direction * RULES[fish.species.rarity].speed * dt;
+      const hurry = fish.leaving || (fish.dash ?? 0) > 0;
+      const speed = hurry ? DASH_SPEED : RULES[fish.species.rarity].speed;
+      if (fish.dash) fish.dash -= speed * dt;
+      fish.x += fish.direction * speed * dt;
       const depth = fish.homeDepth + Math.sin(fish.age * 0.8) * 3;
       fish.depth += (depth - fish.depth) * Math.min(1, dt * 2);
       if (fish.x * fish.direction > EDGE) this.removeFish(fish);
@@ -524,6 +581,7 @@ export class Game {
     let nearest: Swimmer | null = null;
     let best = reach;
     for (const fish of this.fish) {
+      if (fish.leaving) continue;
       const distance = Math.hypot(
         fish.x - this.hook.x,
         fish.depth - this.hook.depth,
