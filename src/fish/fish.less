@@ -499,14 +499,22 @@ button.frame {
       min-width: 0;
       position: relative;
 
+      // One above the other, because side by side they hide the fish
       .stickers {
         top: -4px;
         right: -4px;
+        bottom: -4px;
+        flex-direction: column;
         gap: 0;
       }
 
       .sticker {
         width: 30px;
+      }
+
+      // Always in the lower corner, also without a golden one
+      .sticker--shiny {
+        margin-top: auto;
       }
 
       &[aria-pressed="true"] {

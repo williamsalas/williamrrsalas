@@ -55,8 +55,10 @@ export const RULES: Record<Rarity, RarityRules> = {
   },
 };
 
-/** How many of the fish that swim in are golden, whatever the species. */
+/** The chance that a new fish is golden, whatever the species. */
 export const GOLDEN_CHANCE = 0.025;
+/** The same for shiny ones. A fish is never both. */
+export const SHINY_CHANCE = 0.01;
 
 /** From the tap until the hook hits the water. */
 export const CAST_SECONDS = 0.7;
@@ -164,7 +166,9 @@ export function pickSpecies(
 }
 
 export function rollVariant(rng: Rng): Variant | undefined {
-  return rng() < GOLDEN_CHANCE ? "golden" : undefined;
+  const roll = rng();
+  if (roll < SHINY_CHANCE) return "shiny";
+  return roll < SHINY_CHANCE + GOLDEN_CHANCE ? "golden" : undefined;
 }
 
 export function rollWeight(species: Species, rng: Rng): number {
@@ -335,7 +339,7 @@ export class Game {
     this.fish.push({
       key: this.nextKey++,
       species: BONUS_SPECIES,
-      variant: rollVariant(this.rng),
+      variant: this.newVariant(),
       homeDepth: depth,
       depth,
       direction: -1,
@@ -409,6 +413,12 @@ export class Game {
     this.addFish();
   }
 
+  /** Only one fish in the lake is special at a time, also while it is hooked. */
+  private newVariant(): Variant | undefined {
+    const variant = rollVariant(this.rng);
+    return this.fish.some((fish) => fish.variant) ? undefined : variant;
+  }
+
   private addFish(anywhere = false) {
     const hasLegendary = this.fish.some(
       (fish) => fish.species.rarity === "legendary",
@@ -420,7 +430,7 @@ export class Game {
     this.fish.push({
       key: this.nextKey++,
       species,
-      variant: rollVariant(this.rng),
+      variant: this.newVariant(),
       homeDepth,
       depth: homeDepth,
       direction,

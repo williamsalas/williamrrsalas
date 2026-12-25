@@ -1,3 +1,4 @@
+import { SHINY_COLORS } from "./shiny.ts";
 import type { Variant } from "./species.ts";
 
 /**
@@ -871,6 +872,18 @@ function recolor(sprite: Sprite, colors: string[]): Sprite {
   return copy;
 }
 
+/** A copy where only the given colors change, as old: new. */
+function repaint(sprite: Sprite, colors: Record<string, string>): Sprite {
+  const copy = new Sprite(sprite.width, sprite.height);
+  for (let y = 0; y < sprite.height; y++) {
+    for (let x = 0; x < sprite.width; x++) {
+      const color = sprite.get(x, y);
+      if (color) copy.set(x, y, colors[color] ?? color);
+    }
+  }
+  return copy;
+}
+
 const GOLD = ["#a85f14", "#dd8f14", "#f8b81c", "#ffd52e", "#ffee74", "#fffdea"];
 
 export const VARIANT_SPRITES: Record<Variant, Record<string, Sprite>> = {
@@ -878,6 +891,12 @@ export const VARIANT_SPRITES: Record<Variant, Record<string, Sprite>> = {
     Object.entries(FISH_SPRITES).map(([id, sprite]) => [
       id,
       recolor(sprite, GOLD),
+    ]),
+  ),
+  shiny: Object.fromEntries(
+    Object.entries(FISH_SPRITES).map(([id, sprite]) => [
+      id,
+      repaint(sprite, SHINY_COLORS[id]),
     ]),
   ),
 };
@@ -903,6 +922,33 @@ export const STICKERS: Record<Variant, Sprite> = {
       ".ww.........ww.",
     ],
     { w: "#ffffff", y: "#f7c42e", l: "#fffbe0", o: "#c9851c" },
+  ),
+  shiny: fromRows(
+    [
+      "............w..",
+      "...........wpw.",
+      "......w...wpqpw",
+      ".....wbw...wpw.",
+      ".....wbw....w..",
+      ".....wbw.......",
+      "....wbcbw......",
+      ".wwwbclcbwww...",
+      "wbbbclllcbbbw..",
+      ".wwwbclcbwww...",
+      "....wbcbw......",
+      ".....wbw.......",
+      ".....wbw.......",
+      ".....wbw.......",
+      "......w........",
+    ],
+    {
+      w: "#ffffff",
+      b: "#2fb8e6",
+      c: "#7fdcf5",
+      l: "#e8fbff",
+      p: "#ff6fb5",
+      q: "#ffe6f2",
+    },
   ),
 };
 

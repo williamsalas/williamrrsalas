@@ -4,6 +4,7 @@ import type { Beat, Fight } from "./fights.ts";
 import { CAST_SECONDS, ZONE } from "./game.ts";
 import type { Game, Point } from "./game.ts";
 import {
+  GLITTER,
   bubblePlaces,
   drawGlints,
   drawHooked,
@@ -984,7 +985,7 @@ export class Scene {
       drawSwimmer(ctx, picture, nose, wiggle);
       if (fish.variant) {
         ctx.translate(nose + Math.round(image.width / 2), 0);
-        drawGlints(painter(ctx), image, time + fish.key);
+        drawGlints(painter(ctx), image, time + fish.key, fish.variant);
       }
       ctx.restore();
     }
@@ -1022,7 +1023,7 @@ export class Scene {
       ctx.globalAlpha = clamp01(edge);
       const beat = Math.round(Math.sin(time * 9 + i) * 1.2);
       drawSwimmer(ctx, image, -Math.round(image.width / 2), beat);
-      if (variant) drawGlints(painter(ctx), images, time + i);
+      if (variant) drawGlints(painter(ctx), images, time + i, variant);
       ctx.restore();
 
       // It leaves a trail of glitter
@@ -1033,7 +1034,7 @@ export class Scene {
         vx: 0,
         vy: 4,
         life: 0.5 + Math.random() * 0.7,
-        color: Math.random() < 0.5 ? "#ffd23f" : "#fff6d8",
+        color: GLITTER[variant].stars[Math.random() < 0.5 ? 1 : 0],
         gravity: 10,
       });
     });
@@ -1081,14 +1082,14 @@ export class Scene {
     }
     if (leap < 1) return;
     const stars = isNew || variant ? 8 : 4;
+    const { stars: colors } = GLITTER[variant ?? "golden"];
     for (let i = 0; i < stars; i++) {
       const twinkle = Math.sin((time - LEAP_SECONDS) * 7 - i * 1.9);
       if (twinkle < 0) continue;
       const angle = (i / stars) * Math.PI * 2 + 0.4;
       const sx = x + Math.cos(angle) * (width / 2 + 7);
       const sy = held + Math.sin(angle) * (height / 2 + 5);
-      const color = i % 2 ? "#fff6d8" : "#ffd23f";
-      sparkle(paint, sx, sy, twinkle > 0.6 ? 2 : 1, color);
+      sparkle(paint, sx, sy, twinkle > 0.6 ? 2 : 1, colors[(i + 1) % 2]);
     }
   }
 

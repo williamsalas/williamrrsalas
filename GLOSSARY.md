@@ -20,6 +20,14 @@ _Avoid_: Secret fish, ninth species
 How hard a species is to find and land: common, rare or legendary. The bonus species has its own: glitch.
 _Avoid_: Tier, level
 
+**Variant**:
+A rare look that any species can have: golden, which is the same for all of them, or shiny, where each has its own colors. A fish has one at most.
+_Avoid_: Skin, rarity
+
+**Sticker**:
+The mark on a compendium entry for each variant of that species that was caught.
+_Avoid_: Badge, medal
+
 **Compendium**:
 The visitor's record of every species, showing which ones they have caught.
 _Avoid_: Collection, inventory, fishdex
@@ -37,7 +45,7 @@ A separate blue lake that fills the screen, where the visitor displays up to 12 
 _Avoid_: Fish tank, collection
 
 **Resident**:
-One fish that the visitor put in the aquarium. There can be as many of a species as were caught, and golden ones are counted apart.
+One fish that the visitor put in the aquarium. There can be as many of a species as were caught, and each variant is counted apart.
 _Avoid_: Pet, slot
 
 **Treasure**:

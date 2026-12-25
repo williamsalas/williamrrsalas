@@ -26,11 +26,16 @@ function saveWith(...catches: [Species, number, Variant?][]) {
 }
 
 describe("the looks to choose from", () => {
-  it("count golden fish apart from normal ones", () => {
-    const save = saveWith([first, 3], [first, 2, "golden"]);
+  it("count golden and shiny fish apart from normal ones", () => {
+    const save = saveWith(
+      [first, 3],
+      [first, 2, "golden"],
+      [first, 1, "shiny"],
+    );
     expect(caughtLooks(save.records)).toEqual([
       { species: first, caught: 3 },
       { species: first, variant: "golden", caught: 2 },
+      { species: first, variant: "shiny", caught: 1 },
     ]);
   });
 

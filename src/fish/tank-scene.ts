@@ -241,7 +241,8 @@ export class TankScene {
     } else {
       this.drawReaction(fish, image, nose, beat, dt);
     }
-    if (variant) drawGlints(painter(ctx), images, this.time + fish.key);
+    if (variant)
+      drawGlints(painter(ctx), images, this.time + fish.key, variant);
     ctx.restore();
   }
 
@@ -262,7 +263,13 @@ export class TankScene {
     const glow = (kind: "flash" | "burn" | "fake") => {
       ctx.translate(nose, 0);
       const now = still ? 0 : time;
-      drawDetails(painter(ctx), { beat: kind, time: now }, { width }, still);
+      drawDetails(
+        painter(ctx),
+        { beat: kind, time: now },
+        { width },
+        still,
+        fish.variant,
+      );
       ctx.translate(-nose, 0);
     };
 
