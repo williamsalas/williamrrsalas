@@ -28,6 +28,14 @@ _Avoid_: Skin, rarity
 The mark on a compendium entry for each variant of that species that was caught.
 _Avoid_: Badge, medal
 
+**Achievement**:
+A lasting goal with a reward, shown as a trophy in the compendium: completion, the same in gold or in shiny, and a hidden one in the aquarium.
+_Avoid_: Quest, badge, medal
+
+**Shiny boat**:
+Another coat of paint for the boat, unlocked with every species in shiny. The visitor can turn it off.
+_Avoid_: Skin, upgrade
+
 **Compendium**:
 The visitor's record of every species, showing which ones they have caught.
 _Avoid_: Collection, inventory, fishdex

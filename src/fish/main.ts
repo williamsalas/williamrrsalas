@@ -1,5 +1,6 @@
 import "./fish.less";
 import { loadAnalytics } from "../lib/analytics.ts";
+import { chancesFor, showsShinyBoat } from "./achievements.ts";
 import { AquariumView, SEA_COLOR } from "./aquarium-view.ts";
 import { wavingCrew } from "./crew.ts";
 import {
@@ -62,7 +63,7 @@ const aquariumDialog = byId<HTMLDialogElement>("aquarium");
 const dialogs = [catchDialog, compendium, complete, hi, aquariumDialog];
 
 let save = loadSave();
-const game = new Game(Object.keys(save.records));
+const game = new Game(save.records, Math.random, chancesFor(save));
 let season = loadSeason();
 const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const scene = new Scene(canvas, still, season);
@@ -155,6 +156,28 @@ function open(dialog: HTMLDialogElement) {
   openedAt = performance.now();
 }
 
+/** In the lake and on the hi card, after it may have been painted. */
+function showBoat() {
+  scene.shinyBoat = showsShinyBoat(save);
+  byId("crew").replaceChildren(wavingCrew(scene.shinyBoat));
+}
+
+function changeBoat() {
+  storeSave(save);
+  showBoat();
+}
+
+function renderBook() {
+  renderCompendium(
+    compendium,
+    save,
+    resetProgress,
+    cheat,
+    visitAquarium,
+    changeBoat,
+  );
+}
+
 function showProgress() {
   byId("progress").textContent = `${caughtCount(save)}/${SPECIES.length}`;
 }
@@ -236,6 +259,7 @@ function handle(event: GameEvent) {
     case "caught": {
       const news = addCatch(save, event.result);
       storeSave(save);
+      game.chances = chancesFor(save);
       showProgress();
       scene.splash(game.hook.x);
       scene.cheer(3);
@@ -291,6 +315,8 @@ for (const dialog of dialogs) {
     if (parades.length === 0 || moment) return;
     const variant = parades.shift();
     speaker.play(fanfare);
+    // The parade of shiny fish meets the freshly painted boat
+    showBoat();
     play(parade(variant), () => {
       if (variant) renderVariantComplete(complete, save, variant);
       else renderComplete(complete, save);
@@ -309,6 +335,7 @@ function resetProgress() {
   save = emptySave();
   storeSave(save);
   game.reset();
+  showBoat();
   showProgress();
   parades = [];
   moment = null;
@@ -318,10 +345,10 @@ function resetProgress() {
 function cheat() {
   const variant = fillNext(save);
   storeSave(save);
-  game.reset(Object.keys(save.records));
+  game.reset(save.records, chancesFor(save));
   showProgress();
   parades = [variant];
-  renderCompendium(compendium, save, resetProgress, cheat, visitAquarium);
+  renderBook();
   compendium
     .querySelector(".count")!
     .prepend(variant ? `${capitalize(variant)} woof! ` : "Woof! ");
@@ -336,7 +363,7 @@ function visitAquarium() {
 byId("open-compendium").addEventListener("click", () => {
   // The fight pauses, so the fish should be quiet too
   speaker.playBeat(null);
-  renderCompendium(compendium, save, resetProgress, cheat, visitAquarium);
+  renderBook();
   compendium.showModal();
 });
 
@@ -484,7 +511,7 @@ function frame(now: number) {
 
 title.setAttribute("aria-hidden", "true");
 byId("title").append(title);
-byId("crew").append(wavingCrew());
+showBoat();
 byId("open-hi").prepend(iconCanvas(FACE_ICON));
 for (const link of hi.querySelectorAll<HTMLElement>("[data-icon]")) {
   link.prepend(

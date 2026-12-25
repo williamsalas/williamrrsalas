@@ -1,4 +1,11 @@
 import {
+  ACHIEVEMENTS,
+  achievement,
+  progressOf,
+  showsShinyBoat,
+} from "./achievements.ts";
+import type { Achievement, AchievementId } from "./achievements.ts";
+import {
   AQUARIUM_LIMIT,
   addResident,
   canAdd,
@@ -17,7 +24,12 @@ import type { Species, Variant } from "./species.ts";
 import type { Catch } from "./game.ts";
 import { caughtCount, formatDuration, totalCatches } from "./save.ts";
 import type { Save, addCatch } from "./save.ts";
-import { FISH_SPRITES, STICKERS, VARIANT_SPRITES } from "./sprites.ts";
+import {
+  FISH_SPRITES,
+  STICKERS,
+  TROPHIES,
+  VARIANT_SPRITES,
+} from "./sprites.ts";
 import { capitalize } from "./text.ts";
 
 type Child = Node | string;
@@ -124,6 +136,15 @@ export function renderCatch(
   );
 }
 
+/** What a completion unlocked, for its card. */
+function reward(id: AchievementId) {
+  return el(
+    "p",
+    { className: "reward" },
+    `Unlocked: ${achievement(id).reward}`,
+  );
+}
+
 /** For every species in one variant. The bonus species isn't needed. */
 export function renderVariantComplete(
   dialog: HTMLDialogElement,
@@ -151,7 +172,14 @@ export function renderVariantComplete(
       {},
       `${formatDuration(save.seconds)} on the water, ${totalCatches(save)} fish caught`,
     ),
-    el("p", {}, "Nobody on shore is going to believe this."),
+    reward(variant),
+    el(
+      "p",
+      {},
+      variant === "golden" && !save.achievements.includes("golden-aquarium")
+        ? "They say golden fish like company. There's room in the aquarium."
+        : "Nobody on shore is going to believe this.",
+    ),
     closeButton(dialog, "Keep fishing"),
   );
 }
@@ -171,6 +199,7 @@ export function renderComplete(dialog: HTMLDialogElement, save: Save) {
       {},
       `${formatDuration(seconds)} on the water, ${catches} fish caught`,
     ),
+    reward("compendium"),
     el(
       "p",
       {},
@@ -246,21 +275,71 @@ function renderEntry(species: Species, save: Save): Child[] {
   ];
 }
 
+/** The trophy, or only its shape until it is earned. */
+function trophyPicture({ id }: Achievement, save: Save, scale: number) {
+  const sprite = TROPHIES[id];
+  const earned = save.achievements.includes(id);
+  const canvas = sprite.toCanvas(earned ? undefined : "#8f7a58");
+  canvas.className = "fish-picture";
+  canvas.style.width = `${sprite.width * scale}px`;
+  canvas.setAttribute("aria-hidden", "true");
+  return canvas;
+}
+
+function renderAchievement(
+  one: Achievement,
+  save: Save,
+  onBoat: () => void,
+): Child[] {
+  const earned = save.achievements.includes(one.id);
+  const progress = `${progressOf(save, one)} of ${SPECIES.length} species`;
+  const children = [
+    el("div", { className: "frame" }, trophyPicture(one, save, 8)),
+    el("h3", {}, one.name),
+    el("p", {}, earned ? "Earned" : progress),
+    el(
+      "div",
+      { className: "note" },
+      el("p", {}, one.goal),
+      el("p", {}, `${earned ? "Unlocked" : "Unlocks"}: ${one.reward}`),
+    ),
+  ];
+  if (one.id === "shiny" && earned) {
+    const button = el("button", { type: "button" }, "Shiny boat");
+    const show = () => {
+      button.textContent = `Shiny boat: ${showsShinyBoat(save) ? "on" : "off"}`;
+    };
+    button.addEventListener("click", () => {
+      save.shinyBoat = !save.shinyBoat;
+      show();
+      onBoat();
+    });
+    show();
+    children.at(-1)!.append(button);
+  }
+  return children;
+}
+
 export function renderCompendium(
   dialog: HTMLDialogElement,
   save: Save,
   onReset: () => void,
   onCheat: () => void,
   onAquarium: () => void,
+  onBoat: () => void,
 ) {
   const entry = el("section", { className: "entry" });
   entry.setAttribute("aria-live", "polite");
-  const buttons = new Map<Species, HTMLButtonElement>();
+  const buttons = new Map<Species | Achievement, HTMLButtonElement>();
 
-  function select(species: Species) {
-    entry.replaceChildren(...renderEntry(species, save));
+  function select(one: Species | Achievement) {
+    entry.replaceChildren(
+      ...("goal" in one
+        ? renderAchievement(one, save, onBoat)
+        : renderEntry(one, save)),
+    );
     for (const [other, button] of buttons) {
-      button.setAttribute("aria-pressed", String(other === species));
+      button.setAttribute("aria-pressed", String(other === one));
     }
   }
 
@@ -284,6 +363,30 @@ export function renderCompendium(
     );
     buttons.set(species, button);
     grid.append(button);
+  }
+
+  const trophies = el("div", { className: "grid trophies" });
+  for (const one of ACHIEVEMENTS) {
+    const earned = save.achievements.includes(one.id);
+    if (one.hidden && !earned) continue;
+    const button = el(
+      "button",
+      {
+        type: "button",
+        onclick: () => {
+          select(one);
+          // On a phone, the text can be above what fits on the screen
+          entry.querySelector("h3")!.scrollIntoView({ block: "nearest" });
+        },
+      },
+      trophyPicture(one, save, one.id === "golden-aquarium" ? 4 : 3),
+    );
+    button.setAttribute(
+      "aria-label",
+      `${one.name}, ${earned ? "earned" : "not earned yet"}`,
+    );
+    buttons.set(one, button);
+    trophies.append(button);
   }
 
   let taps = 0;
@@ -338,6 +441,8 @@ export function renderCompendium(
           `${caughtCount(save)} of ${SPECIES.length} species${hasBonus ? " + 1" : ""}`,
         ),
         grid,
+        el("h3", {}, "Achievements"),
+        trophies,
         ...(totalCatches(save) > 0
           ? [
               el(

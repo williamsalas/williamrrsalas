@@ -678,6 +678,8 @@ export class Scene {
   /** The bubbles that the tuna still wanted, to pop the right one. */
   private bubbles: number[] = [];
   private still: boolean;
+  /** A reward for the visitor, who can also turn it off. */
+  shinyBoat = false;
 
   /** With `still` set, only the fish and the line move. */
   constructor(canvas: HTMLCanvasElement, still: boolean, season: Season) {
@@ -1282,7 +1284,7 @@ export class Scene {
     ctx.drawImage(pose.image, -8, 0);
     ctx.restore();
 
-    drawHull(paint, cx, deck, view.water + 2 + bob);
+    drawHull(paint, cx, deck, view.water + 2 + bob, this.shinyBoat);
 
     // The rod bends towards the fish
     const { hand, tip, bend } = pose;

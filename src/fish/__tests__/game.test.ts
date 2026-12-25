@@ -2,8 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   CAST_SECONDS,
   FISH_COUNT,
-  GOLDEN_CHANCE,
-  SHINY_CHANCE,
+  CHANCES,
   rollVariant,
   Game,
   RULES,
@@ -14,7 +13,9 @@ import {
 } from "../game.ts";
 import type { GameEvent, Rng } from "../game.ts";
 import type { Beat } from "../fights.ts";
-import { BONUS_SPECIES, SPECIES } from "../species.ts";
+import type { Records } from "../save.ts";
+import { BONUS_SPECIES, SPECIES, VARIANTS } from "../species.ts";
+import type { Species, Variant } from "../species.ts";
 
 function seeded(seed: number): Rng {
   return () => {
@@ -27,6 +28,15 @@ function seeded(seed: number): Rng {
 
 const STEP = 1 / 30;
 
+function caughtOnce(species: readonly Species[], variant?: Variant): Records {
+  return Object.fromEntries(
+    species.map(({ id }) => [
+      id,
+      { count: 1, best: 1, ...(variant && { [variant]: 1 }) },
+    ]),
+  );
+}
+
 function run(game: Game, seconds: number): GameEvent[] {
   const events: GameEvent[] = [];
   for (let t = 0; t < seconds; t += STEP) {
@@ -38,7 +48,7 @@ function run(game: Game, seconds: number): GameEvent[] {
 
 /** Casts at a fish of this species and stops when it bites. */
 function gameAtBite(id: string): Game {
-  const game = new Game([], seeded(1));
+  const game = new Game({}, seeded(1));
   const species = SPECIES.find((s) => s.id === id)!;
   game.fish = game.fish.slice(0, 1);
   Object.assign(game.fish[0], {
@@ -101,13 +111,13 @@ describe("a single attempt", () => {
   });
 
   it("ignores taps outside the water until there is a bite", () => {
-    const game = new Game([], seeded(1));
+    const game = new Game({}, seeded(1));
     game.tap(null);
     expect(game.phase.name).toBe("idle");
   });
 
   it("keeps the hook inside the fishing zone", () => {
-    const game = new Game([], seeded(1));
+    const game = new Game({}, seeded(1));
     game.tap({ x: 5000, depth: 5000 });
     expect(game.target.x).toBeLessThan(ZONE.width / 2);
     expect(game.target.depth).toBeLessThan(ZONE.depth);
@@ -117,10 +127,7 @@ describe("a single attempt", () => {
 describe("the fishing zone", () => {
   it("always holds the same number of fish, with at most one legendary", () => {
     const almostAll = SPECIES.filter((s) => s.rarity !== "legendary");
-    const game = new Game(
-      almostAll.map((s) => s.id),
-      seeded(3),
-    );
+    const game = new Game(caughtOnce(almostAll), seeded(3));
     for (let i = 0; i < 300; i++) {
       run(game, 1);
       expect(game.fish).toHaveLength(FISH_COUNT);
@@ -147,7 +154,7 @@ describe("the bonus species", () => {
   );
 
   it("takes the hook after casting up and down along the eastern shore", () => {
-    const game = new Game([], seeded(1));
+    const game = new Game({}, seeded(1));
     castAt(game, 80, upAndDown);
     expect(game.fish.filter(isBonus)).toHaveLength(1);
     expect(game.fish).toHaveLength(FISH_COUNT);
@@ -163,7 +170,7 @@ describe("the bonus species", () => {
     ["casts elsewhere", 0, upAndDown],
     ["the western shore", -80, upAndDown],
   ])("stays away after %s", (_, x, depths) => {
-    const game = new Game([], seeded(1));
+    const game = new Game({}, seeded(1));
     castAt(game, x, depths);
     expect(game.fish.some(isBonus)).toBe(false);
   });
@@ -197,7 +204,7 @@ describe("pickSpecies", () => {
 
 describe("golden and shiny fish", () => {
   it("are one in forty and one in a hundred of the fish that swim in", () => {
-    const game = new Game([], seeded(5));
+    const game = new Game({}, seeded(5));
     const seen = new Map<number, string | undefined>();
     for (let i = 0; i < 20000; i++) {
       run(game, 1);
@@ -206,10 +213,10 @@ describe("golden and shiny fish", () => {
     const share = (variant: string) =>
       [...seen.values()].filter((one) => one === variant).length / seen.size;
     expect(seen.size).toBeGreaterThan(2000);
-    expect(share("golden")).toBeGreaterThan(GOLDEN_CHANCE - 0.01);
-    expect(share("golden")).toBeLessThan(GOLDEN_CHANCE + 0.01);
-    expect(share("shiny")).toBeGreaterThan(SHINY_CHANCE - 0.005);
-    expect(share("shiny")).toBeLessThan(SHINY_CHANCE + 0.005);
+    expect(share("golden")).toBeGreaterThan(CHANCES.golden - 0.01);
+    expect(share("golden")).toBeLessThan(CHANCES.golden + 0.01);
+    expect(share("shiny")).toBeGreaterThan(CHANCES.shiny - 0.005);
+    expect(share("shiny")).toBeLessThan(CHANCES.shiny + 0.005);
   });
 
   it("come from one roll, so that both keep their own chance", () => {
@@ -218,6 +225,78 @@ describe("golden and shiny fish", () => {
     );
     expect(rolls.filter((one) => one === "shiny")).toHaveLength(10);
     expect(rolls.filter((one) => one === "golden")).toHaveLength(25);
+  });
+
+  it("follow better chances", () => {
+    const rolls = Array.from({ length: 1000 }, (_, i) =>
+      rollVariant(() => i / 1000, { golden: 0.05, shiny: 0.02 }),
+    );
+    expect(rolls.filter((one) => one === "shiny")).toHaveLength(20);
+    expect(rolls.filter((one) => one === "golden")).toHaveLength(50);
+  });
+
+  describe.each(VARIANTS)("in %s", (variant) => {
+    // So many of them that a repeat would show up
+    const chances = { golden: 0, shiny: 0, [variant]: 0.5 };
+
+    /** The species that swam in with the variant. */
+    function seenWith(records: Records): Set<string> {
+      const game = new Game(records, seeded(11), chances);
+      const seen = new Set<string>();
+      for (let i = 0; i < 3000; i++) {
+        run(game, 0.5);
+        for (const fish of game.fish) {
+          if (fish.variant) seen.add(fish.species.id);
+        }
+      }
+      return seen;
+    }
+    const all = caughtOnce(SPECIES);
+
+    it("are only species that are still missing, down to the last", () => {
+      const have = SPECIES.slice(0, 3);
+      const seen = seenWith({ ...all, ...caughtOnce(have, variant) });
+      for (const { id } of have) expect(seen).not.toContain(id);
+      expect(seen.size).toBeGreaterThan(3);
+      for (const last of SPECIES) {
+        const others = SPECIES.filter((one) => one !== last);
+        expect(seenWith({ ...all, ...caughtOnce(others, variant) })).toEqual(
+          new Set([last.id]),
+        );
+      }
+    });
+
+    it("can be any species again once all of them were caught", () => {
+      expect(seenWith(caughtOnce(SPECIES, variant)).size).toBe(SPECIES.length);
+    });
+
+    it("leave the legendary out while it stays away", () => {
+      const legendary = SPECIES.find((s) => s.rarity === "legendary")!;
+      expect(seenWith({}).has(legendary.id)).toBe(false);
+    });
+
+    it("aren't a repeat right after one was caught", () => {
+      const game = new Game(all, seeded(2), chances);
+      const caught = new Set<string>();
+      for (let i = 0; i < 400000 && caught.size < SPECIES.length; i++) {
+        if (game.phase.name === "idle") {
+          const fish = game.fish.find((one) => one.variant);
+          if (fish) game.tap({ x: fish.x, depth: fish.depth });
+        } else if (game.phase.name === "bite") {
+          game.tap(null);
+        } else if (game.phase.name === "reeling") {
+          // Wins the fight at once, whatever the fish does
+          game.phase.fight.progress = 2;
+        }
+        game.tick(STEP);
+        for (const event of game.takeEvents()) {
+          if (event.type !== "caught" || !event.result.variant) continue;
+          expect(caught).not.toContain(event.result.species.id);
+          caught.add(event.result.species.id);
+        }
+      }
+      expect(caught.size).toBe(SPECIES.length);
+    });
   });
 
   describe("only one at a time", () => {
@@ -234,7 +313,7 @@ describe("golden and shiny fish", () => {
     it("holds while fish swim by, bite, and are caught or lost", () => {
       const random = seeded(3);
       // Half of the rolls are low enough for a golden or shiny fish
-      const game = new Game([], () => {
+      const game = new Game({}, () => {
         const roll = random();
         return roll < 0.5 ? roll / 20 : roll;
       });
@@ -260,14 +339,26 @@ describe("golden and shiny fish", () => {
     });
 
     it("keeps the bonus species normal next to a special fish", () => {
-      const game = new Game([], () => 0.005);
+      const game = new Game({}, () => 0.005);
       expect(special(game)).toEqual([game.fish[0]]);
       expect(castForBonus(game).variant).toBeUndefined();
       expect(special(game)).toHaveLength(1);
     });
 
+    it("keeps the bonus species normal instead of a repeat", () => {
+      const shinyOnce = caughtOnce([BONUS_SPECIES], "shiny");
+      for (const [records, variant] of [
+        [shinyOnce, undefined],
+        [{ ...shinyOnce, ...caughtOnce(SPECIES, "shiny") }, "shiny"],
+      ] as const) {
+        const game = new Game(records, () => 0.005);
+        for (const fish of game.fish) fish.variant = undefined;
+        expect(castForBonus(game).variant).toBe(variant);
+      }
+    });
+
     it("lets the bonus species be the special one", () => {
-      const game = new Game([], () => 0.005);
+      const game = new Game({}, () => 0.005);
       for (const fish of game.fish) fish.variant = undefined;
       const bonus = castForBonus(game);
       expect(bonus.variant).toBe("shiny");
@@ -313,7 +404,7 @@ describe("game length", () => {
    */
   function minutesToComplete(seed: number): number {
     const rng = seeded(seed);
-    const game = new Game([], seeded(seed + 1000));
+    const game = new Game({}, seeded(seed + 1000));
     const caught = new Set<string>();
     let seconds = 0;
     let wait = 0;
