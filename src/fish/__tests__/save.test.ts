@@ -9,6 +9,7 @@ import {
   formatDuration,
   parseSave,
 } from "../save.ts";
+import { BAIT_CATCHES } from "../bait.ts";
 import { BONUS_SPECIES, SPECIES, VARIANTS } from "../species.ts";
 
 describe("addCatch", () => {
@@ -191,6 +192,17 @@ describe("parseSave", () => {
       expect(parseSave(raw)).toEqual(emptySave());
     },
   );
+
+  it.each([
+    [3, 3],
+    [2.5, 2],
+    [99, BAIT_CATCHES],
+    [-1, 0],
+    ["5", 0],
+    [undefined, 0],
+  ])("reads bait %j as %j", (bait, expected) => {
+    expect(parseSave(JSON.stringify({ bait })).bait).toBe(expected);
+  });
 
   it("keeps good records next to bad ones", () => {
     const save = parseSave(

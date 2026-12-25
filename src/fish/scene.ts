@@ -771,6 +771,25 @@ export class Scene {
     this.sad = SIGH_SECONDS;
   }
 
+  /** The collie barks while the bait rains into the water on both sides. */
+  throwBait() {
+    this.barking = 0.6;
+    this.cheer(1.5);
+    if (this.still) return;
+    for (let i = 0; i < 28; i++) {
+      this.particles.push({
+        x: this.view.center + 8,
+        y: this.view.water - 22,
+        vx: (i % 2 ? 1 : -1) * (12 + Math.random() * 55),
+        vy: -25 - Math.random() * 45,
+        life: 0.9 + Math.random() * 0.5,
+        color: ["#c9527f", "#f7a8c0", "#e8a835"][i % 3],
+        gravity: 110,
+        size: i % 3 === 0 ? 2 : 1,
+      });
+    }
+  }
+
   /** Shows that a tap did what the fight asked for. */
   react(beat: Beat, game: Game) {
     const { x, depth } = game.hook;
@@ -987,7 +1006,10 @@ export class Scene {
       moment?.name === "parade"
         ? 1 - Math.min(1, moment.time * 2, (moment.length - moment.time) * 2)
         : 1 - this.focus * 0.65;
-    for (const fish of game.fish) {
+    // Another fish must not hide a golden or shiny one
+    const inFront = game.fish.filter(({ variant }) => variant);
+    const behind = game.fish.filter(({ variant }) => !variant);
+    for (const fish of [...behind, ...inFront]) {
       if (fish === busy && phase.name === "reeling") continue;
       const image = fishImages(fish.species.id, fish.variant);
       // Each look of a species shows its colors once it has been caught

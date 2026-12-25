@@ -15,6 +15,7 @@ What William decided about the site and the fishing game, so that new work fits 
 
 ## The game
 
+- Everything in the game can be finished quickly, and it should be sticky. That is why bait costs only three catches.
 - Fishing needs only one tap or one key at a time, and a first completion takes about five minutes.
 - Every species has its own fight. A mistake adds strain, and only the third one snaps the line.
 - Prompts can look strange, as with the bonus species, but they never mislead. The line and the fish always tell the truth.
@@ -28,6 +29,13 @@ What William decided about the site and the fishing game, so that new work fits 
 - Any fish can swim in golden (2.5%) or shiny (1%), and never as both. Two achievements double these chances. All golden fish share one look. A shiny one gets colors of its own, and William picked each palette: the red snapper is Miami blue, for example. They are in `src/fish/shiny.ts`.
 - Only one golden or shiny fish is in the lake at a time, counting the one on the line and the bonus species. While it is there, every new fish is a normal one.
 - A golden or shiny fish is never a repeat: it is always a species that the visitor doesn't have in that variant yet. Once they have all of them, any species can return. That brings all the golden ones down from about three hours to under half an hour, and the shiny ones from about six hours to about one.
+- Bait makes the hunt for golden and shiny fish less of a wait. Every three catches earn one throw, and the visitor holds one at most. It swaps every fish for new ones, and always brings a golden or shiny one that is missing, or any once none are.
+  - It is earned and not on a timer, because the lake already refreshes itself while someone waits.
+  - It is a button and not a tap on the collie, because barking would scare fish away and nobody would find it. The collie still barks at the throw. The button is on the rocks, where no fish swims, and comes with the first catch.
+  - It can't be thrown while the line is out, or while a golden or shiny fish is in the lake. The one it brings comes from the edge at its own speed, and the bait is gone even if that fish gets away.
+  - Three catches means a throw about every minute, and the first one within a visitor's first minute or so. With five it was every 1.7 minutes in a simulation.
+  - In the same simulation, of a clumsy player, bait brings all golden fish down from 24 minutes to 12, and all shiny ones from 71 to 20. A first completion still takes about five. The price is that almost a third of all catches are golden or shiny.
+- Golden and shiny fish swim in front of the others, so that none is hidden.
 - A golden or shiny fish stays a shadow until that look of the species is in the compendium, even if the normal one was caught. Its tint and glitter show that it is special, and its colors are a surprise. There is no glitter on the line, where a flash can mean "tap now".
 - Each variant has its own sticker, its own parade once every species has been caught in it (the bonus species isn't needed), and its own turn in the cheat: normal, then golden, then shiny.
 - Seasons change the look and never the fish. There is no day and night.

@@ -385,6 +385,105 @@ describe("golden and shiny fish", () => {
   );
 });
 
+describe("bait", () => {
+  /** Without a golden or shiny fish, which would keep the bait dry. */
+  function calmGame(records: Records = {}, seed = 1): Game {
+    const game = new Game(records, seeded(seed));
+    for (const fish of game.fish) fish.variant = undefined;
+    return game;
+  }
+  const staying = (game: Game) => game.fish.filter((fish) => !fish.leaving);
+  const all = caughtOnce(SPECIES);
+
+  it("swaps every fish for new ones, with one golden or shiny", () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const game = calmGame({}, seed);
+      const before = game.fish.map(({ key }) => key);
+      expect(game.bait()).toBe(true);
+      const fresh = staying(game);
+      expect(fresh).toHaveLength(FISH_COUNT);
+      for (const { key } of fresh) expect(before).not.toContain(key);
+      const special = fresh.filter(({ variant }) => variant);
+      expect(special).toHaveLength(1);
+      // From the edge, at its own speed
+      expect(Math.abs(special[0].x)).toBe(ZONE.width / 2);
+      expect(special[0].dash).toBeUndefined();
+      expect(
+        fresh.filter(({ species }) => species.rarity === "legendary").length,
+      ).toBeLessThanOrEqual(1);
+      run(game, 2);
+      expect(game.fish).toHaveLength(FISH_COUNT);
+      expect(game.fish.some(({ leaving }) => leaving)).toBe(false);
+    }
+  });
+
+  it("does nothing while the line is out or a special fish is here", () => {
+    const game = calmGame();
+    game.tap({ x: 0, depth: 50 });
+    expect(game.bait()).toBe(false);
+    const lucky = calmGame();
+    lucky.fish[0].variant = "shiny";
+    const before = [...lucky.fish];
+    expect(lucky.bait()).toBe(false);
+    expect(lucky.fish).toEqual(before);
+  });
+
+  it("only brings looks that are missing, down to the last", () => {
+    for (const variant of VARIANTS) {
+      const others = VARIANTS.filter((one) => one !== variant);
+      for (const last of SPECIES) {
+        const records = structuredClone(all);
+        for (const { id } of SPECIES) {
+          for (const other of others) records[id][other] = 1;
+          if (id !== last.id) records[id][variant] = 1;
+        }
+        const game = calmGame(records);
+        game.bait();
+        expect(game.fish[0]).toMatchObject({ species: last, variant });
+      }
+    }
+  });
+
+  it("still brings a special fish when nothing is missing", () => {
+    const records = structuredClone(all);
+    for (const { id } of SPECIES) {
+      for (const variant of VARIANTS) records[id][variant] = 1;
+    }
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 300; seed++) {
+      const game = calmGame(records, seed);
+      game.bait();
+      seen.add(`${game.fish[0].variant} ${game.fish[0].species.id}`);
+    }
+    expect(seen.size).toBe(SPECIES.length * VARIANTS.length);
+  });
+
+  it("keeps the legendary away as long as it would stay away anyway", () => {
+    for (let seed = 0; seed < 300; seed++) {
+      const game = calmGame({}, seed);
+      game.bait();
+      expect(game.fish[0].species.rarity).not.toBe("legendary");
+    }
+  });
+
+  it("leaves no scared fish to catch, and room for the bonus species", () => {
+    const game = calmGame();
+    game.bait();
+    const special = game.fish[0];
+    for (let i = 0; i < SHORE_CASTS; i++) {
+      game.tap({ x: ZONE.width / 2 - 5, depth: i % 2 ? 80 : 20 });
+      for (const fish of game.fish) if (fish.leaving) fish.x = 0;
+      run(game, CAST_SECONDS + 0.5);
+      if ("fish" in game.phase) expect(game.phase.fish.leaving).toBeFalsy();
+    }
+    expect(game.fish.some(({ species }) => species === BONUS_SPECIES)).toBe(
+      true,
+    );
+    expect(game.fish.length).toBeLessThanOrEqual(FISH_COUNT);
+    expect(special.leaving).toBeUndefined();
+  });
+});
+
 describe("rollWeight", () => {
   it("stays inside the range of the species", () => {
     for (const species of SPECIES) {
