@@ -100,6 +100,14 @@ _Avoid_: Music, soundtrack
 The few notes that play for a landed fish. Each rarity has its own.
 _Avoid_: Theme, song
 
+**Hint**:
+The sentence on top of the reel's meter that explains what is going on.
+_Avoid_: Instructions, tooltip
+
+**Callout**:
+The word at the bobber that says what to do now, such as "TAP!". It moves with the line.
+_Avoid_: Bubble (those are the tuna's), popup
+
 ### A single attempt
 
 **Cast**:

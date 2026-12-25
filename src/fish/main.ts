@@ -2,6 +2,7 @@ import "./fish.less";
 import { loadAnalytics } from "../lib/analytics.ts";
 import { chancesFor, showsShinyBoat } from "./achievements.ts";
 import { AquariumView, SEA_COLOR } from "./aquarium-view.ts";
+import { CalloutView, calloutFor, calloutSpot } from "./callout.ts";
 import { wavingCrew } from "./crew.ts";
 import {
   renderCatch,
@@ -55,6 +56,7 @@ function byId<T extends HTMLElement>(id: string): T {
 const canvas = byId<HTMLCanvasElement>("scene");
 const title = titleSprite().toCanvas();
 const hint = byId("hint");
+const callout = new CalloutView(byId("callout"));
 const catchDialog = byId<HTMLDialogElement>("catch");
 const compendium = byId<HTMLDialogElement>("compendium");
 const complete = byId<HTMLDialogElement>("complete");
@@ -196,6 +198,35 @@ function showHint() {
   }
 }
 
+/** Between the hint and what is above or below it. */
+const HINT_GAP = 8;
+const HINT_HEIGHT = 32;
+
+/**
+ * Puts the hint right on top of the reel's meter, where everyone looks during
+ * a fight. On wide screens the title is there until the first cast.
+ */
+function placeHint() {
+  let bottom = scene.meterTop - HINT_GAP;
+  if (!title.classList.contains("gone")) {
+    const below = title.getBoundingClientRect().bottom + HINT_GAP;
+    bottom = Math.max(bottom, below + HINT_HEIGHT);
+  }
+  hint.style.setProperty("--bottom", `${Math.round(bottom)}px`);
+}
+
+/** The first catches also explain the basics. */
+function isLearning(): boolean {
+  return totalCatches(save) < 3;
+}
+
+function showCallout(dt: number) {
+  const { phase, hook } = game;
+  const spot = calloutSpot(phase, hook);
+  const below = spot.depth > 0;
+  callout.show(calloutFor(phase, isLearning()), scene.toPage(spot), below, dt);
+}
+
 function hintText(): string {
   if (moment) return "";
   const { phase } = game;
@@ -205,7 +236,7 @@ function hintText(): string {
   if (performance.now() < notice.until) return notice.text;
   // Each fight belongs to one species, so its hints are always worth repeating
   if (fight && fight.beat !== "calm") return BEAT_HINTS[fight.beat];
-  if (totalCatches(save) >= 3 && !isBroken()) return "";
+  if (!isLearning() && !isBroken()) return "";
   switch (phase.name) {
     case "idle":
       return "Tap the water to cast near a fish";
@@ -226,6 +257,7 @@ function handle(event: GameEvent) {
   switch (event.type) {
     case "cast":
       title.classList.add("gone");
+      placeHint();
       speaker.play(cast);
       break;
     case "splash":
@@ -478,6 +510,7 @@ new ResizeObserver(() => {
   scene.resize();
   // As large as the lake's own pixels
   title.style.width = `${(title.width * canvas.clientWidth) / canvas.width}px`;
+  placeHint();
 }).observe(canvas);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
@@ -497,6 +530,7 @@ function frame(now: number) {
     else if ((moment.time += dt) >= moment.length) endMoment();
     for (const event of game.takeEvents()) handle(event);
     showHint();
+    showCallout(dt);
   }
   if (aquariumDialog.open) aquarium.frame(dt);
   else {
