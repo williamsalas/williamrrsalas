@@ -1,7 +1,8 @@
 import { Fight, fightSpot } from "./fights.ts";
 import type { Beat } from "./fights.ts";
-import { BONUS_SPECIES, SPECIES } from "./species.ts";
+import { BONUS_SPECIES, SPECIES, VARIANTS } from "./species.ts";
 import type { Rarity, Species, Variant } from "./species.ts";
+import type { Records } from "./save.ts";
 
 /**
  * The rules of the game, with no drawing or page code.
@@ -55,10 +56,10 @@ export const RULES: Record<Rarity, RarityRules> = {
   },
 };
 
-/** The chance that a new fish is golden, whatever the species. */
-export const GOLDEN_CHANCE = 0.025;
-/** The same for shiny ones. A fish is never both. */
-export const SHINY_CHANCE = 0.01;
+export type Chances = Record<Variant, number>;
+
+/** The chance that a new fish is golden or shiny. It is never both. */
+export const CHANCES: Chances = { golden: 0.025, shiny: 0.01 };
 
 /** From the tap until the hook hits the water. */
 export const CAST_SECONDS = 0.7;
@@ -165,10 +166,34 @@ export function pickSpecies(
   );
 }
 
-export function rollVariant(rng: Rng): Variant | undefined {
+/**
+ * Picks the species of a golden or shiny fish: always one that is missing in
+ * that variant. Says nothing if none of those can swim in right now.
+ */
+export function pickMissing(
+  caught: ReadonlySet<string>,
+  caughtInVariant: ReadonlySet<string>,
+  rng: Rng,
+  allowLegendary = true,
+): Species | undefined {
+  const legendary =
+    allowLegendary &&
+    SPECIES.filter(({ id }) => !caught.has(id)).length <= LEGENDARY_AT_MISSING;
+  const missing = SPECIES.filter(
+    ({ id, rarity }) =>
+      !caughtInVariant.has(id) && (legendary || rarity !== "legendary"),
+  );
+  if (missing.length === 0) return undefined;
+  return pickWeighted(missing, ({ rarity }) => RULES[rarity].weight, rng);
+}
+
+export function rollVariant(
+  rng: Rng,
+  { golden, shiny }: Chances = CHANCES,
+): Variant | undefined {
   const roll = rng();
-  if (roll < SHINY_CHANCE) return "shiny";
-  return roll < SHINY_CHANCE + GOLDEN_CHANCE ? "golden" : undefined;
+  if (roll < shiny) return "shiny";
+  return roll < shiny + golden ? "golden" : undefined;
 }
 
 export function rollWeight(species: Species, rng: Rng): number {
@@ -205,18 +230,32 @@ export class Game {
   private events: GameEvent[] = [];
   private nextKey = 0;
   private shoreCasts = 0;
-  private caught: Set<string>;
+  private caught = new Set<string>();
+  /** The species that were caught in each variant. */
+  private variants = { golden: new Set<string>(), shiny: new Set<string>() };
   private rng: Rng;
+  /** Better ones are a reward, so they can change while playing. */
+  chances = CHANCES;
 
-  constructor(caught: Iterable<string> = [], rng: Rng = Math.random) {
-    this.caught = new Set(caught);
+  constructor(
+    records: Records = {},
+    rng: Rng = Math.random,
+    chances: Chances = CHANCES,
+  ) {
     this.rng = rng;
-    for (let i = 0; i < FISH_COUNT; i++) this.addFish(true);
+    this.reset(records, chances);
   }
 
-  /** Starts over with these species caught, after a reset or the cheat. */
-  reset(caught: Iterable<string> = []) {
-    this.caught = new Set(caught);
+  /** Starts over with these catches, after a reset or the cheat. */
+  reset(records: Records = {}, chances: Chances = CHANCES) {
+    const ids = Object.keys(records);
+    this.caught = new Set(ids);
+    for (const variant of VARIANTS) {
+      this.variants[variant] = new Set(
+        ids.filter((id) => records[id][variant]),
+      );
+    }
+    this.chances = chances;
     this.shoreCasts = 0;
     this.phase = { name: "idle" };
     this.events = [];
@@ -339,7 +378,7 @@ export class Game {
     this.fish.push({
       key: this.nextKey++,
       species: BONUS_SPECIES,
-      variant: this.newVariant(),
+      variant: this.bonusVariant(),
       homeDepth: depth,
       depth,
       direction: -1,
@@ -391,6 +430,7 @@ export class Game {
   private land(fish: Swimmer) {
     const weight = rollWeight(fish.species, this.rng);
     this.caught.add(fish.species.id);
+    if (fish.variant) this.variants[fish.variant].add(fish.species.id);
     this.removeFish(fish);
     this.phase = { name: "idle" };
     this.events.push({
@@ -415,22 +455,47 @@ export class Game {
 
   /** Only one fish in the lake is special at a time, also while it is hooked. */
   private newVariant(): Variant | undefined {
-    const variant = rollVariant(this.rng);
+    const variant = rollVariant(this.rng, this.chances);
     return this.fish.some((fish) => fish.variant) ? undefined : variant;
   }
 
-  private addFish(anywhere = false) {
-    const hasLegendary = this.fish.some(
+  /** Once every species was caught in a variant, all of them can return. */
+  private isComplete(variant: Variant): boolean {
+    return SPECIES.every(({ id }) => this.variants[variant].has(id));
+  }
+
+  /** Normal instead of golden or shiny, if it would only be a repeat. */
+  private bonusVariant(): Variant | undefined {
+    const variant = this.newVariant();
+    if (!variant || this.isComplete(variant)) return variant;
+    return this.variants[variant].has(BONUS_SPECIES.id) ? undefined : variant;
+  }
+
+  /** What swims in next. A golden or shiny fish is never a repeat. */
+  private nextFish(): Pick<Swimmer, "species" | "variant"> {
+    const { caught, rng, variants } = this;
+    const allowLegendary = !this.fish.some(
       (fish) => fish.species.rarity === "legendary",
     );
-    const species = pickSpecies(this.caught, this.rng, !hasLegendary);
+    const variant = this.newVariant();
+    if (!variant || this.isComplete(variant)) {
+      return { species: pickSpecies(caught, rng, allowLegendary), variant };
+    }
+    const species = pickMissing(caught, variants[variant], rng, allowLegendary);
+    return species
+      ? { species, variant }
+      : { species: pickSpecies(caught, rng, allowLegendary) };
+  }
+
+  private addFish(anywhere = false) {
+    const { species, variant } = this.nextFish();
     const [min, max] = RULES[species.rarity].depth;
     const homeDepth = min + this.rng() * (max - min);
     const direction = this.rng() < 0.5 ? 1 : -1;
     this.fish.push({
       key: this.nextKey++,
       species,
-      variant: this.newVariant(),
+      variant,
       homeDepth,
       depth: homeDepth,
       direction,

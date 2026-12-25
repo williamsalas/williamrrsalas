@@ -1,9 +1,10 @@
+import { updateAchievements } from "./achievements.ts";
 import { hasEveryGolden, showsTreasure } from "./aquarium.ts";
 import { renderChooser } from "./dialogs.ts";
 import { clamp } from "./pixels.ts";
 import type { Save } from "./save.ts";
 import { toArt } from "./scene.ts";
-import { reactionSound, ripple, splash } from "./sounds.ts";
+import { fanfare, reactionSound, ripple, splash } from "./sounds.ts";
 import type { Speaker } from "./speaker.ts";
 import { TREASURE_ICONS } from "./sprites.ts";
 import { TankScene } from "./tank-scene.ts";
@@ -15,6 +16,8 @@ export const SEA_COLOR = "#b9f1ff";
 
 /** The buttons get out of the way after this long without a touch. */
 const IDLE_MS = 4000;
+/** How long the message about the achievement stays without the list. */
+const NEWS_MS = 7000;
 /** The tap that brings the buttons back must not also press one. */
 const WAKE_TAP_MS = 400;
 
@@ -41,6 +44,9 @@ export class AquariumView {
   private aim: Spot | null = null;
   private lastActive = 0;
   private wokeByTouch = 0;
+  /** Something to tell the visitor, or nothing. */
+  private news = "";
+  private newsTimer = 0;
 
   /** `store` runs after the visitor changed what is in here. */
   constructor(
@@ -193,6 +199,7 @@ export class AquariumView {
     const { chooser, save } = this;
     if (!save) return;
     const changed = () => {
+      if (updateAchievements(save).length > 0) this.celebrate();
       this.store();
       this.tank.update(save.aquarium);
       this.showTreasure();
@@ -213,11 +220,22 @@ export class AquariumView {
     this.wake();
     this.showHint();
     this.focus();
+    window.clearTimeout(this.newsTimer);
+    this.newsTimer = window.setTimeout(() => {
+      this.news = "";
+      this.showHint();
+    }, NEWS_MS);
   }
 
   private showHint() {
     const empty = this.save?.aquarium.length === 0 && this.chooser.hidden;
-    this.hint.textContent = empty ? "Your aquarium is empty" : "";
+    this.hint.textContent = empty ? "Your aquarium is empty" : this.news;
+  }
+
+  /** The only achievement to earn in here is the golden one. */
+  private celebrate() {
+    this.speaker.play(fanfare);
+    this.news = "Golden aquarium! Tap the chest up top for your treasure";
   }
 
   private tap(spot: Spot) {

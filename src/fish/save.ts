@@ -1,3 +1,5 @@
+import { ACHIEVEMENTS, updateAchievements } from "./achievements.ts";
+import type { AchievementId } from "./achievements.ts";
 import { parseResidents } from "./aquarium.ts";
 import type { Resident } from "./aquarium.ts";
 import { BONUS_SPECIES, SPECIES, VARIANTS } from "./species.ts";
@@ -15,8 +17,10 @@ export interface SpeciesRecord extends Partial<Record<Variant, number>> {
   best: number;
 }
 
+export type Records = Record<string, SpeciesRecord>;
+
 export interface Save {
-  records: Record<string, SpeciesRecord>;
+  records: Records;
   /** Time spent playing, not counting open menus or a hidden tab. */
   seconds: number;
   /** Totals at the moment of completion, or null until then. */
@@ -25,6 +29,10 @@ export interface Save {
   aquarium: Resident[];
   /** Whether they want treasure in there, for when it is unlocked. */
   treasure: boolean;
+  /** Everything earned so far. An achievement is never taken away. */
+  achievements: AchievementId[];
+  /** Whether they want the shiny boat, for when it is unlocked. */
+  shinyBoat: boolean;
 }
 
 export function emptySave(): Save {
@@ -34,6 +42,8 @@ export function emptySave(): Save {
     completed: null,
     aquarium: [],
     treasure: false,
+    achievements: [],
+    shinyBoat: true,
   };
 }
 
@@ -68,6 +78,15 @@ export function parseSave(raw: string | null): Save {
   }
   save.aquarium = parseResidents(data?.aquarium, save.records);
   save.treasure = data?.treasure === true;
+  save.shinyBoat = data?.shinyBoat !== false;
+  const stored = data?.achievements;
+  if (Array.isArray(stored)) {
+    save.achievements = ACHIEVEMENTS.map(({ id }) => id).filter((id) =>
+      stored.includes(id),
+    );
+  }
+  // Older saves don't have what was already earned
+  updateAchievements(save);
   return save;
 }
 
@@ -124,6 +143,7 @@ export function addCatch(
   if (justCompleted) {
     save.completed = { seconds: save.seconds, catches: totalCatches(save) };
   }
+  updateAchievements(save);
   return {
     isNew: !previous,
     isNewVariant,

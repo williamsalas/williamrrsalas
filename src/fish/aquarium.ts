@@ -1,6 +1,6 @@
 import { BONUS_SPECIES, SPECIES, VARIANTS } from "./species.ts";
 import type { Species, Variant } from "./species.ts";
-import type { Save, SpeciesRecord } from "./save.ts";
+import type { Records, Save } from "./save.ts";
 
 /** More than this and the fish hide each other on a phone. */
 export const AQUARIUM_LIMIT = 12;
@@ -18,8 +18,6 @@ export interface CaughtLook {
   /** How many were caught, which is also how many can be in the aquarium. */
   caught: number;
 }
-
-type Records = Record<string, SpeciesRecord>;
 
 /** Everything the visitor can choose from. A golden fish isn't a normal one. */
 export function caughtLooks(records: Records): CaughtLook[] {

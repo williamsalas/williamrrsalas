@@ -1,3 +1,4 @@
+import type { AchievementId } from "./achievements.ts";
 import { SHINY_COLORS } from "./shiny.ts";
 import type { Variant } from "./species.ts";
 
@@ -1290,6 +1291,35 @@ export const TREASURE_ICONS = {
     ],
     TREASURE_COLORS,
   ),
+};
+
+function trophy(y: string, l: string, o: string): Sprite {
+  return fromRows(
+    [
+      "..kkkkkkkkk..",
+      "kkkylyyyyokkk",
+      "kykylyyyyokyk",
+      "kykylyyyyokyk",
+      "kkkylyyyyokkk",
+      "..kylyyyyok..",
+      "...kyyyyok...",
+      "....kyyok....",
+      ".....kyk.....",
+      ".....kyk.....",
+      "....kyyok....",
+      "...kyyyyok...",
+      "...kkkkkkk...",
+    ],
+    { k: INK, y, l, o },
+  );
+}
+
+/** The pictures of the achievements in the compendium. */
+export const TROPHIES: Record<AchievementId, Sprite> = {
+  compendium: trophy("#c9743a", "#f0b07a", "#8a4a22"),
+  golden: trophy("#f7c42e", "#fffbe0", "#c9851c"),
+  shiny: trophy("#7fdcf5", "#e8fbff", "#ff6fb5"),
+  "golden-aquarium": TREASURE_ICONS.on,
 };
 
 /** The fisherman from the front, for the button that says who he is. */

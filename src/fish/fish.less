@@ -365,6 +365,10 @@ button.frame {
 #complete {
   width: 440px;
 
+  .reward {
+    color: @rust;
+  }
+
   .parade {
     grid-template-rows: none;
     grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
@@ -521,6 +525,28 @@ button.frame {
         .pixel-frame(@rust);
       }
     }
+  }
+
+  // Not right against the edge after a trophy scrolls to it
+  .entry h3 {
+    scroll-margin-top: 16px;
+  }
+
+  section > h3 {
+    margin: 14px 0 0;
+  }
+
+  .trophies {
+    margin-top: 8px;
+
+    button {
+      height: 56px;
+    }
+  }
+
+  // Below the text of the shiny one
+  .note button {
+    margin-top: 6px;
   }
 
   .visit-aquarium {
@@ -691,6 +717,17 @@ button.frame {
   display: none;
 }
 
+// In the middle of the water that the list leaves free
+#aquarium.choosing #aquarium-hint {
+  top: 30%;
+
+  @media (min-width: 641px) {
+    @list: 392px;
+    left: calc((100% - @list) / 2);
+    max-width: calc(100% - @list - 32px);
+  }
+}
+
 #chooser {
   position: absolute;
   top: calc(22px + env(safe-area-inset-top));
@@ -782,6 +819,13 @@ button.frame {
   }
 }
 
+// Three in a row, or the button wouldn't fit on a small phone
+@media (max-width: 640px) and (max-height: 720px) {
+  #complete .parade {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 // Phones held sideways
 @media (max-height: 480px) {
   #title canvas {
@@ -862,11 +906,15 @@ button.frame {
   #complete {
     width: 700px;
 
+    p {
+      margin-bottom: 1px;
+    }
+
     .parade {
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
-      padding: 8px;
-      margin: 6px @px;
+      padding: 4px;
+      margin: 2px @px;
     }
 
     button {
