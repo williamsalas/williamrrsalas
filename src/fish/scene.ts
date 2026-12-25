@@ -31,6 +31,8 @@ import {
 } from "./sprites.ts";
 import { hangingLine, line, painter } from "./paint.ts";
 import type { Paint } from "./paint.ts";
+import { isRegistered } from "./save.ts";
+import type { Records } from "./save.ts";
 import { LOOKS } from "./seasons.ts";
 import type { Look, Season } from "./seasons.ts";
 import { underwater } from "./underwater.ts";
@@ -45,6 +47,8 @@ const LAKE = 24;
 const MURK = 16;
 /** Height of the boat's deck above the water. */
 const DECK = 13;
+/** How far above the water the reel's meter starts, with its border. */
+const METER = 54;
 
 const HEAD = COLLIE_HEAD.toCanvas();
 const BODY = COLLIE_BODY.toCanvas();
@@ -601,8 +605,8 @@ interface Pose {
 export interface Extras {
   /** Where the keyboard aims. */
   aim: Point | null;
-  /** The species that swim in color. */
-  caught: ReadonlySet<string>;
+  /** Only the looks in here swim in color. */
+  records: Records;
   moment: Moment | null;
 }
 
@@ -638,6 +642,12 @@ function clamp01(value: number): number {
 function ease(t: number): number {
   const at = clamp01(t);
   return at * at * (3 - 2 * at);
+}
+
+/** Slides along the line, so that the hook can go deeper than the rod is long. */
+function drawBobber(paint: Paint, x: number, y: number) {
+  paint(x - 1, y - 2, 3, 2, "#c93f2a");
+  paint(x - 1, y, 3, 1, "#fdf3d8");
 }
 
 interface Particle {
@@ -723,6 +733,20 @@ export class Scene {
       y: Math.random(),
       seed,
     }));
+  }
+
+  /** Turns a spot in the fishing zone into CSS pixels on the page. */
+  toPage({ x, depth }: Point): Spot {
+    const { clientWidth, clientHeight, width, height } = this.canvas;
+    return {
+      x: ((this.view.center + x) * clientWidth) / width,
+      y: ((this.view.water + depth) * clientHeight) / height,
+    };
+  }
+
+  /** Where the meter starts, in CSS pixels from the top of the page. */
+  get meterTop(): number {
+    return this.toPage({ x: 0, depth: -METER }).y;
   }
 
   /** The spot in the fishing zone, or null above the water. */
@@ -849,15 +873,12 @@ export class Scene {
       this.wildlife.drawFlies(ctx, place, seconds, perch);
     }
     this.drawSurface(paint);
-    if (phase.name === "bite" || fight?.beat === "flash") {
-      this.drawBite(paint, game.hook.x);
-    }
     if (aim && (phase.name === "idle" || phase.name === "waiting")) {
       this.drawAim(paint, aim);
     }
     this.drawParticles(paint, dt);
     this.drawWeather(paint, dt);
-    if (fight) this.drawMeter(paint, fight, view.water - 52 + bob);
+    if (fight) this.drawMeter(paint, fight, view.water - METER + 2 + bob);
   }
 
   /** From the chimney of the cabin. */
@@ -951,7 +972,7 @@ export class Scene {
 
   private drawFish(
     game: Game,
-    { caught, moment }: Extras,
+    { records, moment }: Extras,
     mouth: Spot,
     dt: number,
   ) {
@@ -969,8 +990,8 @@ export class Scene {
     for (const fish of game.fish) {
       if (fish === busy && phase.name === "reeling") continue;
       const image = fishImages(fish.species.id, fish.variant);
-      // A species shows its colors once it has been caught
-      const known = caught.has(fish.species.id);
+      // Each look of a species shows its colors once it has been caught
+      const known = isRegistered(records, fish.species.id, fish.variant);
       const picture = known ? image.color : image.shadow;
       // Fish fade in and out of the murk at the edges of the zone
       const edge = (ZONE.width / 2 - Math.abs(fish.x)) / MURK;
@@ -1002,7 +1023,7 @@ export class Scene {
       side: from.x < 0 ? -1 : 1,
       direction: fish.direction,
       water: view.water,
-      known: caught.has(fish.species.id),
+      known: isRegistered(records, fish.species.id, fish.variant),
       still: this.still,
     });
   }
@@ -1348,6 +1369,14 @@ export class Scene {
     }
     if (mouth.y < water) {
       line(paint, tip, mouth, color);
+      // Nothing holds it up now, so it slides down to the fish
+      const long = Math.hypot(tip.x - mouth.x, tip.y - mouth.y) || 1;
+      const up = Math.min(1, 5 / long);
+      drawBobber(
+        paint,
+        mouth.x + (tip.x - mouth.x) * up,
+        mouth.y + (tip.y - mouth.y) * up,
+      );
       return;
     }
     const surface = { x: center + hook.x, y: water };
@@ -1360,22 +1389,12 @@ export class Scene {
       end.x += Math.round(Math.sin(performance.now() / 28) * 1.2);
     }
     line(paint, surface, end, pulling ? color : "#d8cfa4");
+    // A fish that pulls drags it under
+    const dip = phase.name === "bite" || pulling ? 3 : 0;
+    drawBobber(paint, surface.x, surface.y + dip);
     if (phase.name !== "reeling") {
-      const dip = phase.name === "bite" ? 3 : 0;
-      paint(surface.x - 1, surface.y - 2 + dip, 3, 2, "#c93f2a");
-      paint(surface.x - 1, surface.y + dip, 3, 1, "#fdf3d8");
       paint(end.x - 1, end.y, 2, 3, "#f3d69a");
     }
-  }
-
-  /** Big enough to notice from the corner of an eye. */
-  private drawBite(paint: Paint, hookX: number) {
-    const x = this.view.center + hookX;
-    const y = this.view.water - 24;
-    paint(x - 3, y - 2, 8, 19, "#2a1d1a");
-    paint(x - 2, y - 1, 6, 17, "#ffd23f");
-    paint(x, y + 1, 2, 8, "#2a1d1a");
-    paint(x, y + 11, 2, 2, "#2a1d1a");
   }
 
   private drawAim(paint: Paint, aim: Point) {

@@ -73,7 +73,7 @@ Every species swimming past the boat once, right after completion.
 _Avoid_: Ending, credits
 
 **Shadow**:
-How a species looks in the lake until the visitor has caught it once. After that it swims in color.
+How a fish looks in the lake until the visitor has caught that species in that variant once. After that it swims in color.
 _Avoid_: Silhouette, unknown fish
 
 **Fishing zone**:
@@ -99,6 +99,14 @@ _Avoid_: Music, soundtrack
 **Jingle**:
 The few notes that play for a landed fish. Each rarity has its own.
 _Avoid_: Theme, song
+
+**Hint**:
+The sentence on top of the reel's meter that explains what is going on.
+_Avoid_: Instructions, tooltip
+
+**Callout**:
+The word at the bobber that says what to do now, such as "TAP!". It moves with the line.
+_Avoid_: Bubble (those are the tuna's), popup
 
 ### A single attempt
 
