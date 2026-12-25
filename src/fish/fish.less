@@ -220,13 +220,15 @@ nav a {
   position: fixed;
   right: calc(16px + env(safe-area-inset-right));
   bottom: calc(16px + env(safe-area-inset-bottom));
+  // The icon is taller than a line of text
+  padding-block: 5px;
 
   &[hidden] {
     display: none;
   }
 
   canvas {
-    width: 9 * @px;
+    width: 11 * @px;
     image-rendering: pixelated;
   }
 
