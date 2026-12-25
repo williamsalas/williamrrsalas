@@ -4,11 +4,11 @@ import {
   caughtCount,
   emptySave,
   fillCompendium,
-  fillGolden,
+  fillNext,
   formatDuration,
   parseSave,
 } from "../save.ts";
-import { BONUS_SPECIES, SPECIES } from "../species.ts";
+import { BONUS_SPECIES, SPECIES, VARIANTS } from "../species.ts";
 
 describe("addCatch", () => {
   it("tells a new species from a new record", () => {
@@ -45,21 +45,25 @@ describe("addCatch", () => {
   });
 });
 
-describe("a golden catch", () => {
+describe.each(VARIANTS)("a %s catch", (variant) => {
   const [species] = SPECIES;
 
   it("counts as a normal catch, and is new only once", () => {
     const save = emptySave();
     expect(addCatch(save, { species, weight: 2 }).isNewVariant).toBe(false);
-    const golden = { species, variant: "golden", weight: 1 } as const;
-    expect(addCatch(save, golden)).toMatchObject({
+    const special = { species, variant, weight: 1 };
+    expect(addCatch(save, special)).toMatchObject({
       isNew: false,
       isNewVariant: true,
     });
-    expect(addCatch(save, golden).isNewVariant).toBe(false);
+    expect(addCatch(save, special).isNewVariant).toBe(false);
     // The sticker stays after a plain catch
     addCatch(save, { species, weight: 1 });
-    expect(save.records[species.id]).toEqual({ count: 4, best: 2, golden: 2 });
+    expect(save.records[species.id]).toEqual({
+      count: 4,
+      best: 2,
+      [variant]: 2,
+    });
     expect(parseSave(JSON.stringify(save))).toEqual(save);
   });
 
@@ -68,7 +72,7 @@ describe("a golden catch", () => {
     const catchAll = () =>
       SPECIES.map(
         (one) =>
-          addCatch(save, { species: one, variant: "golden", weight: 1 })
+          addCatch(save, { species: one, variant, weight: 1 })
             .justCompletedVariant,
       );
     const last = SPECIES.map((_, i) => i === SPECIES.length - 1);
@@ -79,7 +83,7 @@ describe("a golden catch", () => {
   it("can complete the variant and the compendium at once", () => {
     const save = emptySave();
     const results = SPECIES.map((one) =>
-      addCatch(save, { species: one, variant: "golden", weight: 1 }),
+      addCatch(save, { species: one, variant, weight: 1 }),
     );
     expect(results.at(-1)).toMatchObject({
       justCompleted: true,
@@ -89,13 +93,9 @@ describe("a golden catch", () => {
 
   it("doesn't need the bonus species, which can't complete it again", () => {
     const save = emptySave();
-    const bonus = {
-      species: BONUS_SPECIES,
-      variant: "golden",
-      weight: 128,
-    } as const;
+    const bonus = { species: BONUS_SPECIES, variant, weight: 128 };
     for (const one of SPECIES) {
-      addCatch(save, { species: one, variant: "golden", weight: 1 });
+      addCatch(save, { species: one, variant, weight: 1 });
     }
     expect(addCatch(save, bonus)).toMatchObject({
       isNewVariant: true,
@@ -104,7 +104,7 @@ describe("a golden catch", () => {
   });
 
   it("is ignored in a save when it makes no sense", () => {
-    const records = { [species.id]: { count: 2, best: 1, golden: "yes" } };
+    const records = { [species.id]: { count: 2, best: 1, [variant]: "yes" } };
     expect(parseSave(JSON.stringify({ records })).records).toEqual({
       [species.id]: { count: 2, best: 1 },
     });
@@ -144,23 +144,35 @@ describe("fillCompendium", () => {
   });
 });
 
-describe("fillGolden", () => {
-  it("adds the missing golden fish and keeps real catches", () => {
+describe("fillNext", () => {
+  const all = [...SPECIES, BONUS_SPECIES];
+
+  it("adds the normal fish, then the golden ones, then the shiny ones", () => {
+    const save = emptySave();
+    expect(fillNext(save)).toBeUndefined();
+    expect(all.every(({ id }) => save.records[id]?.count === 1)).toBe(true);
+    for (const variant of VARIANTS) {
+      expect(all.some(({ id }) => save.records[id][variant])).toBe(false);
+      expect(fillNext(save)).toBe(variant);
+      expect(all.every(({ id }) => save.records[id][variant] === 1)).toBe(true);
+    }
+    // Nothing is left to add, but the parade can be seen again
+    const before = structuredClone(save);
+    expect(fillNext(save)).toBe(VARIANTS.at(-1));
+    expect(save).toEqual(before);
+  });
+
+  it("keeps real catches", () => {
     const save = emptySave();
     const [species] = SPECIES;
-    addCatch(save, { species, variant: "golden", weight: 500 });
-    fillGolden(save);
-    for (const { id } of [...SPECIES, BONUS_SPECIES]) {
-      expect(save.records[id].golden).toBe(1);
-    }
+    addCatch(save, { species, variant: "shiny", weight: 500 });
+    for (let i = 0; i < 3; i++) fillNext(save);
     expect(save.records[species.id]).toEqual({
-      count: 1,
+      count: 2,
       best: 500,
       golden: 1,
+      shiny: 1,
     });
-    const before = structuredClone(save);
-    fillGolden(save);
-    expect(save).toEqual(before);
   });
 });
 

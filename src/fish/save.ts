@@ -137,7 +137,7 @@ export function addCatch(
   };
 }
 
-/** The cheat: one catch of every missing species, even the bonus one. */
+/** One catch of every missing species, even the bonus one. */
 export function fillCompendium(save: Save, rng: Rng = Math.random) {
   for (const species of [...SPECIES, BONUS_SPECIES]) {
     if (save.records[species.id]) continue;
@@ -146,13 +146,34 @@ export function fillCompendium(save: Save, rng: Rng = Math.random) {
   save.completed ??= { seconds: save.seconds, catches: totalCatches(save) };
 }
 
-/** The second cheat: a golden one of every species that has none yet. */
-export function fillGolden(save: Save, rng: Rng = Math.random) {
+/** One in this variant of every species that has none yet. */
+export function fillVariant(
+  save: Save,
+  variant: Variant,
+  rng: Rng = Math.random,
+) {
   for (const species of [...SPECIES, BONUS_SPECIES]) {
-    if (save.records[species.id]?.golden) continue;
+    if (save.records[species.id]?.[variant]) continue;
     const weight = rollWeight(species, rng);
-    addCatch(save, { species, variant: "golden", weight });
+    addCatch(save, { species, variant, weight });
   }
+}
+
+/**
+ * The cheat: first the normal fish, and one more variant each time after that.
+ * Says which variant it was, if any.
+ */
+export function fillNext(save: Save, rng?: Rng): Variant | undefined {
+  const all = [...SPECIES, BONUS_SPECIES].map(({ id }) => save.records[id]);
+  if (!all.every(Boolean)) {
+    fillCompendium(save, rng);
+    return undefined;
+  }
+  const variant =
+    VARIANTS.find((one) => all.some((record) => !record[one])) ??
+    VARIANTS[VARIANTS.length - 1];
+  fillVariant(save, variant, rng);
+  return variant;
 }
 
 export function formatDuration(seconds: number): string {

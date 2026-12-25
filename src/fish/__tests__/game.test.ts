@@ -1,7 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
+  CAST_SECONDS,
   FISH_COUNT,
   GOLDEN_CHANCE,
+  SHINY_CHANCE,
+  rollVariant,
   Game,
   RULES,
   SHORE_CASTS,
@@ -192,34 +195,103 @@ describe("pickSpecies", () => {
   });
 });
 
-describe("golden fish", () => {
-  it("are about one in forty of the fish that swim in", () => {
+describe("golden and shiny fish", () => {
+  it("are one in forty and one in a hundred of the fish that swim in", () => {
     const game = new Game([], seeded(5));
-    const golden = new Map<number, boolean>();
+    const seen = new Map<number, string | undefined>();
     for (let i = 0; i < 20000; i++) {
       run(game, 1);
-      for (const { key, variant } of game.fish) golden.set(key, !!variant);
+      for (const { key, variant } of game.fish) seen.set(key, variant);
     }
-    const share = [...golden.values()].filter(Boolean).length / golden.size;
-    expect(golden.size).toBeGreaterThan(2000);
-    expect(share).toBeGreaterThan(GOLDEN_CHANCE - 0.01);
-    expect(share).toBeLessThan(GOLDEN_CHANCE + 0.01);
+    const share = (variant: string) =>
+      [...seen.values()].filter((one) => one === variant).length / seen.size;
+    expect(seen.size).toBeGreaterThan(2000);
+    expect(share("golden")).toBeGreaterThan(GOLDEN_CHANCE - 0.01);
+    expect(share("golden")).toBeLessThan(GOLDEN_CHANCE + 0.01);
+    expect(share("shiny")).toBeGreaterThan(SHINY_CHANCE - 0.005);
+    expect(share("shiny")).toBeLessThan(SHINY_CHANCE + 0.005);
   });
 
-  it.each(["golden", undefined] as const)("are caught as they are: %s", (v) => {
-    const game = gameAtBite("bluegill");
-    if (game.phase.name !== "bite") throw new Error("no bite");
-    game.phase.fish.variant = v;
-    game.tap(null);
-    const events: GameEvent[] = [];
-    for (let i = 0; i < 4; i++) {
-      events.push(...run(game, 0.3));
-      game.tap(null);
-    }
-    events.push(...game.takeEvents());
-    const caught = events.find((e) => e.type === "caught");
-    expect(caught?.result.variant).toBe(v);
+  it("come from one roll, so that both keep their own chance", () => {
+    const rolls = Array.from({ length: 1000 }, (_, i) =>
+      rollVariant(() => i / 1000),
+    );
+    expect(rolls.filter((one) => one === "shiny")).toHaveLength(10);
+    expect(rolls.filter((one) => one === "golden")).toHaveLength(25);
   });
+
+  describe("only one at a time", () => {
+    const special = (game: Game) => game.fish.filter(({ variant }) => variant);
+    const castForBonus = (game: Game) => {
+      for (let i = 0; i < SHORE_CASTS; i++) {
+        game.tap({ x: ZONE.width / 2 - 5, depth: i % 2 ? 80 : 20 });
+        // Long enough to cast again, but too short for a bite
+        run(game, CAST_SECONDS + 0.5);
+      }
+      return game.fish.find(({ species }) => species === BONUS_SPECIES)!;
+    };
+
+    it("holds while fish swim by, bite, and are caught or lost", () => {
+      const random = seeded(3);
+      // Half of the rolls are low enough for a golden or shiny fish
+      const game = new Game([], () => {
+        const roll = random();
+        return roll < 0.5 ? roll / 20 : roll;
+      });
+      const seen = new Set<number>();
+      let hooked = 0;
+      for (let i = 0; i < 60000; i++) {
+        // Another cast would start the wait for a bite again
+        if (i % 8 === 0 && game.phase.name !== "waiting") {
+          game.tap({ x: (random() - 0.5) * 200, depth: 40 });
+        }
+        game.tick(STEP);
+        const found = special(game);
+        expect(found.length).toBeLessThanOrEqual(1);
+        for (const { key } of found) seen.add(key);
+        if (game.phase.name === "reeling" && game.phase.fish.variant) {
+          expect(found).toEqual([game.phase.fish]);
+          hooked++;
+        }
+      }
+      // It did have the chance to go wrong, and new ones kept coming
+      expect(hooked).toBeGreaterThan(0);
+      expect(seen.size).toBeGreaterThan(20);
+    });
+
+    it("keeps the bonus species normal next to a special fish", () => {
+      const game = new Game([], () => 0.005);
+      expect(special(game)).toEqual([game.fish[0]]);
+      expect(castForBonus(game).variant).toBeUndefined();
+      expect(special(game)).toHaveLength(1);
+    });
+
+    it("lets the bonus species be the special one", () => {
+      const game = new Game([], () => 0.005);
+      for (const fish of game.fish) fish.variant = undefined;
+      const bonus = castForBonus(game);
+      expect(bonus.variant).toBe("shiny");
+      expect(special(game)).toEqual([bonus]);
+    });
+  });
+
+  it.each(["golden", "shiny", undefined] as const)(
+    "are caught as they are: %s",
+    (v) => {
+      const game = gameAtBite("bluegill");
+      if (game.phase.name !== "bite") throw new Error("no bite");
+      game.phase.fish.variant = v;
+      game.tap(null);
+      const events: GameEvent[] = [];
+      for (let i = 0; i < 4; i++) {
+        events.push(...run(game, 0.3));
+        game.tap(null);
+      }
+      events.push(...game.takeEvents());
+      const caught = events.find((e) => e.type === "caught");
+      expect(caught?.result.variant).toBe(v);
+    },
+  );
 });
 
 describe("rollWeight", () => {

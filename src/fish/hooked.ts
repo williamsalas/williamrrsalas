@@ -7,7 +7,20 @@ import { FISH_SPRITES, Sprite, VARIANT_SPRITES } from "./sprites.ts";
 
 const SHADOW = "#141a17";
 /** The species stays a secret, but not that there is something special. */
-const GOLDEN_SHADOW = "#a8740e";
+const VARIANT_SHADOWS: Record<Variant, string> = {
+  golden: "#a8740e",
+  // Pink, because blue gets lost in the lake
+  shiny: "#b0478f",
+};
+/** For the glitter on and around a fish. Each list is used in turn. */
+export const GLITTER: Record<Variant, { glints: string[]; stars: string[] }> = {
+  golden: { glints: ["#fff6d8"], stars: ["#fff6d8", "#ffd23f"] },
+  shiny: { glints: ["#dffaff", "#ffd9ec"], stars: ["#dffaff", "#ff8fc6"] },
+};
+/** From the edge of the flame to its core. */
+const FLAME = ["#e8892b", "#f7c948", "#fff3c4"];
+/** The shiny rocket's own flame is blue, so it burns blue too. */
+const SHINY_FLAME = ["#2f8dff", "#7cc9ff", "#e8fbff"];
 
 function pictures(sprite: Sprite, shadow: string) {
   return {
@@ -65,7 +78,8 @@ function pictureSet(sprites: Record<string, Sprite>, shadow: string) {
 
 const PLAIN = pictureSet(FISH_SPRITES, SHADOW);
 const VARIANT_PICTURES: Record<Variant, typeof PLAIN> = {
-  golden: pictureSet(VARIANT_SPRITES.golden, GOLDEN_SHADOW),
+  golden: pictureSet(VARIANT_SPRITES.golden, VARIANT_SHADOWS.golden),
+  shiny: pictureSet(VARIANT_SPRITES.shiny, VARIANT_SHADOWS.shiny),
 };
 
 export function fishImages(id: string, variant?: Variant): Pictures {
@@ -194,19 +208,21 @@ const GLINTS = [
 ];
 
 /**
- * Makes a golden fish glitter, with its middle at 0, 0. Not for a fish on the
- * line, where a flash can mean "tap now".
+ * Makes a golden or shiny fish glitter, with its middle at 0, 0. Not for a
+ * fish on the line, where a flash can mean "tap now".
  */
 export function drawGlints(
   paint: Paint,
   { width, height }: Pictures,
   time: number,
+  variant: Variant,
 ) {
+  const { glints } = GLITTER[variant];
   GLINTS.forEach(([x, y], i) => {
     const twinkle = Math.sin(time * 3.5 + 1 - i * 1.7);
     if (twinkle < 0.2) return;
     const size = twinkle > 0.75 ? 2 : 1;
-    sparkle(paint, x * width, y * height, size, "#fff6d8");
+    sparkle(paint, x * width, y * height, size, glints[i % glints.length]);
   });
 }
 
@@ -286,7 +302,7 @@ export function drawHooked(ctx: CanvasRenderingContext2D, hooked: HookedFish) {
     onFish(() => body(FLUSHED));
     ctx.globalAlpha = 1;
   }
-  onFish(() => drawDetails(painter(ctx), fight, images, still));
+  onFish(() => drawDetails(painter(ctx), fight, images, still, hooked.variant));
   if (beat === "chase") drawCoin(painter(ctx), x, y + 9 + time * 5);
   if (beat === "ask" || beat === "answer") {
     drawBubbles(painter(ctx), fight, x, y - 18);
@@ -299,6 +315,7 @@ export function drawDetails(
   { beat, time }: Pick<Fight, "beat" | "time">,
   { width }: { width: number },
   still: boolean,
+  variant?: Variant,
 ) {
   const flicker = still ? 0 : Math.floor(time * 16);
   switch (beat) {
@@ -312,9 +329,10 @@ export function drawDetails(
     }
     case "burn": {
       const long = 5 + (flicker % 3) * 3;
-      paint(width - 4, -4, long, 6, "#e8892b");
-      paint(width - 6, -3, long + 6, 4, "#f7c948");
-      paint(width - 8, -2, long + 3, 2, "#fff3c4");
+      const [edge, middle, core] = variant === "shiny" ? SHINY_FLAME : FLAME;
+      paint(width - 4, -4, long, 6, edge);
+      paint(width - 6, -3, long + 6, 4, middle);
+      paint(width - 8, -2, long + 3, 2, core);
       break;
     }
     case "fake":

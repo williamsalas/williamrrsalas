@@ -161,6 +161,32 @@ describe("the golden sticker", () => {
     expect(entry.querySelector("button")).toBeNull();
   });
 
+  it("sits next to the shiny one, with every look in the picture", () => {
+    const dialog = document.createElement("dialog");
+    const save = emptySave();
+    const [species] = SPECIES;
+    addCatch(save, { species, variant: "shiny", weight: 1 });
+    addCatch(save, { species, variant: "golden", weight: 1 });
+    renderCompendium(dialog, save, vi.fn(), vi.fn(), vi.fn());
+
+    const button = dialog.querySelector(".grid button")!;
+    expect(button.getAttribute("aria-label")).toBe(
+      `${species.name}, golden sticker, shiny sticker`,
+    );
+    expect(button.querySelectorAll(".sticker")).toHaveLength(2);
+    const entry = dialog.querySelector(".entry")!;
+    expect(entry.textContent).toContain("Caught: 2, golden: 1, shiny: 1");
+    const names = Array.from({ length: 3 }, () => {
+      entry.querySelector<HTMLElement>("button.frame")!.click();
+      return entry.querySelector("h3")!.textContent;
+    });
+    expect(names).toEqual([
+      `Golden ${species.name}`,
+      `Shiny ${species.name}`,
+      species.name,
+    ]);
+  });
+
   it("is announced with the first golden catch", () => {
     const dialog = document.createElement("dialog");
     const save = emptySave();

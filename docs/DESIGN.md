@@ -18,6 +18,10 @@ What William decided about the site and the fishing game, so that new work fits 
 - Fishing needs only one tap or one key at a time, and a first completion takes about five minutes.
 - Every species has its own fight. A mistake adds strain, and only the third one snaps the line.
 - Prompts can look strange, as with the bonus species, but they never mislead. The line and the fish always tell the truth.
+- Any fish can swim in golden (2.5%) or shiny (1%), and never as both. All golden fish share one look. A shiny one gets colors of its own, and William picked each palette: the red snapper is Miami blue, for example. They are in `src/fish/shiny.ts`.
+- Only one golden or shiny fish is in the lake at a time, counting the one on the line and the bonus species. While it is there, every new fish is a normal one.
+- Until a species is caught, a golden or shiny one still hides which species it is, but its tinted shadow and glitter show that it is special. There is no glitter on the line, where a flash can mean "tap now".
+- Each variant has its own sticker, its own parade once every species has been caught in it (the bonus species isn't needed), and its own turn in the cheat: normal, then golden, then shiny.
 - Seasons change the look and never the fish. There is no day and night.
 - Sound is made in code, starts off, and only repeats what the screen shows. There is no music.
 - Scenes that interrupt, such as the landing, are short and can be skipped. Reduced motion skips them.
@@ -27,4 +31,4 @@ What William decided about the site and the fishing game, so that new work fits 
 
 - It is the visitor's own collection. It starts empty, only they fill it, and it never holds a fish they didn't catch.
 - It is bright blue and the same in every season, as a reward next to the murky lake.
-- Left out on purpose: feeding, decorating, sharing and music. Treasure is the one decoration, because golden fish unlock it.
+- Left out on purpose: feeding, decorating, sharing and music. Treasure is the one decoration, because golden fish unlock it. Shiny fish don't.

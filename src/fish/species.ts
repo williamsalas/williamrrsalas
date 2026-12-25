@@ -3,8 +3,8 @@ import { capitalize } from "./text.ts";
 export type Rarity = "common" | "rare" | "legendary" | "glitch";
 
 /** A rare look that any species can have. */
-export type Variant = "golden";
-export const VARIANTS: readonly Variant[] = ["golden"];
+export type Variant = "golden" | "shiny";
+export const VARIANTS: readonly Variant[] = ["golden", "shiny"];
 
 export interface Species {
   id: string;
