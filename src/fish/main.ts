@@ -4,6 +4,7 @@ import { chancesFor, showsShinyBoat } from "./achievements.ts";
 import { AquariumView, SEA_COLOR } from "./aquarium-view.ts";
 import {
   BAIT_CATCHES,
+  baitLabel,
   baitProblem,
   earnBait,
   isBaitReady,
@@ -199,14 +200,24 @@ function showProgress() {
 
 const baitButton = byId("bait");
 const baitText = document.createElement("span");
-/** It turns gold only while a tap would throw the bait. */
+/**
+ * Gray until there is bait, and filling up with each catch. It turns bright
+ * gold only while a tap would throw the bait.
+ */
 function showBait() {
   // One thing at a time: it comes with the first catch
   baitButton.hidden = totalCatches(save) === 0;
-  const text = isBaitReady(save)
-    ? "Throw bait"
-    : `Bait ${save.bait}/${BAIT_CATCHES}`;
-  if (baitText.textContent !== text) baitText.textContent = text;
+  const text = baitLabel(save);
+  if (baitText.textContent !== text) {
+    const empty = !isBaitReady(save);
+    baitText.textContent = text;
+    // Only the gray worm says what the catches are for
+    baitButton.title = empty ? `${text} for bait` : text;
+    baitButton.setAttribute("aria-label", baitButton.title);
+    baitButton.classList.toggle("empty", empty);
+    const filled = (save.bait / BAIT_CATCHES) * 100;
+    baitButton.style.setProperty("--filled", `${filled}%`);
+  }
   baitButton.classList.toggle("ready", !baitProblem(save, game));
 }
 
