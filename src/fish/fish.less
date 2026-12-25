@@ -232,6 +232,16 @@ nav a {
     image-rendering: pixelated;
   }
 
+  // Not as bright as the gold that means it can be thrown
+  &.empty,
+  &.empty:hover {
+    background: linear-gradient(90deg, #e6c878 var(--filled), #cfc4ab 0);
+
+    canvas {
+      filter: grayscale(1) contrast(0.6) brightness(1.15);
+    }
+  }
+
   &.ready {
     background: @gold;
     animation: bait-ready 0.3s steps(3) 3;

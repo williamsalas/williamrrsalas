@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BAIT_CATCHES,
+  baitLabel,
   baitProblem,
   earnBait,
   isBaitReady,
@@ -34,6 +35,21 @@ describe("bait", () => {
     expect(save.bait).toBe(BAIT_CATCHES - 1);
     earnBait(save);
     expect(baitProblem(save, game)).toBeUndefined();
+  });
+
+  it("counts down on the button until it can be thrown", () => {
+    const save = emptySave();
+    const labels = [baitLabel(save)];
+    for (let i = 0; i < BAIT_CATCHES; i++) {
+      earnBait(save);
+      labels.push(baitLabel(save));
+    }
+    expect(labels).toEqual([
+      "Catch 3 more",
+      "Catch 2 more",
+      "Catch 1 more",
+      "Throw bait",
+    ]);
   });
 
   it("never holds more than one throw", () => {

@@ -32,6 +32,7 @@ What William decided about the site and the fishing game, so that new work fits 
 - Bait makes the hunt for golden and shiny fish less of a wait. Every three catches earn one throw, and the visitor holds one at most. It swaps every fish for new ones, and always brings a golden or shiny one that is missing, or any once none are.
   - It is earned and not on a timer, because the lake already refreshes itself while someone waits.
   - It is a button and not a tap on the collie, because barking would scare fish away and nobody would find it. The collie still barks at the throw. The button is on the rocks, where no fish swims, and comes with the first catch.
+  - Until there is bait, the button is gray, says "Catch 2 more" and fills up with each catch. "Bait 1/3" was tried, but it read as having one bait. Bright gold means it can be thrown now, and parchment that it has to wait.
   - It can't be thrown while the line is out, or while a golden or shiny fish is in the lake. The one it brings comes from the edge at its own speed, and the bait is gone even if that fish gets away.
   - Three catches means a throw about every minute, and the first one within a visitor's first minute or so. With five it was every 1.7 minutes in a simulation.
   - In the same simulation, of a clumsy player, bait brings all golden fish down from 24 minutes to 12, and all shiny ones from 71 to 20. A first completion still takes about five. The price is that almost a third of all catches are golden or shiny.

@@ -13,6 +13,12 @@ export function earnBait(save: Save) {
   save.bait = Math.min(BAIT_CATCHES, save.bait + 1);
 }
 
+/** For the button. A count next to "bait" would read as having that many. */
+export function baitLabel(save: Save): string {
+  if (isBaitReady(save)) return "Throw bait";
+  return `Catch ${BAIT_CATCHES - save.bait} more`;
+}
+
 /** Why the bait can't be thrown now, or nothing if it can. */
 export function baitProblem(save: Save, game: Game): string | undefined {
   if (!isBaitReady(save)) {
