@@ -1222,15 +1222,17 @@ const ICON_COLORS = {
 /** A worm on a hook, for the button that throws the bait. */
 export const BAIT_ICON = fromRows(
   [
-    "......kk.",
-    ".....k..k",
-    "......kk.",
-    ".pp...k..",
-    "pPpp..k..",
-    "pk.pp.k..",
-    "k...ppk..",
-    "k..kPpp..",
-    ".kkk.pp..",
+    "...kk......",
+    "..k..k.....",
+    "...kk..kkk.",
+    "...k..kPPPk",
+    "...k..kPkPk",
+    "...k..kpppk",
+    "...k..kppk.",
+    "kk.kkkpppk.",
+    "kPkPPppppk.",
+    ".kppppppk..",
+    "..kkkkkk...",
   ],
   ICON_COLORS,
 );
