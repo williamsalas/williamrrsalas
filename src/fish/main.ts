@@ -536,7 +536,7 @@ function frame(now: number) {
   else {
     scene.draw(game, dt, {
       aim,
-      caught: new Set(Object.keys(save.records)),
+      records: save.records,
       moment: moment ?? (catchDialog.open && !still ? landed : null),
     });
   }

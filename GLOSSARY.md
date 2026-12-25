@@ -73,7 +73,7 @@ Every species swimming past the boat once, right after completion.
 _Avoid_: Ending, credits
 
 **Shadow**:
-How a species looks in the lake until the visitor has caught it once. After that it swims in color.
+How a fish looks in the lake until the visitor has caught that species in that variant once. After that it swims in color.
 _Avoid_: Silhouette, unknown fish
 
 **Fishing zone**:

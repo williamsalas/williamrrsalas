@@ -31,6 +31,8 @@ import {
 } from "./sprites.ts";
 import { hangingLine, line, painter } from "./paint.ts";
 import type { Paint } from "./paint.ts";
+import { isRegistered } from "./save.ts";
+import type { Records } from "./save.ts";
 import { LOOKS } from "./seasons.ts";
 import type { Look, Season } from "./seasons.ts";
 import { underwater } from "./underwater.ts";
@@ -603,8 +605,8 @@ interface Pose {
 export interface Extras {
   /** Where the keyboard aims. */
   aim: Point | null;
-  /** The species that swim in color. */
-  caught: ReadonlySet<string>;
+  /** Only the looks in here swim in color. */
+  records: Records;
   moment: Moment | null;
 }
 
@@ -970,7 +972,7 @@ export class Scene {
 
   private drawFish(
     game: Game,
-    { caught, moment }: Extras,
+    { records, moment }: Extras,
     mouth: Spot,
     dt: number,
   ) {
@@ -988,8 +990,8 @@ export class Scene {
     for (const fish of game.fish) {
       if (fish === busy && phase.name === "reeling") continue;
       const image = fishImages(fish.species.id, fish.variant);
-      // A species shows its colors once it has been caught
-      const known = caught.has(fish.species.id);
+      // Each look of a species shows its colors once it has been caught
+      const known = isRegistered(records, fish.species.id, fish.variant);
       const picture = known ? image.color : image.shadow;
       // Fish fade in and out of the murk at the edges of the zone
       const edge = (ZONE.width / 2 - Math.abs(fish.x)) / MURK;
@@ -1021,7 +1023,7 @@ export class Scene {
       side: from.x < 0 ? -1 : 1,
       direction: fish.direction,
       water: view.water,
-      known: caught.has(fish.species.id),
+      known: isRegistered(records, fish.species.id, fish.variant),
       still: this.still,
     });
   }

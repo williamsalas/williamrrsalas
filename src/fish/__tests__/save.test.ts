@@ -5,6 +5,7 @@ import {
   emptySave,
   fillCompendium,
   fillNext,
+  isRegistered,
   formatDuration,
   parseSave,
 } from "../save.ts";
@@ -212,5 +213,19 @@ describe("formatDuration", () => {
   it("pads the seconds", () => {
     expect(formatDuration(0)).toBe("0m 00s");
     expect(formatDuration(425.9)).toBe("7m 05s");
+  });
+});
+
+describe("isRegistered", () => {
+  it("counts every look of a species apart", () => {
+    const save = emptySave();
+    const species = SPECIES[0];
+    addCatch(save, { species, weight: 1 });
+    const has = (variant?: "golden" | "shiny") =>
+      isRegistered(save.records, species.id, variant);
+    expect([has(), has("golden"), has("shiny")]).toEqual([true, false, false]);
+    addCatch(save, { species, variant: "golden", weight: 1 });
+    expect([has(), has("golden"), has("shiny")]).toEqual([true, true, false]);
+    expect(isRegistered(save.records, SPECIES[1].id)).toBe(false);
   });
 });

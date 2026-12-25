@@ -116,6 +116,16 @@ export function totalCatches(save: Save): number {
   return Object.values(save.records).reduce((sum, r) => sum + r.count, 0);
 }
 
+/** Whether the compendium has this look of a species, which every catch adds. */
+export function isRegistered(
+  records: Records,
+  speciesId: string,
+  variant?: Variant,
+): boolean {
+  const record = records[speciesId];
+  return variant ? !!record?.[variant] : !!record;
+}
+
 /** Records a catch, and says what was special about it. */
 export function addCatch(
   save: Save,
