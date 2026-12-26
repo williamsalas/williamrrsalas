@@ -1,5 +1,397 @@
 [
   {
+    "id": "24887789395",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 115,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/115",
+        "id": 6052994796,
+        "number": 115,
+        "head": {
+          "ref": "wrrs/bait",
+          "sha": "2b265b568e9bbb21c244caaf96c2acdd06809ad2",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "b9a8f4c18f4a43fa37fa243eef1f8a4ca92808ef",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat: show how many catches are left until there is bait",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/115",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-25T19:54:51Z"
+  },
+  {
+    "id": "24887724639",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 115,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/115",
+        "id": 6052994796,
+        "number": 115,
+        "head": {
+          "ref": "wrrs/bait",
+          "sha": "2b265b568e9bbb21c244caaf96c2acdd06809ad2",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "b9a8f4c18f4a43fa37fa243eef1f8a4ca92808ef",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat: show how many catches are left until there is bait",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/115",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-25T19:53:58Z"
+  },
+  {
+    "id": "24886882338",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 114,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/114",
+        "id": 6052842101,
+        "number": 114,
+        "head": {
+          "ref": "wrrs/bait",
+          "sha": "adfea7b7c23057c0a5e07556d2a1c67cbe69130c",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "a8a3711e232fca7342297d976fe7ba9322f884c3",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat: give the bait button a clearer worm",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/114",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-25T19:41:52Z"
+  },
+  {
+    "id": "24886782226",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 114,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/114",
+        "id": 6052842101,
+        "number": 114,
+        "head": {
+          "ref": "wrrs/bait",
+          "sha": "adfea7b7c23057c0a5e07556d2a1c67cbe69130c",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "a8a3711e232fca7342297d976fe7ba9322f884c3",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat: give the bait button a clearer worm",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/114",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-25T19:40:26Z"
+  },
+  {
+    "id": "24886410341",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 113,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/113",
+        "id": 6052749816,
+        "number": 113,
+        "head": {
+          "ref": "claude/optimistic-bhaskara-c92503",
+          "sha": "1da83ddf27d3a08072c84903781a93f9e6b929f2",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "6e731c58b551c3ce2a1fd6d886fc59c51e2db7ff",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "docs: bring the readme up to date",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/113",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-25T19:35:03Z"
+  },
+  {
+    "id": "24886213482",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 113,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/113",
+        "id": 6052749816,
+        "number": 113,
+        "head": {
+          "ref": "claude/optimistic-bhaskara-c92503",
+          "sha": "1da83ddf27d3a08072c84903781a93f9e6b929f2",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "6e731c58b551c3ce2a1fd6d886fc59c51e2db7ff",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "docs: bring the readme up to date",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/113",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-25T19:32:21Z"
+  },
+  {
+    "id": "24885993610",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 112,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/112",
+        "id": 6052684528,
+        "number": 112,
+        "head": {
+          "ref": "wrrs/bait",
+          "sha": "63e57971095038faed20da462b074cfce8337331",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "e79fc610c164944da8717184775ff6d000f613c9",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat: throw bait to bring in a golden or shiny fish",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/112",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-25T19:29:12Z"
+  },
+  {
+    "id": "24885814280",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 112,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/112",
+        "id": 6052684528,
+        "number": 112,
+        "head": {
+          "ref": "wrrs/bait",
+          "sha": "63e57971095038faed20da462b074cfce8337331",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "e79fc610c164944da8717184775ff6d000f613c9",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat: throw bait to bring in a golden or shiny fish",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/112",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-25T19:26:37Z"
+  },
+  {
     "id": "24831193557",
     "type": "PullRequestEvent",
     "actor": {
