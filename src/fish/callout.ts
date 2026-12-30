@@ -73,11 +73,15 @@ export class CalloutView {
     this.element = element;
   }
 
-  /** `x` and `y` are where its tip belongs, in CSS pixels. */
+  /**
+   * `x` and `y` are where its tip belongs. They and `pageWidth` are in the
+   * callout's own pixels, which are larger where the page zooms it.
+   */
   show(
     callout: Callout | null,
     { x, y }: { x: number; y: number },
     below: boolean,
+    pageWidth: number,
     dt: number,
   ) {
     const { element } = this;
@@ -100,7 +104,7 @@ export class CalloutView {
     this.x += (x - this.x) * step;
     this.y += (y - this.y) * step;
     const reach = this.width / 2 + MARGIN;
-    const left = Math.min(window.innerWidth - reach, Math.max(reach, this.x));
+    const left = Math.min(pageWidth - reach, Math.max(reach, this.x));
     element.style.translate = `calc(${Math.round(left)}px - 50%) calc(${Math.round(this.y)}px - ${below ? 0 : 100}%)`;
   }
 }

@@ -13,7 +13,7 @@ import {
   isWild,
   sparkle,
 } from "./hooked.ts";
-import { LEAP_SECONDS, PARADE_EDGE, paradeFish } from "./moments.ts";
+import { LEAP_SECONDS, paradeFish } from "./moments.ts";
 import type { Moment } from "./moments.ts";
 import {
   COLLIE_BODY,
@@ -41,6 +41,14 @@ import { Wildlife } from "./wildlife.ts";
 /** The screen has to fit the fishing zone and the boat above it. */
 const MIN_WIDTH = ZONE.width;
 const MIN_HEIGHT = 196;
+/**
+ * Big screens show this much instead, so that the lake bed and the mountains
+ * fit too. An art pixel never gets smaller than this for it, in CSS pixels.
+ */
+const ROOMY_HEIGHT = 236;
+const ROOMY_PIXEL = 4;
+/** What the shores and the ledges next to the fishing zone need. */
+const SHORES = 252;
 /** Height of the lake surface between the far shore and the cutaway. */
 const LAKE = 24;
 /** Width of the strip at each end of the zone where fish fade in and out. */
@@ -467,17 +475,31 @@ export interface View {
   /** The row where the water starts. */
   water: number;
   center: number;
+  /** The width of the fishing zone. */
+  zone: number;
 }
 
 /**
  * Picks how many screen pixels one art pixel takes, so the whole fishing zone
- * always fits.
+ * always fits. `ratio` is how many screen pixels a CSS pixel takes.
  */
-export function pickScale(deviceWidth: number, deviceHeight: number): number {
-  return Math.max(
-    1,
-    Math.floor(Math.min(deviceWidth / MIN_WIDTH, deviceHeight / MIN_HEIGHT)),
+export function pickScale(
+  deviceWidth: number,
+  deviceHeight: number,
+  ratio = 1,
+): number {
+  const largest = Math.min(deviceWidth / MIN_WIDTH, deviceHeight / MIN_HEIGHT);
+  const roomy = Math.max(
+    Math.round(ROOMY_PIXEL * ratio),
+    Math.floor(deviceHeight / ROOMY_HEIGHT),
   );
+  return Math.max(1, Math.min(Math.floor(largest), roomy));
+}
+
+/** How wide the fishing zone is on a lake of this width. */
+export function zoneWidth(width: number): number {
+  const half = Math.round((width - SHORES) / 2);
+  return Math.min(ZONE.maxWidth, Math.max(ZONE.width, half * 2));
 }
 
 /** How many art pixels fit on a canvas that fills the screen. */
@@ -488,7 +510,7 @@ export function artSize(canvas: HTMLCanvasElement): {
   const ratio = window.devicePixelRatio || 1;
   const cssWidth = canvas.clientWidth || window.innerWidth;
   const cssHeight = canvas.clientHeight || window.innerHeight;
-  const scale = pickScale(cssWidth * ratio, cssHeight * ratio);
+  const scale = pickScale(cssWidth * ratio, cssHeight * ratio, ratio);
   return {
     width: Math.max(1, Math.round((cssWidth * ratio) / scale)),
     height: Math.max(1, Math.round((cssHeight * ratio) / scale)),
@@ -514,6 +536,7 @@ export function layout(width: number, height: number): View {
     height,
     water: Math.min(Math.round(height * 0.5), height - ZONE.depth - 4),
     center: Math.round(width / 2),
+    zone: zoneWidth(width),
   };
 }
 
@@ -581,7 +604,12 @@ function backdrop(
   waterside(ctx, center, width, horizon, look);
   dock(paint, center + 73, horizon - 3, look.snow);
   const depth = view.height - water;
-  const below = underwater(width, depth, ZONE.depth, look.depths);
+  const below = underwater(
+    width,
+    depth,
+    { width: view.zone, depth: ZONE.depth },
+    look.depths,
+  );
   ctx.drawImage(below.still.toCanvas(), 0, water);
   return { still: canvas, weeds: below.weeds.map((layer) => layer.toCanvas()) };
 }
@@ -916,10 +944,12 @@ export class Scene {
 
   /** Something down there breathes. */
   private drawBubbles(paint: Paint) {
-    const { center, height, water } = this.view;
+    const { center, height, water, zone } = this.view;
     const deepest = Math.max(ZONE.depth, height - water - 30);
+    // The last one comes from the ledge with the chest
+    const ledge = 116 + (zone - ZONE.width) / 2;
     this.ctx.globalAlpha = 0.55;
-    [-44, 50, 116].forEach((offset, stream) => {
+    [-44, 50, ledge].forEach((offset, stream) => {
       const t = (this.time + 1 + stream * 2.6) % 7;
       for (let i = 0; i < 4; i++) {
         const up = (t - i * 0.4) * 24;
@@ -1016,7 +1046,7 @@ export class Scene {
       const known = isRegistered(records, fish.species.id, fish.variant);
       const picture = known ? image.color : image.shadow;
       // Fish fade in and out of the murk at the edges of the zone
-      const edge = (ZONE.width / 2 - Math.abs(fish.x)) / MURK;
+      const edge = (game.edge - Math.abs(fish.x)) / MURK;
       ctx.globalAlpha = (known ? 0.85 : 0.72) * clamp01(edge) * room;
       ctx.save();
       ctx.translate(
@@ -1051,11 +1081,11 @@ export class Scene {
   }
 
   private drawParade(
-    { time, variant }: Extract<Moment, { name: "parade" }>,
+    { time, variant, edge: end }: Extract<Moment, { name: "parade" }>,
     dt: number,
   ) {
     const { ctx, view } = this;
-    paradeFish(time).forEach((fish, i) => {
+    paradeFish(time, end).forEach((fish, i) => {
       const images = fishImages(fish.species.id, variant);
       const image = images.color;
       ctx.save();
@@ -1064,7 +1094,7 @@ export class Scene {
         Math.round(view.water + fish.depth),
       );
       if (fish.direction === 1) ctx.scale(-1, 1);
-      const edge = (PARADE_EDGE - Math.abs(fish.x)) / MURK;
+      const edge = (end - Math.abs(fish.x)) / MURK;
       ctx.globalAlpha = clamp01(edge);
       const beat = Math.round(Math.sin(time * 9 + i) * 1.2);
       drawSwimmer(ctx, image, -Math.round(image.width / 2), beat);

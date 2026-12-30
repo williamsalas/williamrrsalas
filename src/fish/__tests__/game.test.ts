@@ -124,6 +124,55 @@ describe("a single attempt", () => {
   });
 });
 
+describe("a wider fishing zone", () => {
+  const wide = () => new Game({}, seeded(4), CHANCES, ZONE.maxWidth);
+
+  it("holds more fish, and lets the line reach all of them", () => {
+    const game = wide();
+    expect(game.fishCount).toBe(10);
+    for (let i = 0; i < 60; i++) {
+      run(game, 1);
+      expect(game.fish).toHaveLength(10);
+    }
+    expect(game.fish.some(({ x }) => Math.abs(x) > ZONE.width / 2)).toBe(true);
+    game.tap({ x: 5000, depth: 50 });
+    expect(game.target.x).toBe(ZONE.maxWidth / 2 - 8);
+  });
+
+  it("adds and removes fish when the window changes size", () => {
+    const game = new Game({}, seeded(4));
+    game.resize(ZONE.maxWidth);
+    expect(game.fish).toHaveLength(10);
+    game.resize(ZONE.width);
+    expect(game.fish).toHaveLength(FISH_COUNT);
+    for (const { x } of game.fish) {
+      expect(Math.abs(x)).toBeLessThanOrEqual(game.edge);
+    }
+  });
+
+  it("keeps the fish on the line and a special one when it shrinks", () => {
+    const game = wide();
+    for (const fish of game.fish) fish.variant = undefined;
+    const special = game.fish.at(-1)!;
+    special.variant = "golden";
+    special.x = 0;
+    game.tap({ x: 140, depth: 50 });
+    for (let i = 0; i < 1000 && game.phase.name !== "bite"; i++) {
+      game.tick(STEP);
+    }
+    game.tap(null);
+    const { phase } = game;
+    if (phase.name !== "reeling") throw new Error("Nothing on the line");
+    game.resize(ZONE.width);
+    expect(game.fish).toContain(phase.fish);
+    expect(game.fish).toContain(special);
+    expect(game.fish).toHaveLength(FISH_COUNT);
+    expect(game.hook.x).toBeLessThan(game.edge);
+    run(game, 0.1);
+    expect(phase.fish.x).toBeLessThan(game.edge);
+  });
+});
+
 describe("the fishing zone", () => {
   it("always holds the same number of fish, with at most one legendary", () => {
     const almostAll = SPECIES.filter((s) => s.rarity !== "legendary");

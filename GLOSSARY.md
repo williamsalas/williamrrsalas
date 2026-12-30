@@ -77,7 +77,7 @@ How a fish looks in the lake until the visitor has caught that species in that v
 _Avoid_: Silhouette, unknown fish
 
 **Fishing zone**:
-The stretch of water where fish swim and the line can reach. It is the same size on every screen.
+The stretch of water where fish swim and the line can reach. It is wider on wide screens, with more fish to match.
 _Avoid_: Map, viewport
 
 **Season**:

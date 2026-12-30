@@ -13,6 +13,12 @@ What William decided about the site and the fishing game, so that new work fits 
 - The scenery is the exception: simple above the waterline, detailed below it, in all four seasons.
 - The collie's only hat is the santa hat, in winter. A captain's hat for completion was removed on purpose.
 
+## Large screens
+
+- A big screen shows more of the lake, not larger pixels. At 1440p the game used to be zoomed in so far that the lake bed didn't fit and the fish bunched up in the middle. Now big screens show about 240 rows of art, which fits the bed and the mountains. Phones, most laptops and 1080p keep the size they had.
+- The lake is wider where there is room: the shores move apart, and the fishing zone grows from 180 up to 300 art pixels. The number of fish grows with it (6 to 10), so everyone gets the same chances. In a simulation, a first completion takes 4.3 minutes at every width.
+- On a 4K screen that isn't scaled, the buttons, cards and texts are twice as large, so that it looks like 1080p.
+
 ## The game
 
 - Everything in the game can be finished quickly, and it should be sticky. That is why bait costs only three catches.
