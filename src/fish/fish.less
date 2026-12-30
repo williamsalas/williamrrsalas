@@ -19,6 +19,36 @@
   box-sizing: border-box;
 }
 
+:root {
+  --zoom: 1;
+}
+
+// A 4K screen that isn't scaled. The lake grows with the screen, so the buttons
+// and cards have to as well, or they would be tiny next to it.
+@media (min-width: 2000px) and (min-height: 1600px) {
+  :root {
+    --zoom: 2;
+  }
+
+  // Viewport units don't shrink along with the zoom
+  dialog:not(#aquarium) {
+    max-height: calc(50dvh - 32px);
+  }
+}
+
+// Not the aquarium itself, because it fills the screen. Nothing in here can be
+// inside something else in here, or it would be zoomed twice.
+body > header,
+#bait,
+#hint,
+#callout,
+dialog:not(#aquarium),
+#aquarium-controls,
+#aquarium-hint,
+#chooser {
+  zoom: var(--zoom);
+}
+
 html,
 body {
   margin: 0;
@@ -96,7 +126,7 @@ header {
 
   canvas {
     position: fixed;
-    top: calc(76px + env(safe-area-inset-top));
+    top: calc(76px * var(--zoom) + env(safe-area-inset-top));
     left: 0;
     right: 0;
     margin: 0 auto;

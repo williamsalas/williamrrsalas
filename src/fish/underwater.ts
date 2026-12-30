@@ -1,3 +1,4 @@
+import { ZONE } from "./game.ts";
 import {
   clamp,
   fromRows,
@@ -139,9 +140,12 @@ const WRECK = fromRows(
   { h: 0x9a8458, b: 0x6a5538, d: 0x453826, k: 0x1f2a26 },
 );
 
-/** How deep the lake bed is. It rises in ledges next to the fishing zone. */
-function bedDepth(offset: number, deepest: number): number {
-  const side = Math.abs(offset) + (offset > 0 ? 6 : 0);
+/**
+ * How deep the lake bed is. It rises in ledges next to the fishing zone, which
+ * are `apart` further from the middle on wide screens.
+ */
+function bedDepth(offset: number, deepest: number, apart: number): number {
+  const side = Math.max(0, Math.abs(offset) - apart) + (offset > 0 ? 6 : 0);
   const ledges: Point[] = [
     [0, deepest],
     [80, deepest - 1],
@@ -168,11 +172,13 @@ const SWAY_FRAMES = 6;
 export function underwater(
   width: number,
   depth: number,
-  zoneDepth: number,
+  zone: { width: number; depth: number },
   look: Depths,
 ): { still: Pixels; weeds: Pixels[] } {
   const p = new Pixels(width, depth);
   const center = Math.round(width / 2);
+  // How far the shores moved to make room for a wider zone
+  const apart = (zone.width - ZONE.width) / 2;
   const steps = look.water.length;
   const shade = (x: number, y: number) => {
     const wave = (noise((x - center) / 24, y / 10, 71) - 0.5) * 11;
@@ -183,7 +189,7 @@ export function underwater(
   const ridge = (x: number, layer: number) =>
     depth * (0.86 - layer * 0.17) -
     noise((x - center) / 31, layer, 72) * 26 -
-    Math.max(0, Math.abs(x - center) - 70) * 0.22;
+    Math.max(0, Math.abs(x - center) - 70 - apart) * 0.22;
   for (let y = 0; y < depth; y++) {
     for (let x = 0; x < width; x++) {
       let color = shade(x, y);
@@ -204,9 +210,9 @@ export function underwater(
     }
   }
 
-  const deepest = Math.max(zoneDepth + 3, depth - 30);
+  const deepest = Math.max(zone.depth + 3, depth - 30);
   const bed = Array.from({ length: width }, (_, x) =>
-    Math.round(bedDepth(x - center, deepest)),
+    Math.round(bedDepth(x - center, deepest, apart)),
   );
 
   // Weeds, in clumps
@@ -255,10 +261,10 @@ export function underwater(
       stone(solid, x, top + down, size * 1.3, size * 0.9, colors);
     }
   }
-  onBed(-134, WRECK, 3);
-  onBed(108, BURIED.chest, 2);
-  onBed(154, BURIED.boot, 1);
-  if (depth > zoneDepth + 20) {
+  onBed(-134 - apart, WRECK, 3);
+  onBed(108 + apart, BURIED.chest, 2);
+  onBed(154 + apart, BURIED.boot, 1);
+  if (depth > zone.depth + 20) {
     onBed(-62, BURIED.boot, 1);
     onBed(18, BURIED.bone, 1);
   }
@@ -268,7 +274,7 @@ export function underwater(
     [-238, 38, BURIED.bone],
     [232, 84, BURIED.shell],
   ] as const) {
-    const x = Math.round(center + offset);
+    const x = Math.round(center + offset + Math.sign(offset) * apart);
     if (down > bed[clamp(x, 0, width - 1)] + 7) {
       solid.stamp(thing, x, down);
     }

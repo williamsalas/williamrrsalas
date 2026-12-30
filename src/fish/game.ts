@@ -7,16 +7,15 @@ import type { Records } from "./save.ts";
 /**
  * The rules of the game, with no drawing or page code.
  *
- * Positions are in the fishing zone: x runs from -ZONE.width / 2 to
- * ZONE.width / 2 with the boat at 0, and depth is measured down from the
- * surface. The zone never depends on the screen, so every screen gets the same
- * chances.
+ * Positions are in the fishing zone: the boat is at x = 0 in the middle, and
+ * depth is measured down from the surface. The zone is wider on wide screens,
+ * with more fish in it, so every screen gets the same chances.
  */
-export const ZONE = { width: 180, depth: 100 };
-const EDGE = ZONE.width / 2;
+export const ZONE = { width: 180, maxWidth: 300, depth: 100 };
 const MIN_CAST_DEPTH = 12;
 const MAX_CAST_DEPTH = ZONE.depth - 6;
 
+/** In the narrowest zone. */
 export const FISH_COUNT = 6;
 
 interface RarityRules {
@@ -72,7 +71,7 @@ const APPROACH_SPEED = 60;
  * shore this many times in a row, like the glitch it is named after.
  */
 export const SHORE_CASTS = 5;
-const SHORE = { from: EDGE - 30, upOrDown: 20 };
+const SHORE = { width: 30, upOrDown: 20 };
 
 export interface Point {
   x: number;
@@ -242,13 +241,16 @@ export class Game {
   private rng: Rng;
   /** Better ones are a reward, so they can change while playing. */
   chances = CHANCES;
+  private width: number;
 
   constructor(
     records: Records = {},
     rng: Rng = Math.random,
     chances: Chances = CHANCES,
+    width = ZONE.width,
   ) {
     this.rng = rng;
+    this.width = width;
     this.reset(records, chances);
   }
 
@@ -266,7 +268,51 @@ export class Game {
     this.phase = { name: "idle" };
     this.events = [];
     this.fish = [];
-    for (let i = 0; i < FISH_COUNT; i++) this.addFish(true);
+    for (let i = 0; i < this.fishCount; i++) this.addFish(true);
+  }
+
+  /** How far the fishing zone reaches to each side of the boat. */
+  get edge(): number {
+    return this.width / 2;
+  }
+
+  /** The same crowd on every screen: a wider zone holds more fish. */
+  get fishCount(): number {
+    return Math.floor((FISH_COUNT * this.width) / ZONE.width);
+  }
+
+  /** Changes the width of the zone, and spreads the fish out over it. */
+  resize(width: number) {
+    if (width === this.width) return;
+    const stretch = width / this.width;
+    this.width = width;
+    const { phase } = this;
+    const busy = "fish" in phase ? phase.fish : null;
+    for (const fish of this.fish) if (fish !== busy) fish.x *= stretch;
+    // What is on the line stays where it is, unless the zone ends before that
+    for (const spot of [this.target, this.hook, busy]) {
+      if (spot) spot.x = this.withinReach(spot.x);
+    }
+
+    const extra =
+      this.fish.filter(({ leaving }) => !leaving).length - this.fishCount;
+    for (let i = extra; i < 0; i++) this.addFish(true);
+    if (extra <= 0) return;
+    // Nobody loses a special fish by making the window smaller
+    const plain = this.fish.filter(
+      (fish) =>
+        fish !== busy &&
+        !fish.leaving &&
+        !fish.variant &&
+        fish.species !== BONUS_SPECIES,
+    );
+    const dropped = new Set(plain.slice(-extra));
+    this.fish = this.fish.filter((fish) => !dropped.has(fish));
+  }
+
+  /** The closest place that the line can reach. */
+  withinReach(x: number): number {
+    return clamp(x, -this.edge + 8, this.edge - 8);
   }
 
   /** Returns what happened since the last call. */
@@ -321,9 +367,9 @@ export class Game {
     this.fish = [];
     // From the edge at its own speed, so there is time to reach it
     this.addFish(false, this.baitedFish());
-    while (this.fish.length < FISH_COUNT) {
+    while (this.fish.length < this.fishCount) {
       this.addFish();
-      this.fish[this.fish.length - 1].dash = this.rng() * ZONE.width * 0.8;
+      this.fish[this.fish.length - 1].dash = this.rng() * this.width * 0.8;
     }
     for (const fish of scared) {
       fish.leaving = true;
@@ -383,13 +429,13 @@ export class Game {
   private cast(point: Point) {
     const previous = this.target;
     this.target = {
-      x: clamp(point.x, -EDGE + 8, EDGE - 8),
+      x: this.withinReach(point.x),
       depth: clamp(point.depth, MIN_CAST_DEPTH, MAX_CAST_DEPTH),
     };
     this.phase = { name: "casting", time: 0 };
     this.events.push({ type: "cast" });
 
-    if (this.target.x < SHORE.from) {
+    if (this.target.x < this.edge - SHORE.width) {
       this.shoreCasts = 0;
     } else if (
       this.shoreCasts === 0 ||
@@ -409,7 +455,7 @@ export class Game {
     this.fish = this.fish.filter(
       (fish) => fish.species !== BONUS_SPECIES && !fish.leaving,
     );
-    this.fish.length = Math.min(this.fish.length, FISH_COUNT - 1);
+    this.fish.length = Math.min(this.fish.length, this.fishCount - 1);
     this.fish.push({
       key: this.nextKey++,
       species: BONUS_SPECIES,
@@ -417,7 +463,7 @@ export class Game {
       homeDepth: depth,
       depth,
       direction: -1,
-      x: EDGE,
+      x: this.edge,
       age: 0,
     });
   }
@@ -443,7 +489,7 @@ export class Game {
     if (this.settle(phase, step)) return;
 
     const spot = fightSpot(fight, from);
-    spot.x = clamp(spot.x, -EDGE + 4, EDGE - 4);
+    spot.x = clamp(spot.x, -this.edge + 4, this.edge - 4);
     moveTowards(this.hook, spot, spot.speed * dt);
     fish.x = this.hook.x;
     fish.depth = this.hook.depth;
@@ -553,7 +599,9 @@ export class Game {
       homeDepth,
       depth: homeDepth,
       direction,
-      x: anywhere ? (this.rng() - 0.5) * ZONE.width * 0.9 : -EDGE * direction,
+      x: anywhere
+        ? (this.rng() - 0.5) * this.width * 0.9
+        : -this.edge * direction,
       age: this.rng() * 10,
     });
   }
@@ -570,7 +618,7 @@ export class Game {
       fish.x += fish.direction * speed * dt;
       const depth = fish.homeDepth + Math.sin(fish.age * 0.8) * 3;
       fish.depth += (depth - fish.depth) * Math.min(1, dt * 2);
-      if (fish.x * fish.direction > EDGE) this.removeFish(fish);
+      if (fish.x * fish.direction > this.edge) this.removeFish(fish);
     }
   }
 

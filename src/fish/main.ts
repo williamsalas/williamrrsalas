@@ -79,10 +79,15 @@ const aquariumDialog = byId<HTMLDialogElement>("aquarium");
 const dialogs = [catchDialog, compendium, complete, hi, aquariumDialog];
 
 let save = loadSave();
-const game = new Game(save.records, Math.random, chancesFor(save));
 let season = loadSeason();
 const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const scene = new Scene(canvas, still, season);
+const game = new Game(
+  save.records,
+  Math.random,
+  chancesFor(save),
+  scene.view.zone,
+);
 const speaker = new Speaker(loadSound());
 const aquarium = new AquariumView(aquariumDialog, speaker, still, () =>
   storeSave(save),
@@ -235,6 +240,9 @@ function showHint() {
   }
 }
 
+/** How much larger the buttons, cards and texts are, set by the styles. */
+let zoom = 1;
+
 /** Between the hint and what is above or below it. */
 const HINT_GAP = 8;
 const HINT_HEIGHT = 32;
@@ -244,12 +252,12 @@ const HINT_HEIGHT = 32;
  * a fight. On wide screens the title is there until the first cast.
  */
 function placeHint() {
-  let bottom = scene.meterTop - HINT_GAP;
+  let bottom = scene.meterTop - HINT_GAP * zoom;
   if (!title.classList.contains("gone")) {
-    const below = title.getBoundingClientRect().bottom + HINT_GAP;
-    bottom = Math.max(bottom, below + HINT_HEIGHT);
+    const below = title.getBoundingClientRect().bottom + HINT_GAP * zoom;
+    bottom = Math.max(bottom, below + HINT_HEIGHT * zoom);
   }
-  hint.style.setProperty("--bottom", `${Math.round(bottom)}px`);
+  hint.style.setProperty("--bottom", `${Math.round(bottom / zoom)}px`);
 }
 
 /** The first catches also explain the basics. */
@@ -266,7 +274,15 @@ function showCallout(dt: number) {
   const { phase, hook } = game;
   const spot = calloutSpot(phase, hook);
   const below = spot.depth > 0;
-  callout.show(calloutFor(phase, isLearning()), scene.toPage(spot), below, dt);
+  const { x, y } = scene.toPage(spot);
+  const tip = { x: x / zoom, y: y / zoom };
+  callout.show(
+    calloutFor(phase, isLearning()),
+    tip,
+    below,
+    window.innerWidth / zoom,
+    dt,
+  );
 }
 
 function hintText(): string {
@@ -393,7 +409,7 @@ for (const dialog of dialogs) {
     speaker.play(fanfare);
     // The parade of shiny fish meets the freshly painted boat
     showBoat();
-    play(parade(variant), () => {
+    play(parade(variant, game.edge), () => {
       if (variant) renderVariantComplete(complete, save, variant);
       else renderComplete(complete, save);
       open(complete);
@@ -556,8 +572,7 @@ canvas.addEventListener("keydown", (e) => {
   if (move) {
     e.preventDefault();
     aim ??= { ...game.target };
-    const edge = ZONE.width / 2 - 8;
-    aim.x = Math.min(edge, Math.max(-edge, aim.x + move[0]));
+    aim.x = game.withinReach(aim.x + move[0]);
     aim.depth = Math.min(ZONE.depth - 6, Math.max(12, aim.depth + move[1]));
   } else if (e.key === " " || e.key === "Enter") {
     e.preventDefault();
@@ -571,6 +586,10 @@ canvas.addEventListener("keydown", (e) => {
 // loaded, and the lake would keep the canvas's first size and look squished
 new ResizeObserver(() => {
   scene.resize();
+  game.resize(scene.view.zone);
+  if (aim) aim.x = game.withinReach(aim.x);
+  const styles = getComputedStyle(document.documentElement);
+  zoom = Number(styles.getPropertyValue("--zoom")) || 1;
   // As large as the lake's own pixels
   title.style.width = `${(title.width * canvas.clientWidth) / canvas.width}px`;
   placeHint();

@@ -19,7 +19,12 @@ export type Moment = {
       /** Where the fish leaves the water, from the middle of the zone. */
       from: number;
     }
-  | { name: "parade"; variant?: Variant }
+  | {
+      name: "parade";
+      variant?: Variant;
+      /** Where it starts and ends, from the middle of the lake. */
+      edge: number;
+    }
 );
 
 /** How long a landed fish is in the air before the fisherman has it. */
@@ -35,8 +40,8 @@ export function landing(
   return { name: "landing", time: 0, length, species, variant, from, isNew };
 }
 
-/** Where the parade starts and ends, from the middle of the lake. */
-export const PARADE_EDGE = ZONE.width / 2 + 16;
+/** How far outside the fishing zone the parade starts and ends. */
+const PARADE_MARGIN = 16;
 const PARADE_SPEED = 75;
 const PARADE_GAP = 16;
 /** Two rows that pass each other, so the parade stays short. */
@@ -45,8 +50,15 @@ const PARADE_ROWS = [
   { depth: 66, direction: 1, species: SPECIES.filter((_, i) => i % 2 === 1) },
 ] as const;
 
-/** Every species swims past the boat once, all in the same colors. */
-export function parade(variant?: Variant): Moment {
+/**
+ * Every species swims past the boat once, all in the same colors. `zoneEdge` is
+ * how far the fishing zone reaches to each side.
+ */
+export function parade(
+  variant?: Variant,
+  zoneEdge = ZONE.width / 2,
+): Extract<Moment, { name: "parade" }> {
+  const edge = zoneEdge + PARADE_MARGIN;
   const longest = Math.max(
     ...PARADE_ROWS.map(({ species }) =>
       species.reduce(
@@ -55,12 +67,12 @@ export function parade(variant?: Variant): Moment {
       ),
     ),
   );
-  const length = (PARADE_EDGE * 2 + longest) / PARADE_SPEED;
-  return { name: "parade", time: 0, length, variant };
+  const length = (edge * 2 + longest) / PARADE_SPEED;
+  return { name: "parade", time: 0, length, variant, edge };
 }
 
 /** The middle of each fish in the parade, as a position in the fishing zone. */
-export function paradeFish(time: number) {
+export function paradeFish(time: number, edge: number) {
   return PARADE_ROWS.flatMap(({ depth, direction, species }) => {
     let behind = 0;
     return species.map((one, i) => {
@@ -69,7 +81,7 @@ export function paradeFish(time: number) {
       behind += size + PARADE_GAP;
       return {
         species: one,
-        x: direction * (swum - PARADE_EDGE),
+        x: direction * (swum - edge),
         depth: depth + Math.sin(time * 3 + i * 1.3) * 4,
         direction,
       };
