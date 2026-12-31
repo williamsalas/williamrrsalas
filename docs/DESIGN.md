@@ -12,6 +12,8 @@ What William decided about the site and the fishing game, so that new work fits 
 - A comma can be a decimal one or a thousands separator, so amounts and prices accept both. "1,234" could be either: it counts as thousands, and the page says so while it is being typed.
 - A buy price is optional, and can be added or changed later. The page only fills in today's price for an amount in USD, because it needs one to convert it.
 - Checkboxes for merging entries only show after "Merge entries", so that the amounts have room on a phone.
+- The holdings are drawn as gold pixel art coins at the top of the page. A part of a coin is filled from the left, so half a bitcoin is half a coin. Most people have less than 1 BTC, so that one coin is drawn large and in more detail. Bags, chests and vaults only come in from 10 BTC on.
+- The amount is the headline, as "0.0375 bitcoin". The page never counts it in coins or bags, and there are no bronze or silver coins: William turned both down.
 
 ## Art
 

@@ -109,22 +109,69 @@
 }
 
 .btc-total-banner {
+  .card-panel();
+  padding: @spacing-5xl @spacing-3xl;
   text-align: center;
+  // A glow behind the coins
+  background:
+    radial-gradient(
+      ellipse at 50% 40%,
+      rgba(247, 147, 26, 0.28),
+      transparent 65%
+    ),
+    @panel-bg;
 }
 
-.btc-total-banner-value {
-  display: block;
-  font-size: 2rem;
-  font-weight: bold;
-  color: @light-text;
-  line-height: 1.2;
+.btc-pile {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: @spacing-xl;
+  margin-bottom: @spacing-3xl;
+}
+
+.btc-pile-part {
+  width: calc(var(--width) * var(--phone-scale) * 1px);
+  min-width: 0;
+  // The items drop in from above it
+  overflow: visible;
+  shape-rendering: crispEdges;
+
+  @media (min-width: @breakpoint-desktop) {
+    width: calc(var(--width) * var(--desktop-scale) * 1px);
+  }
+}
+
+.btc-pile-item {
+  animation: btc-pile-drop 0.3s ease-in;
+}
+
+@keyframes btc-pile-drop {
+  from {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btc-pile-item {
+    animation: none;
+  }
 }
 
 .btc-total-banner-btc {
   display: block;
-  font-size: 0.9rem;
   color: @btc-orange;
-  margin-top: @spacing-xxs;
+  font-size: 1.75rem;
+  font-weight: bold;
+  line-height: 1.2;
+}
+
+.btc-total-banner-value {
+  display: block;
+  margin-top: @spacing-xs;
+  color: @light-text;
+  font-size: 1.25rem;
 }
 
 .btc-total-banner-hidden {
