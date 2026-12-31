@@ -66,6 +66,27 @@ export function sanitizeNumericInput(raw: string): string {
   return result;
 }
 
+/**
+ * Reads a typed or pasted number that can have a decimal comma or thousands
+ * separators, and returns it with only a decimal point. "1,234" could be both,
+ * and counts as thousands.
+ */
+export function readNumber(text: string): string {
+  const number = text.replace(/[^\d.,]/g, "");
+  if (/^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(number)) {
+    return number.replaceAll(",", "");
+  }
+  if (/^[1-9]\d{0,2}(\.\d{3})+,\d*$/.test(number)) {
+    return number.replaceAll(".", "").replace(",", ".");
+  }
+  return sanitizeNumericInput(number.replaceAll(",", "."));
+}
+
+/** Whether the comma could be a decimal one as well as a thousands separator. */
+export function isAmbiguousNumber(text: string): boolean {
+  return /^[1-9]\d{0,2},\d{3}$/.test(text);
+}
+
 export function formatWithCommas(value: string): string {
   if (!value) return "";
   const [int, dec] = value.split(".");

@@ -1,9 +1,7 @@
 import { useRef, useEffect, useState } from "react";
-import {
-  sanitizeNumericInput,
-  formatWithCommas,
-  toAmount,
-} from "../../lib/btc.ts";
+import { formatWithCommas, toAmount } from "../../lib/btc.ts";
+import { useNumberInput } from "../../hooks/useNumberInput.ts";
+import { NumberHint } from "./NumberHint.tsx";
 import type { FundConfig, FundEntry } from "../../lib/types.ts";
 
 const DISMISS_THRESHOLD = 100;
@@ -35,7 +33,7 @@ export function AddEntryDialog({
   const [offsetY, setOffsetY] = useState(0);
   const [mode, setMode] = useState<"native" | "usd">("native");
   const [amount, setAmount] = useState("");
-  const [buyPrice, setBuyPrice] = useState(currentPrice.toString());
+  const [typedPrice, setTypedPrice] = useState<string | null>(null);
   const [description, setDescription] = useState("");
 
   useEffect(() => {
@@ -80,6 +78,13 @@ export function AddEntryDialog({
     };
   }, []);
 
+  // Only USD needs a price. Filling it in for the other unit would save today's
+  // price for something that was bought earlier.
+  const buyPrice =
+    typedPrice ?? (mode === "usd" ? currentPrice.toString() : "");
+  const amountInput = useNumberInput(amount, setAmount);
+  const priceInput = useNumberInput(buyPrice, setTypedPrice);
+
   // Rounded to what the row can show, such as 8 decimals for BTC
   const converted = toAmount(
     parseFloat(amount) / parseFloat(buyPrice),
@@ -92,9 +97,10 @@ export function AddEntryDialog({
     e.preventDefault();
     if (!isValid) return;
     const desc = description.trim();
+    const price = parseFloat(buyPrice);
     onAdd({
       amount: newAmount,
-      ...(mode === "usd" ? { buyPrice: parseFloat(buyPrice) } : {}),
+      ...(isNaN(price) ? {} : { buyPrice: price }),
       ...(desc ? { description: desc } : {}),
     });
     // Closing it, instead of only removing it, puts the focus back on "+"
@@ -143,10 +149,7 @@ export function AddEntryDialog({
           <input
             ref={amountRef}
             className="add-entry-dialog-input"
-            type="text"
-            inputMode="decimal"
-            value={amount}
-            onChange={(e) => setAmount(sanitizeNumericInput(e.target.value))}
+            {...amountInput.inputProps}
             placeholder={mode === "native" ? fund.nativePlaceholder : "0.00"}
             aria-label={
               mode === "native"
@@ -154,7 +157,24 @@ export function AddEntryDialog({
                 : `USD amount for ${fund.ticker}`
             }
           />
+          <NumberHint text={amountInput.hint} />
         </label>
+        <label className="add-entry-dialog-label">
+          Price per {fund.unit}
+          {mode === "native" && " (optional)"}
+          <input
+            className="add-entry-dialog-input"
+            {...priceInput.inputProps}
+            placeholder="What you paid, in USD"
+            aria-label={`Buy price per ${fund.unit}`}
+          />
+          <NumberHint text={priceInput.hint} />
+        </label>
+        {mode === "usd" && isValid && (
+          <div className="add-entry-dialog-preview">
+            = {formatWithCommas(converted)} {fund.nativePrefix}
+          </div>
+        )}
         <label className="add-entry-dialog-label">
           Note (optional)
           <input
@@ -167,31 +187,6 @@ export function AddEntryDialog({
             aria-label="Note for this entry"
           />
         </label>
-        <div
-          className={`add-entry-dialog-usd-fields${mode === "usd" ? " add-entry-dialog-usd-fields--open" : ""}`}
-          inert={mode !== "usd"}
-        >
-          <div className="add-entry-dialog-usd-fields-inner">
-            <label className="add-entry-dialog-label">
-              Price per {fund.unit}
-              <input
-                className="add-entry-dialog-input"
-                type="text"
-                inputMode="decimal"
-                value={buyPrice}
-                onChange={(e) =>
-                  setBuyPrice(sanitizeNumericInput(e.target.value))
-                }
-                aria-label={`Buy price per ${fund.unit}`}
-              />
-            </label>
-            {mode === "usd" && isValid && (
-              <div className="add-entry-dialog-preview">
-                = {formatWithCommas(converted)} {fund.nativePrefix}
-              </div>
-            )}
-          </div>
-        </div>
         <div className="add-entry-dialog-actions">
           <button
             className="add-entry-dialog-cancel"

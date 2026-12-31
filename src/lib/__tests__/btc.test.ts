@@ -4,6 +4,8 @@ import {
   DEFAULT_PRICES,
   btcPerShare,
   consolidateEntries,
+  isAmbiguousNumber,
+  readNumber,
   sanitizeNumericInput,
   sumHoldings,
   toAmount,
@@ -33,6 +35,36 @@ describe("sanitizeNumericInput", () => {
 
   it("prepends 0 for leading decimal point", () => {
     expect(sanitizeNumericInput(".5")).toBe("0.5");
+  });
+});
+
+describe("readNumber", () => {
+  it.each([
+    ["0.5", "0.5"],
+    ["0,5", "0.5"],
+    [",5", "0.5"],
+    ["1,", "1."],
+    ["1,5", "1.5"],
+    ["0,125", "0.125"],
+    ["0,12345678", "0.12345678"],
+    ["1234,567", "1234.567"],
+    ["0.5,", "0.5"],
+    ["0,5.", "0.5"],
+    ["1,234", "1234"],
+    ["1,234,567", "1234567"],
+    ["$1,234.56", "1234.56"],
+    ["1.234,56 €", "1234.56"],
+    ["1 234,56", "1234.56"],
+    ["1.234", "1.234"],
+    ["", ""],
+  ])("reads %j as %j", (text, number) => {
+    expect(readNumber(text)).toBe(number);
+  });
+
+  it("knows which numbers could mean two things", () => {
+    expect(isAmbiguousNumber("1,234")).toBe(true);
+    expect(isAmbiguousNumber("0,123")).toBe(false);
+    expect(isAmbiguousNumber("1,234,567")).toBe(false);
   });
 });
 

@@ -168,16 +168,15 @@ describe("BtcPage", () => {
     expect(screen.getByText("$150,000.00")).toBeInTheDocument();
   });
 
-  it("opens add dialog when + is clicked", () => {
+  it("opens the add dialog", () => {
     render(<BtcPage />);
-    const addButtons = screen.getAllByText("+");
-    fireEvent.click(addButtons[0]);
+    fireEvent.click(screen.getByText("Add BTC"));
     expect(screen.getByText("Add BTC Entry")).toBeInTheDocument();
   });
 
   it("adds entry via dialog in native mode", () => {
     render(<BtcPage />);
-    fireEvent.click(screen.getAllByText("+")[0]);
+    fireEvent.click(screen.getByText("Add BTC"));
     const amountInput = screen.getByLabelText("BTC amount");
     expect(amountInput).toHaveFocus();
     fireEvent.change(amountInput, { target: { value: "1.5" } });
@@ -189,21 +188,22 @@ describe("BtcPage", () => {
     expect((inputs[0] as HTMLInputElement).value).toBe("1.5");
   });
 
-  it("adds entry via dialog in USD mode with buy price annotation", () => {
+  it("adds entry via dialog in USD mode with its buy price", () => {
     render(<BtcPage />);
-    fireEvent.click(screen.getAllByText("+")[0]);
+    fireEvent.click(screen.getByText("Add BTC"));
     fireEvent.click(screen.getByText("USD"));
     const amountInput = screen.getByLabelText("USD amount for BTC");
     fireEvent.change(amountInput, { target: { value: "72508.44" } });
     fireEvent.click(screen.getByText("Add"));
-    const annotation = document.querySelector(".btc-entry-buy-price");
-    expect(annotation).toBeInTheDocument();
-    expect(annotation).toHaveTextContent("@ $72,508.44");
+    expect(screen.getByLabelText("BTC amount 1")).toHaveValue("1");
+    expect(screen.getByLabelText("Buy price for BTC entry 1")).toHaveValue(
+      "72508.44",
+    );
   });
 
   it("cancel dismisses dialog without adding", () => {
     render(<BtcPage />);
-    fireEvent.click(screen.getAllByText("+")[0]);
+    fireEvent.click(screen.getByText("Add BTC"));
     expect(screen.getByText("Add BTC Entry")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Cancel"));
     expect(screen.queryByText("Add BTC Entry")).not.toBeInTheDocument();
@@ -267,44 +267,97 @@ describe("BtcPage", () => {
     expect(banner).toHaveTextContent("1.00000000 BTC");
   });
 
-  it("checkboxes hidden with only 1 row", () => {
+  it("offers to merge only with 2 or more entries", () => {
+    localStorage.setItem(SAVED_BTC, '["1","2"]');
     render(<BtcPage />);
-    expect(
-      screen.queryByLabelText(/^Select BTC entry/),
-    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Merge BTC entries")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Merge FBTC entries")).toBeNull();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 
-  it("checkboxes shown with 2+ rows", () => {
-    localStorage.setItem("btc-holdings-btc", '["1","2"]');
+  it("merges only the picked entries", () => {
+    localStorage.setItem(SAVED_BTC, '["1","2","3"]');
     render(<BtcPage />);
-    expect(screen.getByLabelText("Select BTC entry 1")).toBeInTheDocument();
-    expect(screen.getByLabelText("Select BTC entry 2")).toBeInTheDocument();
-  });
-
-  it("consolidate button hidden until 2+ checkboxes selected", () => {
-    localStorage.setItem("btc-holdings-btc", '["1","2","3"]');
-    render(<BtcPage />);
-    expect(screen.queryByText(/Consolidate/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Merge BTC entries"));
     fireEvent.click(screen.getByLabelText("Select BTC entry 1"));
-    expect(screen.queryByText(/Consolidate/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText("Select BTC entry 2"));
-    expect(screen.getByText("Consolidate 2 selected")).toBeInTheDocument();
-  });
-
-  it("consolidate merges only selected entries, keeps unselected", () => {
-    localStorage.setItem("btc-holdings-btc", '["1","2","3"]');
-    render(<BtcPage />);
-
-    // Select entries 1 and 3
-    fireEvent.click(screen.getByLabelText("Select BTC entry 1"));
+    expect(screen.getByText("Pick 2 or more")).toBeDisabled();
     fireEvent.click(screen.getByLabelText("Select BTC entry 3"));
-    fireEvent.click(screen.getByText("Consolidate 2 selected"));
+    fireEvent.click(screen.getByText("Merge 2 entries"));
+    expect(savedIn(SAVED_BTC)).toEqual([{ amount: "4" }, { amount: "2" }]);
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
 
-    const inputs = screen.getAllByLabelText(/^BTC amount \d+$/);
-    expect(inputs).toHaveLength(2);
-    // Sum of 1 + 3 = 4 in first position, unselected entry "2" kept
-    expect((inputs[0] as HTMLInputElement).value).toBe("4");
-    expect((inputs[1] as HTMLInputElement).value).toBe("2");
+  it("cancels merging without changing anything", () => {
+    localStorage.setItem(SAVED_BTC, '["1","2"]');
+    render(<BtcPage />);
+    fireEvent.click(screen.getByLabelText("Merge BTC entries"));
+    fireEvent.click(screen.getByLabelText("Select BTC entry 1"));
+    fireEvent.click(screen.getByText("Cancel"));
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(savedIn(SAVED_BTC)).toEqual(["1", "2"]);
+  });
+
+  it("reads a decimal comma, and shows the number after typing", () => {
+    render(<BtcPage />);
+    const input = screen.getByLabelText("BTC amount 1");
+    type("BTC amount 1", "0,5");
+    expect(input).toHaveValue("0,5");
+    expect(screen.getByText("Counts as 0.5.")).toBeInTheDocument();
+    expect(savedIn(SAVED_BTC)).toEqual([{ amount: "0.5" }]);
+    fireEvent.blur(input);
+    expect(input).toHaveValue("0.5");
+    expect(screen.queryByText(/Counts as/)).not.toBeInTheDocument();
+  });
+
+  it("says how it read a comma that could mean two things", () => {
+    render(<BtcPage />);
+    type("FBTC shares 1", "1,234");
+    expect(
+      screen.getByText("Counts as 1234. For a decimal, type 1.234."),
+    ).toBeInTheDocument();
+    expect(savedIn(SAVED_FBTC)).toEqual([{ amount: "1234" }]);
+  });
+
+  it("saves a buy price with an amount in BTC, but only a typed one", () => {
+    render(<BtcPage />);
+    fireEvent.click(screen.getByText("Add BTC"));
+    type("BTC amount", "1");
+    fireEvent.click(screen.getByText("Add"));
+    fireEvent.click(screen.getByText("Add BTC"));
+    type("BTC amount", "2");
+    type("Buy price per BTC", "30.000,50");
+    fireEvent.click(screen.getByText("Add"));
+    expect(savedIn(SAVED_BTC)).toEqual([
+      { amount: "1" },
+      { amount: "2", buyPrice: 30000.5 },
+    ]);
+  });
+
+  it("changes a buy price, also by clearing it first", () => {
+    localStorage.setItem(SAVED_BTC, '[{"amount":"1","buyPrice":30000}]');
+    render(<BtcPage />);
+    const price = screen.getByLabelText("Buy price for BTC entry 1");
+    fireEvent.focus(price);
+    type("Buy price for BTC entry 1", "");
+    expect(savedIn(SAVED_BTC)).toEqual([{ amount: "1" }]);
+    expect(price).toBeInTheDocument();
+    type("Buy price for BTC entry 1", "0");
+    expect(price).toHaveValue("0");
+    type("Buy price for BTC entry 1", "42000");
+    expect(savedIn(SAVED_BTC)).toEqual([{ amount: "1", buyPrice: 42000 }]);
+  });
+
+  it("closes the price and note when they are left empty", () => {
+    render(<BtcPage />);
+    fireEvent.click(screen.getByLabelText("Price and note for BTC entry 1"));
+    const note = screen.getByLabelText("Note for BTC entry 1");
+    expect(note).toHaveFocus();
+    fireEvent.blur(note, {
+      relatedTarget: screen.getByLabelText("Buy price for BTC entry 1"),
+    });
+    expect(note).toBeInTheDocument();
+    fireEvent.blur(note);
+    expect(note).not.toBeInTheDocument();
   });
 
   it("saves only the fund that changed", () => {
@@ -320,7 +373,7 @@ describe("BtcPage", () => {
     render(<BtcPage />);
     act(() => saveInOtherTab(SAVED_BTC, [{ amount: "5" }]));
     expect(screen.getByLabelText("BTC amount 1")).toHaveValue("5");
-    fireEvent.click(screen.getByLabelText("Add BTC entry"));
+    fireEvent.click(screen.getByText("Add BTC"));
     type("BTC amount", "2");
     fireEvent.click(screen.getByText("Add"));
     expect(savedIn(SAVED_BTC)).toEqual([{ amount: "5" }, { amount: "2" }]);
@@ -372,12 +425,13 @@ describe("BtcPage", () => {
     expect(screen.queryByText("Undo")).not.toBeInTheDocument();
   });
 
-  it("undoes a consolidation", () => {
+  it("undoes a merge", () => {
     localStorage.setItem(SAVED_BTC, '["1","2"]');
     render(<BtcPage />);
+    fireEvent.click(screen.getByLabelText("Merge BTC entries"));
     fireEvent.click(screen.getByLabelText("Select BTC entry 1"));
     fireEvent.click(screen.getByLabelText("Select BTC entry 2"));
-    fireEvent.click(screen.getByText("Consolidate 2 selected"));
+    fireEvent.click(screen.getByText("Merge 2 entries"));
     expect(savedIn(SAVED_BTC)).toEqual([{ amount: "3" }]);
     fireEvent.click(screen.getByText("Undo"));
     expect(savedIn(SAVED_BTC)).toEqual([{ amount: "1" }, { amount: "2" }]);
@@ -391,14 +445,14 @@ describe("BtcPage", () => {
     );
   });
 
-  it("hides and shows a note", () => {
+  it("hides and shows the price and note", () => {
     localStorage.setItem(SAVED_BTC, '[{"amount":"1","description":"x"}]');
     render(<BtcPage />);
-    fireEvent.click(screen.getByLabelText("Hide note for BTC entry 1"));
+    fireEvent.click(screen.getByLabelText("Price and note for BTC entry 1"));
     expect(
       screen.queryByLabelText("Note for BTC entry 1"),
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText("Show note for BTC entry 1"));
+    fireEvent.click(screen.getByLabelText("Price and note for BTC entry 1"));
     expect(screen.getByLabelText("Note for BTC entry 1")).toHaveValue("x");
   });
 
