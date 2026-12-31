@@ -1,5 +1,5 @@
-import { memo, useState, useEffect } from "react";
-import { sanitizeNumericInput, formatUsd } from "../../lib/btc.ts";
+import { memo, useEffect, useState } from "react";
+import { EntryRow } from "./EntryRow.tsx";
 import type { HoldingsActions } from "../../hooks/useBtcHoldings.ts";
 import type { FundConfig, FundEntry } from "../../lib/types.ts";
 
@@ -17,138 +17,84 @@ export const FundInput = memo(function FundInput({
   onOpenAddDialog,
 }: FundInputProps) {
   const { ticker } = fund;
-  const [selected, setSelected] = useState<Set<number>>(new Set());
-  // Only the notes that were shown or hidden by hand. The others are shown
-  // when there is something in them.
-  const [noteOpen, setNoteOpen] = useState<Record<number, boolean>>({});
+  // The entries picked for merging, or null while not merging
+  const [selected, setSelected] = useState<Set<number> | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState<
+    Record<number, boolean | undefined>
+  >({});
 
+  // Both go by the position of an entry
   useEffect(() => {
-    setSelected((prev) => (prev.size === 0 ? prev : new Set()));
-    setNoteOpen({});
+    setSelected(null);
+    setDetailsOpen({});
   }, [entries.length]);
 
   const toggleSelected = (index: number) => {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(index)) {
-        next.delete(index);
-      } else {
-        next.add(index);
-      }
+      if (!next.delete(index)) next.add(index);
       return next;
     });
   };
 
-  const handleConsolidate = () => {
-    actions.consolidate(ticker, [...selected]);
-    setSelected(new Set());
-  };
-
-  const showCheckboxes = entries.length >= 2;
-  const canConsolidate = selected.size >= 2;
-
   return (
     <div className={`btc-input-group btc-input-group--${fund.cssModifier}`}>
       <div className="btc-label">{fund.label}</div>
-      {entries.map((entry, i) => {
-        const showNote = noteOpen[i] ?? Boolean(entry.description);
-        return (
-          <div className="btc-entry-wrap" key={i}>
-            <div className="btc-input-row">
-              {showCheckboxes && (
-                <input
-                  type="checkbox"
-                  className="btc-entry-checkbox"
-                  checked={selected.has(i)}
-                  onChange={() => toggleSelected(i)}
-                  aria-label={`Select ${ticker} entry ${i + 1}`}
-                />
-              )}
-              <span className="btc-input-prefix">{fund.nativePrefix}</span>
-              <input
-                className="btc-input"
-                type="text"
-                inputMode="decimal"
-                name={`${fund.cssModifier}-${i}`}
-                value={entry.amount}
-                onChange={(e) =>
-                  actions.change(ticker, i, {
-                    amount: sanitizeNumericInput(e.target.value),
-                  })
-                }
-                placeholder={fund.nativePlaceholder}
-                aria-label={`${fund.nativeAriaLabel} ${i + 1}`}
-              />
-              {entry.buyPrice != null && (
-                <span className="btc-entry-buy-price">
-                  @ {formatUsd(entry.buyPrice)}
-                </span>
-              )}
+      {entries.map((entry, i) => (
+        <EntryRow
+          key={i}
+          fund={fund}
+          entry={entry}
+          index={i}
+          selected={selected && selected.has(i)}
+          onToggleSelected={() => toggleSelected(i)}
+          open={detailsOpen[i]}
+          onOpenChange={(open) =>
+            setDetailsOpen((prev) => ({ ...prev, [i]: open }))
+          }
+          onChange={(patch) => actions.change(ticker, i, patch)}
+          onRemove={() => actions.remove(ticker, i)}
+        />
+      ))}
+      <div className="btc-entry-actions">
+        {selected ? (
+          <>
+            <button
+              className="btc-entry-action btc-entry-action--main"
+              disabled={selected.size < 2}
+              onClick={() => actions.consolidate(ticker, [...selected])}
+            >
+              {selected.size < 2
+                ? "Pick 2 or more"
+                : `Merge ${selected.size} entries`}
+            </button>
+            <button
+              className="btc-entry-action"
+              onClick={() => setSelected(null)}
+            >
+              Cancel
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              className="btc-entry-action"
+              onClick={() => onOpenAddDialog(ticker)}
+            >
+              Add {ticker}
+            </button>
+            {entries.length >= 2 && (
               <button
-                className={`btc-note-toggle${showNote || entry.description ? " btc-note-toggle--active" : ""}`}
-                // Otherwise the note loses the focus first, and that closes it
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() =>
-                  setNoteOpen((prev) => ({ ...prev, [i]: !showNote }))
-                }
-                aria-label={`${showNote ? "Hide" : "Show"} note for ${ticker} entry ${i + 1}`}
-                title={
-                  showNote
-                    ? "Hide note"
-                    : entry.description
-                      ? "Show note"
-                      : "Add note"
-                }
+                className="btc-entry-action"
+                onClick={() => setSelected(new Set())}
+                aria-label={`Merge ${ticker} entries`}
               >
-                <i className="fa-regular fa-note-sticky" />
+                Merge entries
               </button>
-              <button
-                className="btc-entry-remove"
-                onClick={() => actions.remove(ticker, i)}
-                aria-label={`Remove ${ticker} entry ${i + 1}`}
-              >
-                ×
-              </button>
-            </div>
-            {showNote && (
-              <input
-                className="btc-entry-description"
-                type="text"
-                value={entry.description ?? ""}
-                onChange={(e) =>
-                  actions.change(ticker, i, {
-                    description: e.target.value || undefined,
-                  })
-                }
-                onBlur={(e) => {
-                  if (!e.target.value)
-                    setNoteOpen((prev) => ({ ...prev, [i]: false }));
-                }}
-                placeholder="Add note..."
-                maxLength={200}
-                autoFocus={noteOpen[i] && !entry.description}
-                aria-label={`Note for ${ticker} entry ${i + 1}`}
-              />
             )}
-          </div>
-        );
-      })}
-      {canConsolidate && (
-        <button
-          className="btc-entry-consolidate"
-          onClick={handleConsolidate}
-          aria-label={`Consolidate ${selected.size} selected ${ticker} entries`}
-        >
-          Consolidate {selected.size} selected
-        </button>
-      )}
-      <button
-        className="btc-entry-add"
-        onClick={() => onOpenAddDialog(ticker)}
-        aria-label={`Add ${ticker} entry`}
-      >
-        +
-      </button>
+          </>
+        )}
+      </div>
     </div>
   );
 });
