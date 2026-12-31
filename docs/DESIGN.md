@@ -7,6 +7,12 @@ What William decided about the site and the fishing game, so that new work fits 
 - The homepage is a game first, not a resume. Who William is stays in the title and the "Hi" card. The compendium, and the card of a species' first catch, can add one aside: a sentence or two in italics, in William's own voice, about what the fish has to do with him. Titles, date ranges and bullets were tried in the compendium and removed. Later catches of a species show neither its note nor its aside, so that they stay quick.
 - The game loads fast on a phone: about 60 KB gzipped for the whole page, with no engine, no React and no image or sound downloads. [ADR 1](adr/0001-fishing-game-without-react-or-an-engine.md) has the reasons.
 
+## The BTC page
+
+- A comma can be a decimal one or a thousands separator, so amounts and prices accept both. "1,234" could be either: it counts as thousands, and the page says so while it is being typed.
+- A buy price is optional, and can be added or changed later. The page only fills in today's price for an amount in USD, because it needs one to convert it.
+- Checkboxes for merging entries only show after "Merge entries", so that the amounts have room on a phone.
+
 ## Art
 
 - Chunky, low-detail 8-bit pixel art that matches the first sprites. A detailed redraw of the fish, boat, fisherman, collie and cards was tried and turned down. There are no large portraits.

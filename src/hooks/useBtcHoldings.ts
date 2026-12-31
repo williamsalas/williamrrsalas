@@ -141,7 +141,7 @@ export function useBtcHoldings() {
             consolidateEntries(indices.map((i) => entries[i])),
             ...entries.filter((_, i) => !indices.includes(i)),
           ],
-          `Consolidated ${indices.length} ${ticker} entries`,
+          `Merged ${indices.length} ${ticker} entries`,
         ),
       restore: (restored) =>
         setState((s) => ({
