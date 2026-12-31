@@ -3,6 +3,10 @@ name: Cache BTC prices
 on:
   schedule:
     - cron: "0 0,6,12,18 * * *"
+    # The BTC per ETF share can only be measured while the stock market is
+    # open: 14:30-21:00 UTC, or 13:30-20:00 in summer. GitHub often starts
+    # these jobs hours late, so aim for the first half.
+    - cron: "17 14,16 * * 1-5"
   workflow_dispatch:
 
 permissions:
@@ -44,3 +48,8 @@ jobs:
             # A push with a deploy key starts deploy.yml by itself
             git push
           fi
+
+      # Last, so that old numbers never hold back new prices. GitHub sends an
+      # email when a job fails.
+      - name: Fail if BTC per ETF share wasn't measured for a week
+        run: python3 tools/update_btc_prices.py --check-ratio public/data/btc-prices.json
