@@ -1,5 +1,201 @@
 [
   {
+    "id": "25528122358",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 118,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/118",
+        "id": 6154282088,
+        "number": 118,
+        "head": {
+          "ref": "claude/btc-measure-ratio",
+          "sha": "858fecbf8cae33379cb5813cfb10bad02d8228a1",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "fd9d6d9429954feb63f030884df678098715c13f",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "fix(data): measure BTC per ETF share more often",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/118",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-31T03:06:09Z"
+  },
+  {
+    "id": "25527899660",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 117,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/117",
+        "id": 6154281716,
+        "number": 117,
+        "head": {
+          "ref": "claude/btc-easier-entries",
+          "sha": "fe6d2c3d8a8ea65f79ee9519beed1f676976d84a",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "62bd9e05cebd48658a1bd6d8e2ea50fbeb253d1d",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat(btc): make entries easier to add, read and merge",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/117",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-31T03:03:12Z"
+  },
+  {
+    "id": "25518522568",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 118,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/118",
+        "id": 6154282088,
+        "number": 118,
+        "head": {
+          "ref": "claude/btc-measure-ratio",
+          "sha": "858fecbf8cae33379cb5813cfb10bad02d8228a1",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "fd9d6d9429954feb63f030884df678098715c13f",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "fix(data): measure BTC per ETF share more often",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/118",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-31T00:58:33Z"
+  },
+  {
+    "id": "25518520649",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 117,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/117",
+        "id": 6154281716,
+        "number": 117,
+        "head": {
+          "ref": "claude/btc-easier-entries",
+          "sha": "fe6d2c3d8a8ea65f79ee9519beed1f676976d84a",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "62bd9e05cebd48658a1bd6d8e2ea50fbeb253d1d",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat(btc): make entries easier to add, read and merge",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/117",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-31T00:58:31Z"
+  },
+  {
     "id": "25391724854",
     "type": "PullRequestEvent",
     "actor": {
