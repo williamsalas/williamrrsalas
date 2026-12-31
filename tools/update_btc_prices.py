@@ -8,7 +8,7 @@ ratio is measured during market hours and kept until the next measurement.
 import json
 import os
 import sys
-from datetime import datetime, time
+from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 FUNDS = ("fbtc", "ibit", "gbtc")
@@ -17,6 +17,8 @@ PRICES = ("btc", *FUNDS)
 NEW_YORK = ZoneInfo("America/New_York")
 MARKET_OPEN = time(9, 30)
 MARKET_CLOSE = time(16, 0)
+# The market is never closed this long, not even around holidays
+MAX_RATIO_AGE = timedelta(days=7)
 
 
 class BadPricesError(Exception):
@@ -68,12 +70,37 @@ def update_prices(new, old):
     result = {key: new[key] for key in (*PRICES, "ts")}
     if old and market_was_open(new, old):
         result["btcPerShare"] = {fund: round(new[fund] / new["btc"], 10) for fund in FUNDS}
-    elif "btcPerShare" in old:
-        result["btcPerShare"] = old["btcPerShare"]
+        result["btcPerShareTs"] = new["ts"]
+    else:
+        result.update({key: old[key] for key in ("btcPerShare", "btcPerShareTs") if key in old})
     return result
 
 
+def ratio_is_old(cached, now):
+    """Whether the last measurement is too long ago.
+
+    Caches from before the time was saved don't have one. The next
+    measurement adds it, so they don't count as old.
+    """
+    ts = cached.get("btcPerShareTs")
+    return ts is not None and now - parse_time(ts) > MAX_RATIO_AGE
+
+
+def check_ratio(cache_path):
+    with open(cache_path, encoding="utf-8") as f:
+        cached = json.load(f)
+    measured = cached.get("btcPerShareTs", "an unknown time")
+    if ratio_is_old(cached, datetime.now(timezone.utc)):
+        print(f"::error::BTC per ETF share was last measured at {measured}. No run hit market hours since.")
+        sys.exit(1)
+    print(f"BTC per ETF share was last measured at {measured}.")
+
+
 def main():
+    if sys.argv[1] == "--check-ratio":
+        check_ratio(sys.argv[2])
+        return
+
     new_path, cache_path = sys.argv[1], sys.argv[2]
     try:
         with open(new_path, encoding="utf-8") as f:
