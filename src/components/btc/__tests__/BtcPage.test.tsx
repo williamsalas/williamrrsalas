@@ -264,7 +264,9 @@ describe("BtcPage", () => {
     render(<BtcPage />);
     const banner = screen.getByTestId("total-banner");
     expect(banner).toHaveTextContent("$72,508.44");
-    expect(banner).toHaveTextContent("1.00000000 BTC");
+    expect(banner).toHaveTextContent("1 bitcoin");
+    type("BTC amount 1", "0.0375");
+    expect(banner).toHaveTextContent("0.0375 bitcoin");
   });
 
   it("offers to merge only with 2 or more entries", () => {

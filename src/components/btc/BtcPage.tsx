@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { BitcoinPile } from "./BitcoinPile.tsx";
 import { FundInput } from "./FundInput.tsx";
 import { FundSelector } from "./FundSelector.tsx";
 import { AddEntryDialog } from "./AddEntryDialog.tsx";
@@ -8,7 +9,7 @@ import { UndoBar } from "./UndoBar.tsx";
 import { WhatIfTable } from "./WhatIfTable.tsx";
 import { SharesPerBtc } from "./SharesPerBtc.tsx";
 import { PriceNotice, PriceSource } from "./PriceSource.tsx";
-import { ALL_FUNDS, sumHoldings, formatUsd, formatBtc } from "../../lib/btc.ts";
+import { ALL_FUNDS, sumHoldings, formatUsd } from "../../lib/btc.ts";
 import { readStorage, writeStorage } from "../../lib/btc-storage.ts";
 import { useBtcHoldings } from "../../hooks/useBtcHoldings.ts";
 import { useBtcPrices } from "../../hooks/useBtcPrices.ts";
@@ -100,8 +101,12 @@ export function BtcPage() {
         </p>
       )}
       <div className="btc-total-banner" data-testid="total-banner">
+        <BitcoinPile btc={totalBtc} />
+        <span className="btc-total-banner-btc">
+          {totalBtc.toLocaleString("en-US", { maximumFractionDigits: 8 })}{" "}
+          bitcoin
+        </span>
         <span className="btc-total-banner-value">{formatUsd(totalUsd)}</span>
-        <span className="btc-total-banner-btc">{formatBtc(totalBtc)} BTC</span>
         {hiddenFunds.length > 0 && (
           <span className="btc-total-banner-hidden">
             Not counting {hiddenFunds.map((f) => f.label).join(" and ")}, which{" "}
