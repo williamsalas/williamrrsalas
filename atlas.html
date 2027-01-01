@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Tiny Atlas</title>
+    <meta
+      name="description"
+      content="Pick your AncestryDNA regions, and walk through a tiny world for each of them."
+    />
+    <!-- Not linked or listed until William decides to launch it -->
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href="https://williamrrsalas.com/atlas" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#2b4152" />
+  </head>
+  <body data-view="setup">
+    <canvas
+      id="canvas"
+      tabindex="0"
+      aria-label="A 3D view of the board, or of the world you are in"
+    ></canvas>
+    <div id="mist" aria-hidden="true"></div>
+
+    <main id="setup" class="panel">
+      <header>
+        <h1>Tiny Atlas</h1>
+        <p>
+          Add the regions from your AncestryDNA results. Each one becomes a tile
+          on your board, and a tiny world you can walk around in.
+        </p>
+        <button id="example" type="button" class="quiet">
+          Look at William’s board
+        </button>
+      </header>
+
+      <section aria-labelledby="regions-title">
+        <h2 id="regions-title">Your regions</h2>
+        <ul id="chosen"></ul>
+        <label class="search">
+          <span>Add a region</span>
+          <input
+            id="search"
+            type="search"
+            placeholder="Sweden, Oaxaca, Punjab…"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </label>
+        <div id="results" role="group" aria-label="Regions to add"></div>
+      </section>
+
+      <fieldset id="mascots">
+        <legend>Travel as</legend>
+      </fieldset>
+
+      <footer>
+        <button id="open-board" type="button" class="main" disabled>
+          Go to my board
+        </button>
+        <p class="small">
+          Your regions stay in this browser. Tiny Atlas isn’t affiliated with
+          Ancestry.
+        </p>
+      </footer>
+    </main>
+
+    <div id="tile-label" aria-hidden="true" hidden></div>
+
+    <section id="board" aria-label="Your board">
+      <header class="bar">
+        <h2 id="board-title">Your board</h2>
+        <button id="edit" type="button">Edit regions</button>
+      </header>
+      <nav id="tiles" aria-label="Worlds on this board"></nav>
+    </section>
+
+    <section id="world" aria-label="The world you are in">
+      <header class="bar">
+        <button id="to-board" type="button">Board</button>
+        <div class="pager">
+          <button id="previous" type="button" aria-label="Previous world">
+            ‹
+          </button>
+          <h2 id="world-name"></h2>
+          <button id="next" type="button" aria-label="Next world">›</button>
+        </div>
+        <div class="tools">
+          <button id="sound" type="button" aria-pressed="false">
+            Sound off
+          </button>
+          <button id="mascot" type="button"></button>
+        </div>
+      </header>
+      <article id="card" aria-live="polite" hidden>
+        <p id="card-tag"></p>
+        <h3 id="card-title"></h3>
+        <p id="card-text"></p>
+        <p><a id="card-source" target="_blank" rel="noopener">Source</a></p>
+        <button id="card-close" type="button" aria-label="Close">×</button>
+      </article>
+      <p id="keys">
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk ·
+        <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · drag to look around
+      </p>
+      <div id="stick" aria-hidden="true" hidden><span></span></div>
+      <button id="jump" type="button">Jump</button>
+    </section>
+
+    <main id="plain" class="panel" hidden>
+      <h1>Tiny Atlas</h1>
+      <p>
+        This browser can’t show 3D, so here are the worlds in words instead.
+      </p>
+      <div id="plain-list"></div>
+    </main>
+
+    <noscript>
+      <p class="noscript">Tiny Atlas needs JavaScript to draw its worlds.</p>
+    </noscript>
+    <script type="module" src="/src/atlas/main.ts"></script>
+  </body>
+</html>

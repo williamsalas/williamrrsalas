@@ -9,7 +9,7 @@
       // Everything else goes to the homepage.
       (function (l) {
         var page = l.pathname.replace(/\/+$/, "").toLowerCase();
-        var known = ["/about", "/btc"].indexOf(page) !== -1;
+        var known = ["/about", "/btc", "/atlas"].indexOf(page) !== -1;
         // If the page itself is missing, going there again would never end
         var target = known && page !== l.pathname ? page : "/";
         l.replace(target + l.search + l.hash);

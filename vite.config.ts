@@ -9,7 +9,14 @@ export default defineConfig({
       // The homepage is the fishing game, which doesn't load the React app.
       // The React app has a page for each of its routes, because GitHub Pages
       // only knows files.
-      input: ["index.html", "about.html", "btc.html", "fish/index.html"],
+      // Tiny Atlas is another page of its own, and the only one with Three.js.
+      input: [
+        "index.html",
+        "about.html",
+        "btc.html",
+        "atlas.html",
+        "fish/index.html",
+      ],
     },
   },
   test: {
