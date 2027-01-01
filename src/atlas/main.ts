@@ -160,6 +160,18 @@ function start(renderer: WebGLRenderer) {
     if (id) label.textContent = regionById(id)?.name ?? "";
   }
 
+  /** Puts the label above its tile, but never past the edge of the screen. */
+  function placeLabel(x: number, y: number) {
+    const edge = 8;
+    const half = label.offsetWidth / 2 + edge;
+    const left = Math.min(window.innerWidth - half, Math.max(half, x));
+    const bottom = Math.min(
+      window.innerHeight - $("tiles").offsetHeight,
+      Math.max(label.offsetHeight + edge, y),
+    );
+    label.style.translate = `${left}px ${bottom}px`;
+  }
+
   // Travelling
 
   const wait = (ms: number) =>
@@ -439,7 +451,7 @@ function start(renderer: WebGLRenderer) {
     } else {
       board.update(step);
       const at = selected ? board.labelSpot(selected) : null;
-      if (at) label.style.translate = `${at.x}px ${at.y}px`;
+      if (at) placeLabel(at.x, at.y);
       renderer.shadowMap.autoUpdate = false;
       renderer.shadowMap.needsUpdate = board.changed;
       board.changed = false;
