@@ -76,3 +76,18 @@ What William decided about the site and the fishing game, so that new work fits 
 - It is the visitor's own collection. It starts empty, only they fill it, and it never holds a fish they didn't catch.
 - It is bright blue and the same in every season, as a reward next to the murky lake.
 - Left out on purpose: feeding, decorating, sharing and music. Treasure is the one decoration, because golden fish unlock it. Shiny fish don't.
+
+## Tiny Atlas
+
+- Visitors enter the regions from their AncestryDNA results, and each one becomes a tile on their board and a tiny world to walk around in. It is for anyone with results, so it starts at the region picker. William's own regions are the example.
+- Each world is contained. The board is how you get from one to another, and the previous and next buttons swap directly. Walking from tile to tile was left out, because the edges of two regions never fit together.
+- The board is a squashed map: north at the top, west on the left, with open sea in the gaps. Percentages are optional, and only make the base of a tile taller.
+- It is for exploring. There are no goals, scores or ways to fail. A light goal could come later, once the worlds are nice to visit by themselves.
+- A world shows the landscape, buildings, plants and animals of a place, and never people. That avoids costume stereotypes. A region that is named after a people gets a real town or quarter from their history.
+- Every world has a note of two or three sentences, two or three spots with a fact each, and a link to the source of each fact. Say less when the sources disagree.
+- Every world has one fixed mood, such as a midsummer evening in Sweden, instead of the real time and weather.
+- Low-poly with flat colors and soft light, like a tabletop diorama. Everything is made in code. It doesn't look like the fishing game on purpose.
+- The visitor is a mascot on two legs with a backpack: a bear, a cat or a collie. They share one body, are only for looks, and don't belong to any region.
+- Sound is ambience made in code, such as wind and birds, and off until the visitor turns it on. There is no regional music, because of licenses and stereotypes.
+- All 302 regions can be picked. One without a world gets a simple landscape that says it isn't built yet.
+- It works on phones from the start, loads less than 300 KB compressed, and shows the worlds as text where there is no WebGL.

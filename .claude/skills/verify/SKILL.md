@@ -20,14 +20,14 @@ Do the part that matches what you changed. `scripts/check.sh` still has to pass 
 
    ```bash
    url=$(grep -o 'http://localhost:[0-9]*' node_modules/.preview.log); echo "$url"
-   for p in / /about /btc /fish/ /data/btc-prices.json /data/github-events.json; do
+   for p in / /about /btc /atlas /fish/ /data/btc-prices.json /data/github-events.json; do
      curl -s --retry 5 --retry-connrefused -o /dev/null -w "%{http_code} $p\n" "$url$p"
    done
    ```
 
-3. A 200 only proves that a file was served. If you have a browser, open the page you changed at desktop and phone width, use the feature, and check the console for errors. `/` is the fishing game: catch a fish and open the "hi" card. `/about` lists recent PRs. `/btc` shows a price and lets you add an entry.
+3. A 200 only proves that a file was served. If you have a browser, open the page you changed at desktop and phone width, use the feature, and check the console for errors. `/` is the fishing game: catch a fish and open the "hi" card. `/about` lists recent PRs. `/btc` shows a price and lets you add an entry. `/atlas` lets you pick regions, open the board and walk around in a world.
 4. Try to break what you changed. Pick what fits:
-   - **Saves:** reload halfway, start with an empty `localStorage`, and start with a damaged value in `gone-fishing` (the game) or `btc-holdings-btc` (the BTC page). Set it from `/about`, because the game saves over it when its page closes. Nothing valid may get lost.
+   - **Saves:** reload halfway, start with an empty `localStorage`, and start with a damaged value in `gone-fishing` (the game), `btc-holdings-btc` (the BTC page) or `tiny-atlas` (the atlas). Set it from `/about`, because the game saves over it when its page closes. Nothing valid may get lost.
    - **Input:** keyboard only, double taps, and Escape halfway.
    - **Screen:** 375 px wide, a phone held sideways, and `prefers-reduced-motion`.
    - **BTC page:** odd amounts such as `0`, `.` and a very long number, and prices that don't load.

@@ -22,6 +22,7 @@ describe("404.html", () => {
     ["/btc/", "/btc"],
     ["/BTC", "/btc"],
     ["/about/", "/about"],
+    ["/atlas/", "/atlas"],
     ["/about/?a=1#b", "/about?a=1#b"],
     ["/nope", "/"],
     ["/fish/nope", "/"],

@@ -144,3 +144,41 @@ _Avoid_: Cutscene, victory
 **Escape**:
 An attempt that ends without a catch, because the bite was missed or the line snapped.
 _Avoid_: Loss, failure
+
+# Tiny Atlas
+
+A page where visitors turn their AncestryDNA regions into tiny 3D worlds.
+
+## Language
+
+**Region**:
+One of the 302 regions that AncestryDNA can report, by the name that Ancestry uses.
+_Avoid_: Country, ethnicity
+
+**Board**:
+All regions of one visitor as tiles on a table, laid out like a squashed map.
+_Avoid_: Map, hub, menu
+
+**Tile**:
+The small copy of a world on the board.
+_Avoid_: Cell, card
+
+**World**:
+The contained place that a visitor walks around in, one for each region.
+_Avoid_: Level, scene, map
+
+**Finished world**:
+A world that was made by hand for its region. The others are generated, and say so.
+_Avoid_: Real world, unlocked
+
+**Spot**:
+A place in a world, under a floating marker, that shows a fact when the visitor walks up to it.
+_Avoid_: Point of interest, quest, checkpoint
+
+**Mascot**:
+The animal that the visitor walks around as.
+_Avoid_: Player, avatar, character
+
+**Mood**:
+The fixed light, sky and time of day of a world.
+_Avoid_: Theme, weather
