@@ -90,4 +90,5 @@ What William decided about the site and the fishing game, so that new work fits 
 - The visitor is a mascot on two legs with a backpack: a bear, a cat or a collie. They share one body, are only for looks, and don't belong to any region.
 - Sound is ambience made in code, such as wind and birds, and off until the visitor turns it on. There is no regional music, because of licenses and stereotypes.
 - All 302 regions can be picked. One without a world gets a simple landscape that says it isn't built yet.
+- On a phone the view comes first. All buttons are icons in one bar at the bottom left, next to Jump, and only the card is at the top. The note from arriving closes once the visitor walks on.
 - It works on phones from the start, loads less than 300 KB compressed, and shows the worlds as text where there is no WebGL.

@@ -26,6 +26,10 @@ const label = $("tile-label");
 const card = $("card");
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 const touch = window.matchMedia("(pointer: coarse)");
+/** Where atlas.less has the compact controls and the card at the top. */
+const small = window.matchMedia("(max-width: 720px), (max-height: 480px)");
+/** How far a visitor walks before the note of a world is out of the way. */
+const GREETING = 7;
 
 /** What the empty board of a new visitor shows. */
 const SHOWCASE: Pick[] = Object.keys(BUILT).map((id) => ({
@@ -61,6 +65,8 @@ function start(renderer: WebGLRenderer) {
   let example = false;
   let here: string | null = null;
   let spot: Spot | null = null;
+  /** Whether the card still shows the note from arriving. */
+  let greeting = false;
   let selected: string | null = null;
   let sharpness = Math.min(window.devicePixelRatio, 2);
   let travelling = false;
@@ -209,6 +215,7 @@ function start(renderer: WebGLRenderer) {
       text: world.note,
       source: world.sources[0],
     });
+    greeting = true;
     show("world");
     canvas.focus({ preventScroll: true });
   }
@@ -238,6 +245,7 @@ function start(renderer: WebGLRenderer) {
     } | null,
   ) {
     card.hidden = content === null;
+    greeting = false;
     if (!content) return;
     $("card-tag").textContent = content.tag;
     $("card-title").textContent = content.title;
@@ -348,9 +356,8 @@ function start(renderer: WebGLRenderer) {
   showMascot();
 
   function showSound() {
-    const button = $("sound");
-    button.textContent = save.sound ? "Sound on" : "Sound off";
-    button.setAttribute("aria-pressed", String(save.sound));
+    $("sound-word").textContent = save.sound ? "Sound on" : "Sound off";
+    $("sound").setAttribute("aria-pressed", String(save.sound));
   }
   showSound();
 
@@ -416,12 +423,16 @@ function start(renderer: WebGLRenderer) {
       const near = stage.update(seconds, step, controls.read());
       if (near && near !== spot) {
         showCard({
-          tag: regionById(here!)!.name,
+          tag: "",
           title: near.title,
           text: near.text,
           source: near.source,
         });
       } else if (!near && spot) showCard(null);
+      else if (greeting && small.matches && stage.strayed > GREETING) {
+        // On a small screen the card covers the view
+        showCard(null);
+      }
       spot = near;
       renderer.shadowMap.autoUpdate = true;
       renderer.render(stage.scene, stage.camera);

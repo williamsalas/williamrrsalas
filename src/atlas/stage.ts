@@ -115,6 +115,14 @@ export class Stage {
     this.player = null;
   }
 
+  /** How far the visitor is from where they arrived. */
+  get strayed(): number {
+    const { built, player } = this;
+    if (!built || !player) return 0;
+    const [x, z] = built.world.start.at;
+    return Math.hypot(player.x - x, player.z - z);
+  }
+
   setMascot(id: MascotId) {
     this.scene.remove(this.mascot.group);
     this.mascot.dispose();
