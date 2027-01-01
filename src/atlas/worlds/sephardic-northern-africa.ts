@@ -1,0 +1,137 @@
+import type { World } from "../world.ts";
+import { DAY, row, times } from "./common.ts";
+
+/** Sephardic Jews in Northern Africa */
+export const SEPHARDIC_NORTHERN_AFRICA: World = {
+  place: "The old town of Tétouan, in Morocco",
+  note: "Jews and Muslims who had to leave Spain rebuilt Tétouan around the end of the 15th century. Sephardic Jews came to call the white city Pequeña Jerusalén, or Little Jerusalem.",
+  sources: [
+    "https://en.wikipedia.org/wiki/T%C3%A9touan",
+    "https://en.wikipedia.org/wiki/Mellah",
+  ],
+  mood: {
+    ...DAY,
+    zenith: 0x3b93dc,
+    horizon: 0xfdeccd,
+    sun: 0xffe6b8,
+    sunStrength: 2.9,
+    sunFrom: [150, 44],
+    clouds: 5,
+  },
+  land: {
+    base: 1.7,
+    rough: 0.5,
+    hills: [
+      [0, -24, 24, 6],
+      [22, 12, 12, 2],
+    ],
+    flats: [
+      [0, 9, 11, 1.7],
+      [14, 15, 5, 2],
+    ],
+    paths: [
+      {
+        width: 3,
+        points: [
+          [0, 27],
+          [0, 9],
+          [0.5, 0],
+          [-1, -9],
+          [1.5, -19],
+        ],
+      },
+      {
+        width: 2.2,
+        points: [
+          [0.4, 0],
+          [9, -0.5],
+          [14, -0.5],
+        ],
+      },
+      {
+        width: 2,
+        points: [
+          [-0.8, -9],
+          [-9, -9.5],
+        ],
+      },
+    ],
+    edge: { hills: 42 },
+    colors: {
+      low: 0xcdb277,
+      high: 0xa9a862,
+      steep: 0xa38a66,
+      shore: 0xe0c58d,
+      path: 0xe9dcc0,
+      far: 0x8f9a72,
+      shallow: 0x7cc4c0,
+      deep: 0x3f8f9c,
+    },
+    patches: [[0, -8, 16, 0xdccba6]],
+  },
+  start: { at: [0, 23], turn: 180 },
+  props: [
+    { kind: "moorGate", at: [0, 9] },
+    ...row(
+      "medina",
+      [-5.6, 3.4],
+      [-0.6, -6.4],
+      [{ turn: 90 }, { turn: 90, accent: 0x3f74b5 }],
+    ),
+    { kind: "medina", at: [5.4, 4.4], turn: -90, accent: 0x3f74b5 },
+    { kind: "medina", at: [5.6, -5.2], turn: -90 },
+    { kind: "medina", at: [5.8, -10.6], turn: -88, accent: 0x3f74b5 },
+    { kind: "medina", at: [-6, -14.4], turn: 85 },
+    { kind: "medina", at: [6.6, -16.6], turn: -75, color: 0xf3e6cf },
+    { kind: "medina", at: [-4.6, -21], turn: 30, accent: 0x3f74b5 },
+    { kind: "medina", at: [2.4, -23.4], turn: 0, size: 1.1 },
+    { kind: "medina", at: [11, -5.4], turn: 0, accent: 0x3f74b5 },
+    { kind: "medina", at: [16, -5.6], turn: -12, color: 0xf3e6cf },
+    { kind: "medina", at: [12.4, -12], turn: -20 },
+    { kind: "medina", at: [18, -13], turn: -30, accent: 0x3f74b5 },
+    { kind: "medina", at: [-12, -4.4], turn: 20, color: 0xf3e6cf },
+    { kind: "medina", at: [-13, -14.6], turn: 15, accent: 0x3f74b5 },
+    { kind: "medina", at: [-19.6, -13], turn: 30 },
+    { kind: "medina", at: [-12.2, -20.4], turn: 20 },
+    { kind: "medina", at: [11.6, -20], turn: -15, accent: 0x3f74b5 },
+    { kind: "orange", at: [10.6, 3.4] },
+    { kind: "orange", at: [14, 3.8], size: 1.1 },
+    { kind: "orange", at: [17.4, 2.4] },
+    { kind: "orange", at: [-10.4, -8], size: 0.9 },
+    { kind: "orange", at: [-13.6, -9.8] },
+    ...row("lamp", [-2.4, 4.6], [5, 0], times(2, { size: 0.9 })),
+    { kind: "bench", at: [13.4, 1.6], turn: 180 },
+  ],
+  scatter: [
+    { kind: "olive", count: 13, beyond: 50, area: [0, 18, 24] },
+    { kind: "cypress", count: 9, beyond: 30 },
+    { kind: "pricklyPear", count: 9, beyond: 14 },
+    { kind: "bush", count: 14, color: 0x8f9a55, beyond: 30 },
+    { kind: "rock", count: 14, color: 0xcbb592 },
+    { kind: "flowers", count: 24, color: 0xe4467c, accent: 0xf2c14e },
+    { kind: "grass", count: 80, color: 0xbfae66 },
+  ],
+  creatures: [{ kind: "donkey", at: [4, 15], turn: 240 }],
+  birds: { count: 5, color: 0xffffff },
+  spots: [
+    {
+      title: "The Jewish quarter",
+      text: "A Jewish quarter in Morocco is a mellah, but in Tétouan people later used the Spanish word judería. The sultan moved it to the south of the old town in 1807. By 1860 it had at least 16 synagogues.",
+      source: "https://en.wikipedia.org/wiki/T%C3%A9touan",
+      at: [0.3, 1.6],
+    },
+    {
+      title: "Haketia",
+      text: "The language that Sephardic Jews spoke in Tétouan, Tangier and other towns in the north of Morocco. Most of its words are Spanish, and about a third come from Arabic. Few people still speak it.",
+      source: "https://en.wikipedia.org/wiki/Haketia",
+      at: [-8, -9.3],
+    },
+    {
+      title: "Mimouna",
+      text: "The evening after Passover, when bread is allowed again. Maghrebi Jews celebrate it with a table full of food and symbols of luck.",
+      source: "https://en.wikipedia.org/wiki/Mimouna",
+      at: [12.4, -0.6],
+    },
+  ],
+  sounds: ["wind", "birds"],
+};

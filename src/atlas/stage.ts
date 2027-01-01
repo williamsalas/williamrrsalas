@@ -22,9 +22,9 @@ import type { BuiltWorld, Spot, World } from "./world.ts";
 const NEAR_SPOT = 2.3;
 const EYE = 1.35;
 const ARRIVAL = 1.7;
-const PITCH = 0.25;
+const PITCH = 0.2;
 /** Looks over the head of the mascot, at the world behind it. */
-const OVER = 0.95;
+const OVER = 1.2;
 
 /** One world with the mascot in it, and the camera that follows. */
 export class Stage {
@@ -201,12 +201,16 @@ export class Stage {
       const z = eye.z + back.z * at;
       const blocked =
         built.land.heightAt(x, z) > y - 0.35 ||
-        built.obstacles.some(
-          (solid) =>
-            ("width" in solid || solid.radius > 1) &&
-            solid.top > y &&
-            distanceTo(solid, x, z).away < 0.25,
-        );
+        built.obstacles.some((solid) => {
+          const { away } = distanceTo(solid, x, z);
+          if ("width" in solid || solid.radius > 0.8) {
+            return solid.top > y && away < 0.25;
+          }
+          // The crown of a tree, which is much wider than its trunk
+          return (
+            solid.radius > 0.3 && Math.abs(solid.top - y) < 2.4 && away < 1.1
+          );
+        });
       if (blocked) {
         room = Math.max(1.6, at - 0.35);
         break;

@@ -7,14 +7,16 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   SphereGeometry,
+  Vector3,
 } from "three";
 import type { BufferGeometry, Material } from "three";
 import { buildBirds, buildCreature } from "./creatures.ts";
 import type { CreatureKind, Living } from "./creatures.ts";
-import { Land, REACH, edgeDistance } from "./land.ts";
+import { HALF, Land, REACH, edgeDistance } from "./land.ts";
 import type { LandSpec } from "./land.ts";
 import { propOf } from "./props.ts";
-import type { Look, PropKind, Solid } from "./props.ts";
+import type { Look, Solid, Spin } from "./parts.ts";
+import type { PropKind } from "./props.ts";
 import { mix, seeded } from "./random.ts";
 import { Sculpt, colorOf } from "./sculpt.ts";
 
@@ -121,8 +123,14 @@ export function setWaterClock(seconds: number) {
   clock.value = seconds;
 }
 
+interface Turning {
+  spin: Spin;
+  mesh: Mesh;
+}
+
 interface Scenery {
   geometry: BufferGeometry;
+  turning: Turning[];
   obstacles: Obstacle[];
 }
 
@@ -134,12 +142,15 @@ function isFree(
   x: number,
   z: number,
   room: number,
+  /** How far the crown of a tree reaches, which may hang over anything but the view. */
+  crown: number,
 ): boolean {
-  if (land.onPath(x, z, room + 0.3)) return false;
+  if (land.onPath(x, z, Math.max(room, crown) + 0.3)) return false;
   const near = (at: readonly [number, number], distance: number) =>
     Math.hypot(x - at[0], z - at[1]) < distance;
-  if (near(world.start.at, 2.5 + room)) return false;
-  if (world.spots.some((spot) => near(spot.at, 1.6 + room))) return false;
+  if (near(world.start.at, 2.5 + room + crown)) return false;
+  if (world.spots.some((spot) => near(spot.at, 1.6 + room + crown)))
+    return false;
   if (world.creatures?.some((animal) => near(animal.at, 1.6 + room))) {
     return false;
   }
@@ -187,6 +198,7 @@ function placeScenery(
 ): Scenery {
   const sculpt = new Sculpt(seeded(`${seed} paint`));
   const obstacles: Obstacle[] = [];
+  const turning: Turning[] = [];
   const full = detail >= 1;
 
   const put = (
@@ -204,7 +216,27 @@ function placeScenery(
     const y = level ?? land.heightAt(x, z);
     if (draw) {
       const rng = seeded(seedling);
-      sculpt.at([x, y, z], turn, size, () => prop.draw(sculpt, rng, look));
+      const { spin } = prop;
+      sculpt.at([x, y, z], turn, size, () => {
+        prop.draw(sculpt, rng, look);
+        if (spin && !full) {
+          sculpt.at(spin.at, 0, 1, () => spin.draw(sculpt, rng, look));
+        }
+      });
+      if (spin && full) {
+        const part = new Sculpt(rng);
+        spin.draw(part, rng, look);
+        const mesh = new Mesh(part.build(), solidMaterial);
+        mesh.castShadow = true;
+        mesh.position
+          .set(...spin.at)
+          .multiplyScalar(size)
+          .applyAxisAngle(new Vector3(0, 1, 0), turn)
+          .add(new Vector3(x, y, z));
+        mesh.rotation.set(0, turn, rng() * 6, "YXZ");
+        mesh.scale.setScalar(size);
+        turning.push({ spin, mesh });
+      }
     }
     for (const solid of prop.solids ?? []) {
       obstacles.push(settle(solid, x, y, z, turn, size));
@@ -219,7 +251,7 @@ function placeScenery(
       (turn * Math.PI) / 180,
       size,
       look,
-      full || !propOf(kind).tiny,
+      full || (!propOf(kind).tiny && Math.max(...at.map(Math.abs)) < HALF),
       `${seed} prop ${i}`,
       level,
     ),
@@ -242,6 +274,9 @@ function placeScenery(
         "radius" in solid ? solid.radius : solid.width / 2,
       ),
     );
+    const isTree = prop.solids?.some(
+      (solid) => "radius" in solid && solid.radius < 0.6 && solid.top >= 3,
+    );
     let placed = 0;
     for (let tries = 0; placed < count && tries < count * 12; tries++) {
       const away = Math.sqrt(rng()) * (area?.[2] ?? 0);
@@ -255,7 +290,8 @@ function placeScenery(
       if (height < lowest || height > highest) continue;
       if (edgeDistance(x, z) > 27 || land.slopeAt(x, z) > 0.9) continue;
       const room = prop.tiny ? 0.1 : reach * scale + 0.5;
-      if (!isFree(world, land, obstacles, x, z, room)) continue;
+      const crown = isTree ? 1.8 * scale : 0;
+      if (!isFree(world, land, obstacles, x, z, room, crown)) continue;
       // Level ground was made for something, so nothing else grows there
       const cleared = (world.land.flats ?? []).some(
         ([fx, fz, radius]) => Math.hypot(x - fx, z - fz) < radius * 0.75,
@@ -280,7 +316,7 @@ function placeScenery(
       );
     }
   });
-  return { geometry: sculpt.build(), obstacles };
+  return { geometry: sculpt.build(), turning, obstacles };
 }
 
 /** The small copy of a world that stands on the board. */
@@ -317,11 +353,12 @@ export function buildWorld(world: World, seed: string): BuiltWorld {
   ground.receiveShadow = true;
   group.add(ground);
 
-  const { geometry, obstacles } = placeScenery(world, land, seed, 1);
+  const { geometry, turning, obstacles } = placeScenery(world, land, seed, 1);
   const scenery = new Mesh(geometry, solidMaterial);
   scenery.castShadow = true;
   scenery.receiveShadow = true;
   group.add(scenery);
+  for (const { mesh } of turning) group.add(mesh);
 
   const water = land.water(1.4, true);
   if (water) {
@@ -367,6 +404,9 @@ export function buildWorld(world: World, seed: string): BuiltWorld {
     obstacles,
     update(seconds) {
       for (const animal of living) animal.update(seconds);
+      for (const { spin, mesh } of turning) {
+        mesh.rotation.z = -(seconds * spin.speed * Math.PI) / 30;
+      }
       clouds.drifting.rotation.y = seconds * 0.004;
       clouds.ring.rotation.y = seconds * 0.02;
     },

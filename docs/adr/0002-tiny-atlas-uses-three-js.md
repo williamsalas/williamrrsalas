@@ -12,6 +12,6 @@ Tiny Atlas shows small 3D worlds. It uses plain Three.js on its own HTML page, w
 ## Consequences
 
 - Three.js is most of the download, about 140 of 170 KB compressed. Only `atlas.html` loads it.
-- A new world needs no changes to the engine. A new landmark does need a new part in `props.ts`.
-- Everything in a world is merged into a few meshes. That keeps a board of many tiles fast, but single trees can't move.
+- A new world needs no changes to the engine. A new landmark does need a new part, in `landmarks.ts`, `buildings.ts` or `things.ts`. `props.ts` puts all parts in one list.
+- Everything in a world is merged into a few meshes. That keeps a board of many tiles fast, but single trees can't move. Only parts that turn, such as the sails of a windmill, get a mesh of their own.
 - The same seed always gives the same world, so the tile on the board matches the world inside.

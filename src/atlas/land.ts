@@ -22,6 +22,14 @@ export interface LandSpec {
   volcano?: { x: number; z: number; radius: number; height: number };
   /** Level ground for buildings. */
   flats?: [x: number, z: number, radius: number, height: number][];
+  /** Rivers and canals, which also go on through the surroundings. */
+  rivers?: {
+    width: number;
+    depth: number;
+    /** How wide the sides are. A canal has narrow ones. */
+    bank: number;
+    points: [x: number, z: number][];
+  }[];
   paths?: { width: number; points: [x: number, z: number][] }[];
   /** What is around it: open sea, or hills of this height. */
   edge: "sea" | { hills: number };
@@ -99,11 +107,24 @@ export class Land {
     const away = edgeDistance(x, z);
     if (edge === "sea") {
       const shore = smooth(21, 28, away + this.noise(x / 5 + 9, z / 5) * 2.5);
-      return mix(height, -3.5, shore);
+      return this.withRivers(x, z, mix(height, -3.5, shore));
     }
     const rise = smooth(27, 95, away);
     const ridge = 0.55 + 0.45 * this.noise(x / 24 + 30, z / 24 + 30);
-    return height + rise * edge.hills * ridge * 1.6;
+    return this.withRivers(x, z, height + rise * edge.hills * ridge * 1.6);
+  }
+
+  private withRivers(x: number, z: number, height: number): number {
+    let lowest = height;
+    for (const { width, depth, bank, points } of this.spec.rivers ?? []) {
+      const away = pathDistance(points, x, z) - width / 2;
+      // The valley gets wider where the hills around it are higher
+      const side = bank + Math.max(0, height - 4) * 1.5;
+      if (away < side) {
+        lowest = Math.min(lowest, mix(-depth, height, smooth(0, side, away)));
+      }
+    }
+    return lowest;
   }
 
   /** How much the ground rises per meter. */

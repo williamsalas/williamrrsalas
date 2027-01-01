@@ -1,4 +1,4 @@
-import type { Solid } from "./props.ts";
+import type { Solid } from "./parts.ts";
 
 export interface Ground {
   heightAt(x: number, z: number): number;
@@ -123,7 +123,10 @@ export class Player {
     if (after < WADE && after < before) return false;
     const moved = Math.hypot(x - this.x, z - this.z);
     const hill = this.ground.heightAt(x, z);
-    const climbs = hill >= after - 0.001 && hill - before > moved * STEEP;
+    // From a floor, such as the end of a bridge, the ground can be a step up
+    const onFloor = before > this.ground.heightAt(this.x, this.z) + 0.001;
+    const most = Math.max(moved * STEEP, onFloor ? STEP : 0);
+    const climbs = hill >= after - 0.001 && hill - before > most;
     if (climbs && (!this.inAir || hill > this.y)) return false;
     this.x = x;
     this.z = z;

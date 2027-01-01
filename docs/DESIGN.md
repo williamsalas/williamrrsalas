@@ -83,8 +83,8 @@ What William decided about the site and the fishing game, so that new work fits 
 - Each world is contained. The board is how you get from one to another, and the previous and next buttons swap directly. Walking from tile to tile was left out, because the edges of two regions never fit together.
 - The board is a squashed map: north at the top, west on the left, with open sea in the gaps. Percentages are optional, and only make the base of a tile taller.
 - It is for exploring. There are no goals, scores or ways to fail. A light goal could come later, once the worlds are nice to visit by themselves.
-- A world shows the landscape, buildings, plants and animals of a place, and never people. That avoids costume stereotypes. A region that is named after a people gets a real town or quarter from their history.
-- Every world has a note of two or three sentences, two or three spots with a fact each, and a link to the source of each fact. Say less when the sources disagree.
+- A world shows the landscape, buildings, plants and animals of a place, and never people. Landmarks from different places in a region can stand side by side. That avoids costume stereotypes. A region that is named after a people gets a real town or quarter from their history.
+- Every world has a note of two or three sentences, two or three spots with a fact each, and a link to the source of each fact. The facts come from Wikipedia where it has them, in our own words, and checked against the article. Say less when the sources disagree.
 - Every world has one fixed mood, such as a midsummer evening in Sweden, instead of the real time and weather.
 - Low-poly with flat colors and soft light, like a tabletop diorama. Everything is made in code. It doesn't look like the fishing game on purpose.
 - The visitor is a mascot on two legs with a backpack: a bear, a cat or a collie. They share one body, are only for looks, and don't belong to any region.

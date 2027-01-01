@@ -1,114 +1,21 @@
-import type { Rng } from "./random.ts";
-import type { Sculpt, Vec3 } from "./sculpt.ts";
-
-/** Something to bump into, or to stand on if its top is low enough. */
-export type Solid = { x: number; z: number; top: number } & (
-  | { radius: number }
-  | { width: number; depth: number; turn: number }
-);
-
-export interface Look {
-  /** The main color, for props that come in several. */
-  color?: number;
-  accent?: number;
-}
-
-export interface Prop {
-  draw(s: Sculpt, rng: Rng, look: Look): void;
-  solids?: Solid[];
-  /** Left out of the small tiles on the board, where nobody can see it. */
-  tiny?: boolean;
-}
-
-const round = (radius: number, top: number, x = 0, z = 0): Solid => ({
-  x,
-  z,
-  radius,
-  top,
-});
-const block = (
-  width: number,
-  depth: number,
-  top: number,
-  x = 0,
-  z = 0,
-): Solid => ({ x, z, width, depth, top, turn: 0 });
-
-const pick = <T>(rng: Rng, list: readonly T[]): T =>
-  list[Math.floor(rng() * list.length)];
-const between = (rng: Rng, low: number, high: number) =>
-  low + rng() * (high - low);
-
-const WOOD = 0x8a6244;
-const DARK_WOOD = 0x5f4432;
-const STONE = 0x9b978d;
-
-/** Blobs of leaves around a center. */
-function crown(
-  s: Sculpt,
-  rng: Rng,
-  colors: readonly number[],
-  y: number,
-  radius: number,
-  blobs: number,
-) {
-  s.add("ball", colors[0], [0, y, 0], [radius * 2, radius * 1.6, radius * 2]);
-  for (let i = 0; i < blobs; i++) {
-    const turn = (i / blobs) * Math.PI * 2 + rng();
-    const size = radius * between(rng, 0.9, 1.35);
-    s.add(
-      "ball",
-      pick(rng, colors),
-      [
-        Math.cos(turn) * radius * 0.72,
-        y + between(rng, -0.35, 0.3) * radius,
-        Math.sin(turn) * radius * 0.72,
-      ],
-      [size, size * 0.8, size],
-      [rng(), rng() * 6, 0],
-    );
-  }
-}
-
-function window_(s: Sculpt, at: Vec3, turn: number, trim: number) {
-  s.within(at, [0, turn, 0], [1, 1, 1], () => {
-    s.add("box", trim, [0, 0, 0], [0.86, 0.96, 0.1]);
-    s.add("box", 0x34495a, [0, 0.1, 0.03], [0.64, 0.74, 0.1]);
-    s.add("box", trim, [0, 0.1, 0.05], [0.07, 0.74, 0.1]);
-    s.add("box", trim, [0, 0.44, 0.05], [0.64, 0.07, 0.1]);
-  });
-}
-
-/** A flat-roofed house, for dry places. */
-function cube(
-  s: Sculpt,
-  wall: number,
-  accent: number,
-  size: Vec3,
-  at: Vec3 = [0, 0, 0],
-) {
-  const [w, h, d] = size;
-  s.at(at, 0, 1, () => {
-    s.add("box", wall, [0, -1, 0], [w, h + 1, d]);
-    s.add("box", wall, [0, h, d / 2 - 0.12], [w, 0.28, 0.24]);
-    s.add("box", wall, [0, h, -d / 2 + 0.12], [w, 0.28, 0.24]);
-    s.add("box", wall, [w / 2 - 0.12, h, 0], [0.24, 0.28, d - 0.4]);
-    s.add("box", wall, [-w / 2 + 0.12, h, 0], [0.24, 0.28, d - 0.4]);
-    s.add("box", accent, [-w * 0.18, 0, d / 2], [0.95, 1.85, 0.12]);
-    s.add("box", accent, [w * 0.26, 0.95, d / 2], [0.72, 0.8, 0.12]);
-    s.add("box", 0x3a4a52, [w * 0.26, 1.03, d / 2 + 0.03], [0.5, 0.62, 0.1]);
-    for (const side of [-1, 1]) {
-      s.add("box", accent, [(side * w) / 2, 0.95, 0], [0.12, 0.8, 0.72]);
-      s.add(
-        "box",
-        0x3a4a52,
-        [side * (w / 2 + 0.03), 1.03, 0],
-        [0.1, 0.62, 0.5],
-      );
-    }
-    s.add("box", accent, [0, 0.95, -d / 2], [0.72, 0.8, 0.12]);
-  });
-}
+import { BUILDINGS } from "./buildings.ts";
+import { LANDMARKS } from "./landmarks.ts";
+import {
+  DARK_WOOD,
+  STONE,
+  TUBE_TURN,
+  WOOD,
+  between,
+  block,
+  crown,
+  cube,
+  pick,
+  round,
+  window_,
+} from "./parts.ts";
+import type { Prop } from "./parts.ts";
+import type { Vec3 } from "./sculpt.ts";
+import { THINGS } from "./things.ts";
 
 /** A stepped pyramid of earth and stone, with its stairs at the front. */
 const TIERS = [
@@ -121,8 +28,6 @@ const STAIRS = Array.from({ length: 9 }, (_, i) => ({
   top: STAIR.step * (i + 1),
   z: 2.65 + (9 - i - 0.5) * STAIR.run,
 }));
-
-const TUBE_TURN: Vec3 = [Math.PI / 2, 0, 0];
 
 export const PROPS = {
   // Trees
@@ -933,6 +838,10 @@ export const PROPS = {
     },
     solids: [round(0.2, 1.3)],
   },
+
+  ...BUILDINGS,
+  ...LANDMARKS,
+  ...THINGS,
 } satisfies Record<string, Prop>;
 
 export type PropKind = keyof typeof PROPS;

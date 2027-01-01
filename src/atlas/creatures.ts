@@ -17,7 +17,11 @@ interface Breed {
   body: [number, number];
   neck: number;
   ears: number;
-  horns: "antlers" | "horns" | null;
+  horns: "antlers" | "horns" | "short" | "long" | null;
+  /** Spots on the coat, a thick fleece, or long hair above the hooves. */
+  spots?: number;
+  fleece?: number;
+  feathers?: number;
 }
 
 const BREEDS = {
@@ -51,6 +55,80 @@ const BREEDS = {
     ears: 0.3,
     horns: "antlers",
   },
+  cow: {
+    coat: 0x9a6f4e,
+    dark: 0x6b4a35,
+    muzzle: 0xeadfce,
+    leg: 0.8,
+    body: [1.75, 0.95],
+    neck: 0.4,
+    ears: 0.26,
+    horns: "short",
+  },
+  spottedCow: {
+    coat: 0xf3eee4,
+    dark: 0xd9d2c5,
+    muzzle: 0xe0b7a6,
+    leg: 0.8,
+    body: [1.75, 0.95],
+    neck: 0.4,
+    ears: 0.26,
+    horns: null,
+    spots: 0x2f2c2b,
+  },
+  longCow: {
+    coat: 0xb9ab9a,
+    dark: 0x6e6257,
+    muzzle: 0x4d453f,
+    leg: 0.85,
+    body: [1.55, 0.78],
+    neck: 0.42,
+    ears: 0.28,
+    horns: "long",
+  },
+  sheep: {
+    coat: 0xefe8da,
+    dark: 0x3b3532,
+    muzzle: 0xd9d2c5,
+    leg: 0.42,
+    body: [0.95, 0.66],
+    neck: 0.28,
+    ears: 0.22,
+    horns: null,
+    fleece: 0xf1ebdf,
+  },
+  herdwick: {
+    coat: 0xf1ece2,
+    dark: 0xe5dfd3,
+    muzzle: 0xf5f1e9,
+    leg: 0.42,
+    body: [0.95, 0.66],
+    neck: 0.28,
+    ears: 0.22,
+    horns: null,
+    fleece: 0x8a8785,
+  },
+  horse: {
+    coat: 0x8a5738,
+    dark: 0xf2ece0,
+    muzzle: 0xf2ece0,
+    leg: 1.15,
+    body: [1.7, 0.86],
+    neck: 0.95,
+    ears: 0.26,
+    horns: null,
+    feathers: 0xf2ece0,
+  },
+  pony: {
+    coat: 0x6d4a36,
+    dark: 0x3c2b23,
+    muzzle: 0xa98a70,
+    leg: 0.78,
+    body: [1.35, 0.74],
+    neck: 0.62,
+    ears: 0.22,
+    horns: null,
+  },
 } satisfies Record<string, Breed>;
 
 export type CreatureKind = keyof typeof BREEDS;
@@ -64,8 +142,8 @@ function mesh(sculpt: Sculpt): Mesh {
 
 /** An animal that stands around, and grazes now and then. */
 export function buildCreature(kind: CreatureKind, rng: Rng): Living {
-  const { coat, dark, muzzle, leg, body, neck, ears, horns }: Breed =
-    BREEDS[kind];
+  const breed: Breed = BREEDS[kind];
+  const { coat, dark, muzzle, leg, body, neck, ears, horns } = breed;
   const [long, thick] = body;
   const group = new Group();
 
@@ -96,6 +174,48 @@ export function buildCreature(kind: CreatureKind, rng: Rng): Living {
     [0.1, 0.5, 0.1],
     [Math.PI + 0.25, 0, 0],
   );
+  if (breed.fleece !== undefined) {
+    for (let i = 0; i < 9; i++) {
+      trunk.add(
+        "ball",
+        breed.fleece,
+        [
+          (rng() - 0.5) * thick * 0.7,
+          leg + thick * (0.4 + rng() * 0.4),
+          ((i - 4) / 4) * long * 0.42,
+        ],
+        [thick * 0.95, thick * 0.95, thick * 0.85],
+        [rng(), rng(), 0],
+      );
+    }
+  }
+  if (breed.spots !== undefined) {
+    for (let i = 0; i < 8; i++) {
+      const side = i % 2 ? 1 : -1;
+      trunk.add(
+        "ball",
+        breed.spots,
+        [
+          side * thick * 0.36,
+          leg + thick * (0.45 + rng() * 0.4),
+          ((i - 3.5) / 4) * long * 0.45,
+        ],
+        [thick * 0.34, thick * 0.5, thick * 0.55],
+      );
+    }
+  }
+  if (breed.feathers !== undefined) {
+    for (const x of [-1, 1]) {
+      for (const z of [-1, 1]) {
+        trunk.add(
+          "cone",
+          breed.feathers,
+          [x * thick * 0.28, 0, z * long * 0.36],
+          [0.42, 0.55, 0.42],
+        );
+      }
+    }
+  }
   group.add(mesh(trunk));
 
   const head = new Sculpt(rng);
@@ -134,6 +254,16 @@ export function buildCreature(kind: CreatureKind, rng: Rng): Living {
         [-0.6, 0, -x * 0.15],
       );
     }
+    if (horns === "short" || horns === "long") {
+      const reach = horns === "long" ? 0.85 : 0.34;
+      head.add(
+        "cone",
+        0xe8dcc4,
+        [x * 0.14, top + 0.24, front + 0.06],
+        [0.11, reach, 0.11],
+        [0, 0, -x * (horns === "long" ? 0.6 : 1)],
+      );
+    }
     if (horns === "antlers") {
       const bone = 0xcdb592;
       head.add(
@@ -163,6 +293,17 @@ export function buildCreature(kind: CreatureKind, rng: Rng): Living {
           [0.35 - i * 0.2, 0, -x * 0.2],
         );
       }
+    }
+  }
+  if (kind === "horse" || kind === "pony") {
+    for (let i = 0; i < 5; i++) {
+      head.add(
+        "box",
+        kind === "horse" ? 0x3b2a22 : dark,
+        [0, (i / 5) * (top + 0.1), (i / 5) * front - 0.16],
+        [0.1, 0.3, 0.22],
+        [0.5, 0, 0],
+      );
     }
   }
   const neckJoint = new Group();

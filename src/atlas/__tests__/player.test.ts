@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Player, RUN, WALK, distanceTo } from "../player.ts";
 import type { Ground } from "../player.ts";
-import type { Solid } from "../props.ts";
+import type { Solid } from "../parts.ts";
 
 const flat: Ground = { heightAt: () => 1 };
 const anywhere = () => true;
@@ -41,6 +41,16 @@ describe("Player", () => {
     const player = playerOn(flat, [step]);
     walk(player, east, 1);
     expect(player.y).toBeCloseTo(1.4, 1);
+  });
+
+  it("steps from the end of a bridge up onto the bank", () => {
+    const bridge = { x: 0, z: 0, width: 4, depth: 3, turn: 0, top: 0.7 };
+    const bank = { heightAt: (x: number) => (Math.abs(x) < 1.9 ? -2 : 1) };
+    const player = playerOn(bank, [bridge]);
+    player.y = 0.7;
+    walk(player, east, 2);
+    expect(player.x).toBeGreaterThan(3);
+    expect(player.y).toBeCloseTo(1, 1);
   });
 
   it("jumps, and lands again", () => {

@@ -244,7 +244,12 @@ function start(renderer: WebGLRenderer) {
     $("card-text").textContent = content.text;
     const source = $<HTMLAnchorElement>("card-source");
     source.hidden = !content.source;
-    if (content.source) source.href = content.source;
+    if (content.source) {
+      source.href = content.source;
+      source.textContent = content.source.includes("wikipedia.org")
+        ? "Read more on Wikipedia"
+        : "Source";
+    }
   }
 
   // Input

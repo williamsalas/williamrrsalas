@@ -127,21 +127,20 @@ export const SOUTHERN_SIERRA: World = {
   spots: [
     {
       title: "The Tule tree",
-      text: "A Montezuma cypress in Santa María del Tule. Guinness lists it as the living tree with the greatest girth: 36.18 meters around when it was measured in 2005.",
-      source:
-        "https://www.guinnessworldrecords.com/world-records/living-tree-with-greatest-girth",
+      text: "A Montezuma cypress in Santa María del Tule. No other tree in the world has a trunk as stout. It is probably between 1,400 and 1,600 years old.",
+      source: "https://en.wikipedia.org/wiki/%C3%81rbol_del_Tule",
       at: [-10.2, -7.2],
     },
     {
       title: "Platforms of Monte Albán",
-      text: "This one is modeled on Monte Albán, a Zapotec city on a mountain above the valley. People lived there for some 1,500 years, and cut its terraces out of the mountain itself.",
-      source: "https://whc.unesco.org/en/list/415/",
+      text: "This one is modeled on Monte Albán, a city on a ridge 400 meters above the valley. It was founded around 500 BC, and was the center of the Zapotec world for nearly a thousand years.",
+      source: "https://en.wikipedia.org/wiki/Monte_Alb%C3%A1n",
       at: [14, -5.2],
     },
     {
       title: "A field of espadín",
-      text: "The agave behind most mezcal. It takes five to nine years to ripen and would flower only once, so it is harvested just before that.",
-      source: "https://www.diffordsguide.com/bws/1264/mezcal/agave-varieties",
+      text: "The agave that most mezcal is made from. An agave needs 7 to 15 years to mature, depending on the kind. About 90% of the mezcal in Mexico comes from Oaxaca.",
+      source: "https://en.wikipedia.org/wiki/Mezcal",
       at: [5, 10.6],
     },
   ],
