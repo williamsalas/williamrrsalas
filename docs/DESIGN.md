@@ -83,6 +83,7 @@ What William decided about the site and the fishing game, so that new work fits 
 - Each world is contained. The board is how you get from one to another, and the previous and next buttons swap directly. Walking from tile to tile was left out, because the edges of two regions never fit together.
 - The board is a squashed map: north at the top, west on the left, with open sea in the gaps. Percentages are optional, and only make the base of a tile taller.
 - It is for exploring. There are no goals, scores or ways to fail. A light goal could come later, once the worlds are nice to visit by themselves.
+- Visitors can see which spots they have seen. Each world has a count that opens a list, where the seen ones can be read again, and the board has a diamond for each spot. A solid diamond is seen. It is saved in the browser, also for William's board. A spot is known by its title, so a new title makes it unseen again.
 - A world shows the landscape, buildings, plants and animals of a place, and never people. Landmarks from different places in a region can stand side by side. That avoids costume stereotypes. A region that is named after a people gets a real town or quarter from their history.
 - Every world has a note of two or three sentences, two or three spots with a fact each, and a link to the source of each fact. The facts come from Wikipedia where it has them, in our own words, and checked against the article. Say less when the sources disagree.
 - Every world has one fixed mood, such as a midsummer evening in Sweden, instead of the real time and weather.

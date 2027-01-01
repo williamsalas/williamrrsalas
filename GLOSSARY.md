@@ -175,6 +175,10 @@ _Avoid_: Real world, unlocked
 A place in a world, under a floating marker, that shows a fact when the visitor walks up to it.
 _Avoid_: Point of interest, quest, checkpoint
 
+**Seen**:
+A spot that the visitor has walked up to at least once.
+_Avoid_: Collected, unlocked, completed
+
 **Mascot**:
 The animal that the visitor walks around as.
 _Avoid_: Player, avatar, character

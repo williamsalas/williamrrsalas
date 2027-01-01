@@ -422,6 +422,11 @@ body[data-view="world"] #world {
     color: @soft;
     font-variant-numeric: tabular-nums;
   }
+
+  .pips {
+    margin-left: 9px;
+    color: @soft;
+  }
 }
 
 #tile-label {
@@ -441,6 +446,17 @@ body[data-view="world"] #world {
   max-width: 240px;
   text-align: center;
   line-height: 1.25;
+
+  small {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .pips {
+    margin-right: 6px;
+  }
 }
 
 body:not([data-view="board"]) #tile-label {
@@ -477,6 +493,75 @@ body:not([data-view="board"]) #tile-label {
 .tools {
   display: flex;
   gap: 8px;
+}
+
+// A spot that is seen is solid. In a world, its marker is white.
+.pip {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 2px;
+  border: 2px solid currentcolor;
+  border-radius: 2px;
+  rotate: 45deg;
+
+  &.full {
+    background: currentcolor;
+  }
+}
+
+.read-out {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+#seen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+#card-spots {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+
+  li,
+  button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    text-align: left;
+    line-height: 1.25;
+  }
+
+  button {
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    color: #1f6585;
+  }
+
+  li + li {
+    border-top: 1px solid @line;
+  }
+
+  li {
+    color: @soft;
+  }
+
+  small {
+    margin-left: auto;
+    font-size: 13px;
+  }
 }
 
 .icon {
@@ -678,6 +763,14 @@ body:not([data-view="board"]) #tile-label {
     .pager button {
       padding-bottom: 4px;
     }
+
+    // The diamond above the numbers
+    #seen {
+      align-content: center;
+      gap: 5px;
+      font-size: 13px;
+      line-height: 1;
+    }
   }
 
   .icon {
@@ -760,6 +853,18 @@ body:not([data-view="board"]) #tile-label {
   #card-close {
     top: 0;
     right: 0;
+  }
+}
+
+// The smallest phones, where the bar would reach Jump
+@media (max-width: 359px) {
+  #world .bar button {
+    width: 36px;
+  }
+
+  #mascot img {
+    width: 28px;
+    height: 28px;
   }
 }
 

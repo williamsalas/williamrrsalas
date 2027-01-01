@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   emptySave,
+  hasSeen,
   loadSave,
+  markSeen,
   parsePercent,
   parseSave,
   storeSave,
@@ -18,6 +20,7 @@ describe("save", () => {
       ],
       mascot: "collie" as const,
       sound: true,
+      seen: { sweden: ["Midsummer"], france: ["Chenonceau", "Wine"] },
     };
     storeSave(save);
     expect(loadSave()).toEqual(save);
@@ -41,6 +44,11 @@ describe("save", () => {
       ],
       mascot: "dragon",
       sound: "yes",
+      seen: {
+        sweden: ["Midsummer", 7, "Midsummer"],
+        atlantis: ["Poseidon"],
+        spain: "all",
+      },
     });
     expect(parseSave(text)).toEqual({
       picks: [
@@ -49,7 +57,22 @@ describe("save", () => {
       ],
       mascot: "bear",
       sound: false,
+      seen: { sweden: ["Midsummer"] },
     });
+  });
+
+  it("still opens a save from before spots were remembered", () => {
+    const text = '{"picks":[{"id":"spain","percent":13}],"mascot":"cat"}';
+    expect(parseSave(text)).toMatchObject({ mascot: "cat", seen: {} });
+  });
+
+  it("remembers each spot once", () => {
+    const save = emptySave();
+    expect(hasSeen(save, "sweden", "Midsummer")).toBe(false);
+    expect(markSeen(save, "sweden", "Midsummer")).toBe(true);
+    expect(markSeen(save, "sweden", "Midsummer")).toBe(false);
+    expect(hasSeen(save, "sweden", "Midsummer")).toBe(true);
+    expect(hasSeen(save, "spain", "Midsummer")).toBe(false);
   });
 });
 

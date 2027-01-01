@@ -59,6 +59,10 @@ export function testBuiltWorlds(part: number, of: number) {
       expect(world.sources.length).toBeGreaterThan(0);
       expect(world.spots.length).toBeGreaterThanOrEqual(2);
       expect(world.spots.length).toBeLessThanOrEqual(3);
+      // A save knows a spot by its title
+      expect(new Set(world.spots.map(({ title }) => title)).size).toBe(
+        world.spots.length,
+      );
       for (const url of [
         ...world.sources,
         ...world.spots.map(({ source }) => source),

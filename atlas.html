@@ -98,6 +98,11 @@
           <button id="next" type="button" aria-label="Next world">›</button>
         </div>
         <div class="tools">
+          <button id="seen" type="button" aria-expanded="false">
+            <span class="pip" aria-hidden="true"></span>
+            <span id="seen-count"></span>
+            <span class="word">seen</span>
+          </button>
           <button id="sound" type="button" aria-pressed="false">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path class="solid" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
@@ -116,6 +121,7 @@
         <p id="card-tag"></p>
         <h3 id="card-title"></h3>
         <p id="card-text"></p>
+        <ul id="card-spots" hidden></ul>
         <p><a id="card-source" target="_blank" rel="noopener">Source</a></p>
         <button id="card-close" type="button" aria-label="Close">×</button>
       </article>

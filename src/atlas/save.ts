@@ -15,10 +15,12 @@ export interface Save {
   picks: Pick[];
   mascot: MascotId;
   sound: boolean;
+  /** The titles of the spots that the visitor has seen, for each region. */
+  seen: Record<string, string[]>;
 }
 
 export function emptySave(): Save {
-  return { picks: [], mascot: "bear", sound: false };
+  return { picks: [], mascot: "bear", sound: false, seen: {} };
 }
 
 /** Reads "13", "13%" and "0.5". Anything else counts as left out. */
@@ -39,14 +41,14 @@ export function parseSave(text: string | null): Save {
     return save;
   }
   if (typeof data !== "object" || data === null) return save;
-  const { picks, mascot, sound } = data as Record<string, unknown>;
+  const { picks, mascot, sound, seen } = data as Record<string, unknown>;
   if (Array.isArray(picks)) {
-    const seen = new Set<string>();
+    const had = new Set<string>();
     for (const pick of picks as unknown[]) {
       if (typeof pick !== "object" || pick === null) continue;
       const { id, percent } = pick as Record<string, unknown>;
-      if (typeof id !== "string" || seen.has(id) || !regionById(id)) continue;
-      seen.add(id);
+      if (typeof id !== "string" || had.has(id) || !regionById(id)) continue;
+      had.add(id);
       const valid =
         typeof percent === "number" && percent > 0 && percent <= 100;
       save.picks.push({ id, percent: valid ? percent : null });
@@ -55,7 +57,27 @@ export function parseSave(text: string | null): Save {
   const known = MASCOTS.find((name) => name === mascot);
   if (known) save.mascot = known;
   save.sound = sound === true;
+  if (typeof seen === "object" && seen !== null) {
+    for (const [id, titles] of Object.entries(seen)) {
+      if (!regionById(id) || !Array.isArray(titles)) continue;
+      for (const title of titles as unknown[]) {
+        if (typeof title === "string") markSeen(save, id, title);
+      }
+    }
+  }
   return save;
+}
+
+/** Returns whether this spot is new to the visitor. */
+export function markSeen(save: Save, id: string, title: string): boolean {
+  const titles = (save.seen[id] ??= []);
+  if (titles.includes(title)) return false;
+  titles.push(title);
+  return true;
+}
+
+export function hasSeen(save: Save, id: string, title: string): boolean {
+  return save.seen[id]?.includes(title) ?? false;
 }
 
 export function loadSave(): Save {
