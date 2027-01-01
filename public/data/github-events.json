@@ -1,5 +1,201 @@
 [
   {
+    "id": "25640536541",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 120,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/120",
+        "id": 6173998953,
+        "number": 120,
+        "head": {
+          "ref": "claude/btc-retirement",
+          "sha": "2ea300c064b2e39e9856600ba794f0e72d2c910f",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "ac3f46578fc869121085b46f78c66ab0ed21ab0e",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat(btc): tally retirement accounts separately",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/120",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2027-01-01T03:31:03Z"
+  },
+  {
+    "id": "25640331929",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 120,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/120",
+        "id": 6173998953,
+        "number": 120,
+        "head": {
+          "ref": "claude/btc-retirement",
+          "sha": "2ea300c064b2e39e9856600ba794f0e72d2c910f",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "ac3f46578fc869121085b46f78c66ab0ed21ab0e",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat(btc): tally retirement accounts separately",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/120",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2027-01-01T03:27:28Z"
+  },
+  {
+    "id": "25627140828",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 119,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/119",
+        "id": 6171929537,
+        "number": 119,
+        "head": {
+          "ref": "claude/btc-stash",
+          "sha": "ef0fede6d65f1991e47b769ce14d38753d4ea47f",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "0d8449a7a59558f96f30ba98c649a515fea6b2b6",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat(btc): draw the holdings as gold coins",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/119",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-31T23:59:18Z"
+  },
+  {
+    "id": "25627018153",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 119,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/119",
+        "id": 6171929537,
+        "number": 119,
+        "head": {
+          "ref": "claude/btc-stash",
+          "sha": "ef0fede6d65f1991e47b769ce14d38753d4ea47f",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "0d8449a7a59558f96f30ba98c649a515fea6b2b6",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat(btc): draw the holdings as gold coins",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/119",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2026-12-31T23:57:11Z"
+  },
+  {
     "id": "25528122358",
     "type": "PullRequestEvent",
     "actor": {
