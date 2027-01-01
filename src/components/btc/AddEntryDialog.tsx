@@ -35,6 +35,7 @@ export function AddEntryDialog({
   const [amount, setAmount] = useState("");
   const [typedPrice, setTypedPrice] = useState<string | null>(null);
   const [description, setDescription] = useState("");
+  const [retirement, setRetirement] = useState(false);
 
   useEffect(() => {
     dialogRef.current?.showModal();
@@ -102,6 +103,7 @@ export function AddEntryDialog({
       amount: newAmount,
       ...(isNaN(price) ? {} : { buyPrice: price }),
       ...(desc ? { description: desc } : {}),
+      ...(retirement ? { retirement } : {}),
     });
     // Closing it, instead of only removing it, puts the focus back on "+"
     dialogRef.current?.close();
@@ -186,6 +188,15 @@ export function AddEntryDialog({
             maxLength={200}
             aria-label="Note for this entry"
           />
+        </label>
+        <label className="add-entry-dialog-check">
+          <input
+            type="checkbox"
+            className="btc-entry-checkbox"
+            checked={retirement}
+            onChange={(e) => setRetirement(e.target.checked)}
+          />
+          In a retirement account
         </label>
         <div className="add-entry-dialog-actions">
           <button

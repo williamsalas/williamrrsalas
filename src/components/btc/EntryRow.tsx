@@ -28,7 +28,7 @@ export function EntryRow({
   onChange,
   onRemove,
 }: EntryRowProps) {
-  const { buyPrice, description } = entry;
+  const { buyPrice, description, retirement } = entry;
   const name = `${fund.ticker} entry ${index + 1}`;
   const hasDetails = buyPrice !== undefined || Boolean(description);
   const showDetails = open ?? hasDetails;
@@ -66,6 +66,20 @@ export function EntryRow({
           placeholder={fund.nativePlaceholder}
           aria-label={`${fund.nativeAriaLabel} ${index + 1}`}
         />
+        {/* On a narrow phone, there is no room for it next to the checkbox */}
+        {selected === null && (
+          <button
+            className={`btc-note-toggle${retirement ? " btc-note-toggle--active" : ""}`}
+            onClick={() =>
+              onChange({ retirement: retirement ? undefined : true })
+            }
+            aria-pressed={Boolean(retirement)}
+            aria-label={`${name} is in a retirement account`}
+            title="In a retirement account"
+          >
+            <i className="fa-solid fa-piggy-bank" />
+          </button>
+        )}
         <button
           className={`btc-note-toggle${showDetails || hasDetails ? " btc-note-toggle--active" : ""}`}
           // Otherwise the details lose the focus first, and that closes them
@@ -86,6 +100,9 @@ export function EntryRow({
         </button>
       </div>
       <NumberHint text={amountInput.hint} />
+      {retirement && (
+        <span className="btc-entry-retirement">Retirement account</span>
+      )}
       {showDetails && (
         <div
           className="btc-entry-details"

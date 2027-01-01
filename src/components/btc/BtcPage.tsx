@@ -1,21 +1,23 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { BitcoinPile } from "./BitcoinPile.tsx";
 import { FundInput } from "./FundInput.tsx";
 import { FundSelector } from "./FundSelector.tsx";
 import { AddEntryDialog } from "./AddEntryDialog.tsx";
 import { HoldingsBackup } from "./HoldingsBackup.tsx";
 import { HoldingsSummary } from "./HoldingsSummary.tsx";
+import { TotalBanner } from "./TotalBanner.tsx";
 import { UndoBar } from "./UndoBar.tsx";
 import { WhatIfTable } from "./WhatIfTable.tsx";
 import { SharesPerBtc } from "./SharesPerBtc.tsx";
 import { PriceNotice, PriceSource } from "./PriceSource.tsx";
-import { ALL_FUNDS, sumHoldings, formatUsd } from "../../lib/btc.ts";
+import { ALL_FUNDS, sumHoldings } from "../../lib/btc.ts";
 import { readStorage, writeStorage } from "../../lib/btc-storage.ts";
 import { useBtcHoldings } from "../../hooks/useBtcHoldings.ts";
 import { useBtcPrices } from "../../hooks/useBtcPrices.ts";
 import { Footer } from "../Footer.tsx";
+import type { Total } from "../../lib/types.ts";
 
 const LS_VISIBLE_KEY = "btc-visible-tickers";
+const LS_COMBINED_KEY = "btc-combine-retirement";
 const DEFAULT_VISIBLE = ["BTC", "FBTC"];
 
 function loadVisibleTickers(): Set<string> {
@@ -33,6 +35,13 @@ function loadVisibleTickers(): Set<string> {
   return new Set(DEFAULT_VISIBLE);
 }
 
+function addUp(totals: Total[]): Total {
+  return {
+    btc: totals.reduce((sum, t) => sum + t.btc, 0),
+    usd: totals.reduce((sum, t) => sum + t.usd, 0),
+  };
+}
+
 export function BtcPage() {
   const { prices, loading } = useBtcPrices();
   const { holdings, undoMessage, saveFailed, actions } = useBtcHoldings();
@@ -42,6 +51,15 @@ export function BtcPage() {
 
   const [dialogTicker, setDialogTicker] = useState<string | null>(null);
   const [customPrice, setCustomPrice] = useState("");
+
+  // Whether the visitor wants retirement accounts in the total
+  const [combined, setCombined] = useState(
+    () => readStorage(LS_COMBINED_KEY) === "true",
+  );
+  const handleCombinedChange = useCallback((next: boolean) => {
+    setCombined(next);
+    writeStorage(LS_COMBINED_KEY, next ? "true" : null);
+  }, []);
 
   const handleToggleFund = useCallback((ticker: string) => {
     setVisibleTickers((prev) => {
@@ -62,22 +80,42 @@ export function BtcPage() {
 
   const allFunds = useMemo(
     () =>
-      ALL_FUNDS.map((fund) => ({
-        fund,
-        label: fund.ticker,
-        ...sumHoldings(holdings[fund.ticker], fund, prices),
-      })),
+      ALL_FUNDS.map((fund) => {
+        const entries = holdings[fund.ticker];
+        const sum = (some: typeof entries) => sumHoldings(some, fund, prices);
+        return {
+          fund,
+          label: fund.ticker,
+          ...sum(entries),
+          retirement: sum(entries.filter((e) => e.retirement)),
+          outside: sum(entries.filter((e) => !e.retirement)),
+        };
+      }),
     [holdings, prices],
   );
   const visibleFunds = useMemo(
     () => allFunds.filter((f) => visibleTickers.has(f.label)),
     [allFunds, visibleTickers],
   );
-  const hiddenFunds = allFunds.filter(
-    (f) => f.btc > 0 && !visibleTickers.has(f.label),
+  const hiddenFunds = useMemo(
+    () =>
+      allFunds
+        .filter((f) => f.btc > 0 && !visibleTickers.has(f.label))
+        .map((f) => f.label),
+    [allFunds, visibleTickers],
   );
-  const totalBtc = visibleFunds.reduce((sum, f) => sum + f.btc, 0);
-  const totalUsd = visibleFunds.reduce((sum, f) => sum + f.usd, 0);
+  const { total, outside, retirement, onlyRetirement } = useMemo(() => {
+    const inRetirement = addUp(visibleFunds.map((f) => f.retirement));
+    const outside = addUp(visibleFunds.map((f) => f.outside));
+    return {
+      total: addUp(visibleFunds),
+      outside,
+      // Null unless there is something on both sides to keep apart
+      retirement: inRetirement.btc > 0 && outside.btc > 0 ? inRetirement : null,
+      onlyRetirement: inRetirement.btc > 0 && outside.btc === 0,
+    };
+  }, [visibleFunds]);
+  const headline = retirement && !combined ? outside : total;
 
   const dialogFund = ALL_FUNDS.find((f) => f.ticker === dialogTicker);
 
@@ -100,20 +138,14 @@ export function BtcPage() {
           close this page, so download a backup below.
         </p>
       )}
-      <div className="btc-total-banner" data-testid="total-banner">
-        <BitcoinPile btc={totalBtc} />
-        <span className="btc-total-banner-btc">
-          {totalBtc.toLocaleString("en-US", { maximumFractionDigits: 8 })}{" "}
-          bitcoin
-        </span>
-        <span className="btc-total-banner-value">{formatUsd(totalUsd)}</span>
-        {hiddenFunds.length > 0 && (
-          <span className="btc-total-banner-hidden">
-            Not counting {hiddenFunds.map((f) => f.label).join(" and ")}, which{" "}
-            {hiddenFunds.length > 1 ? "are" : "is"} turned off below
-          </span>
-        )}
-      </div>
+      <TotalBanner
+        total={headline}
+        onlyRetirement={onlyRetirement}
+        retirement={retirement}
+        combined={combined}
+        onCombinedChange={handleCombinedChange}
+        hiddenFunds={hiddenFunds}
+      />
       <FundSelector
         funds={ALL_FUNDS}
         visibleTickers={visibleTickers}
@@ -140,12 +172,14 @@ export function BtcPage() {
       )}
       <HoldingsSummary
         holdings={visibleFunds}
-        totalBtc={totalBtc}
-        totalUsd={totalUsd}
+        total={total}
+        outsideRetirement={outside}
+        retirement={retirement}
         btcPrice={prices.btc}
       />
       <WhatIfTable
-        totalBtc={totalBtc}
+        totalBtc={headline.btc}
+        retirementBtc={combined ? 0 : (retirement?.btc ?? 0)}
         customPrice={customPrice}
         onCustomPriceChange={setCustomPrice}
       />

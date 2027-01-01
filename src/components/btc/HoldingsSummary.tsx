@@ -1,16 +1,17 @@
 import { memo } from "react";
 import { formatBtc, formatUsd } from "../../lib/btc.ts";
+import type { Total } from "../../lib/types.ts";
 
-interface FundHolding {
+interface FundHolding extends Total {
   label: string;
-  btc: number;
-  usd: number;
 }
 
 interface HoldingsSummaryProps {
   holdings: FundHolding[];
-  totalBtc: number;
-  totalUsd: number;
+  total: Total;
+  outsideRetirement: Total;
+  /** Null when there is no split to show */
+  retirement: Total | null;
   btcPrice: number;
 }
 
@@ -18,13 +19,14 @@ function SummaryRow({
   label,
   btc,
   usd,
+  color,
   testIdBtc,
   testIdUsd,
-}: FundHolding & { testIdBtc: string; testIdUsd: string }) {
+}: FundHolding & { color?: string; testIdBtc: string; testIdUsd: string }) {
   return (
     <div className="btc-summary-row">
       <span
-        className={`btc-summary-label${label === "Combined" ? "" : ` summary-label--${label.toLowerCase()}`}`}
+        className={`btc-summary-label${color ? ` summary-label--${color}` : ""}`}
       >
         {label}
       </span>
@@ -43,8 +45,9 @@ function SummaryRow({
 
 export const HoldingsSummary = memo(function HoldingsSummary({
   holdings,
-  totalBtc,
-  totalUsd,
+  total,
+  outsideRetirement,
+  retirement,
   btcPrice,
 }: HoldingsSummaryProps) {
   const hasEtf = holdings.some((h) => h.label !== "BTC" && h.btc > 0);
@@ -58,15 +61,31 @@ export const HoldingsSummary = memo(function HoldingsSummary({
           label={h.label}
           btc={h.btc}
           usd={h.usd}
+          color={h.label.toLowerCase()}
           testIdBtc={`${h.label.toLowerCase()}-holdings-btc`}
           testIdUsd={`${h.label.toLowerCase()}-holdings-usd`}
         />
       ))}
       <div className="btc-summary-divider" />
+      {retirement && (
+        <>
+          <SummaryRow
+            label="Outside retirement"
+            {...outsideRetirement}
+            testIdBtc="outside-retirement-btc"
+            testIdUsd="outside-retirement-usd"
+          />
+          <SummaryRow
+            label="Retirement"
+            {...retirement}
+            testIdBtc="retirement-btc"
+            testIdUsd="retirement-usd"
+          />
+        </>
+      )}
       <SummaryRow
         label="Combined"
-        btc={totalBtc}
-        usd={totalUsd}
+        {...total}
         testIdBtc="total-btc"
         testIdUsd="current-value"
       />
