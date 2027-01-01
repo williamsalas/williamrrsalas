@@ -44,6 +44,14 @@ export interface FundEntry {
   amount: string;
   buyPrice?: number;
   description?: string;
+  /** Whether it is in a retirement account, such as an IRA or a 401(k) */
+  retirement?: true;
+}
+
+/** What some of the holdings add up to */
+export interface Total {
+  btc: number;
+  usd: number;
 }
 
 /** The entries of each fund, by ticker */

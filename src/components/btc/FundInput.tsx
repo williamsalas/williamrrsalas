@@ -1,5 +1,6 @@
 import { memo, useEffect, useState } from "react";
 import { EntryRow } from "./EntryRow.tsx";
+import { canConsolidate } from "../../lib/btc.ts";
 import type { HoldingsActions } from "../../hooks/useBtcHoldings.ts";
 import type { FundConfig, FundEntry } from "../../lib/types.ts";
 
@@ -37,6 +38,11 @@ export const FundInput = memo(function FundInput({
     });
   };
 
+  const picked = entries.filter((_, i) => selected?.has(i));
+  let mergeLabel = `Merge ${picked.length} entries`;
+  if (!canConsolidate(picked)) mergeLabel = "Can't mix in retirement";
+  else if (picked.length < 2) mergeLabel = "Pick 2 or more";
+
   return (
     <div className={`btc-input-group btc-input-group--${fund.cssModifier}`}>
       <div className="btc-label">{fund.label}</div>
@@ -61,12 +67,10 @@ export const FundInput = memo(function FundInput({
           <>
             <button
               className="btc-entry-action btc-entry-action--main"
-              disabled={selected.size < 2}
+              disabled={picked.length < 2 || !canConsolidate(picked)}
               onClick={() => actions.consolidate(ticker, [...selected])}
             >
-              {selected.size < 2
-                ? "Pick 2 or more"
-                : `Merge ${selected.size} entries`}
+              {mergeLabel}
             </button>
             <button
               className="btc-entry-action"

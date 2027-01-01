@@ -4,6 +4,7 @@ import type {
   FundConfig,
   FundEntry,
   PriceData,
+  Total,
 } from "./types.ts";
 
 // Only used when neither the worker nor the cached file can be loaded
@@ -104,7 +105,7 @@ export function sumHoldings(
   entries: FundEntry[],
   fund: FundConfig,
   prices: BtcPrices,
-): { btc: number; usd: number } {
+): Total {
   const amount = entries.reduce((sum, entry) => {
     const n = parseFloat(entry.amount);
     return n > 0 ? sum + n : sum;
@@ -147,11 +148,15 @@ export function toEntry(value: unknown): FundEntry {
   if (typeof value !== "object" || value === null) {
     return { amount: readAmount(value) };
   }
-  const { amount, buyPrice, description } = value as Record<string, unknown>;
+  const { amount, buyPrice, description, retirement } = value as Record<
+    string,
+    unknown
+  >;
   return {
     amount: readAmount(amount),
     ...(typeof buyPrice === "number" ? { buyPrice } : {}),
     ...(typeof description === "string" && description ? { description } : {}),
+    ...(retirement === true ? { retirement } : {}),
   };
 }
 
@@ -166,6 +171,14 @@ export function parseStoredEntries(raw: string | null): FundEntry[] {
     // Fall through to the legacy format
   }
   return [{ amount: raw }];
+}
+
+/**
+ * Whether the entries can be merged. An entry is in a retirement account or it
+ * isn't, so a mix would count part of it in the wrong place.
+ */
+export function canConsolidate(entries: FundEntry[]): boolean {
+  return entries.every((e) => e.retirement === entries[0].retirement);
 }
 
 /** Merges the entries into one. Its buy price is the average that was paid. */
@@ -190,6 +203,7 @@ export function consolidateEntries(entries: FundEntry[]): FundEntry {
     amount: toAmount(total, 8),
     ...(cost !== undefined && total > 0 ? { buyPrice: cost / total } : {}),
     ...(description ? { description } : {}),
+    ...(entries.every((e) => e.retirement) ? { retirement: true } : {}),
   };
 }
 

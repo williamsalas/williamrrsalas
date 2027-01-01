@@ -8,17 +8,31 @@ import {
 
 interface WhatIfTableProps {
   totalBtc: number;
+  /** 0 when there is none, or when it is in the total */
+  retirementBtc: number;
   customPrice: string;
   onCustomPriceChange: (value: string) => void;
 }
 
 export const WhatIfTable = memo(function WhatIfTable({
   totalBtc,
+  retirementBtc,
   customPrice,
   onCustomPriceChange,
 }: WhatIfTableProps) {
   const customPriceNum = parseFloat(customPrice);
   const hasCustom = !isNaN(customPriceNum) && customPriceNum > 0;
+
+  const valueAt = (price: number) => (
+    <>
+      {formatUsd(totalBtc * price)}
+      {retirementBtc > 0 && (
+        <span className="btc-whatif-retirement">
+          {formatUsd(retirementBtc * price)}
+        </span>
+      )}
+    </>
+  );
 
   return (
     <div className="btc-whatif">
@@ -27,7 +41,12 @@ export const WhatIfTable = memo(function WhatIfTable({
         <thead>
           <tr>
             <th>Price</th>
-            <th>Your Value</th>
+            <th>
+              Your Value
+              {retirementBtc > 0 && (
+                <span className="btc-whatif-retirement">Retirement</span>
+              )}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -37,7 +56,7 @@ export const WhatIfTable = memo(function WhatIfTable({
                 {formatUsd(price)}
                 {price === 126_200 && <span className="btc-ath-tag">ATH</span>}
               </td>
-              <td>{formatUsd(totalBtc * price)}</td>
+              <td>{valueAt(price)}</td>
             </tr>
           ))}
           <tr>
@@ -56,7 +75,7 @@ export const WhatIfTable = memo(function WhatIfTable({
                 aria-label="Custom BTC price"
               />
             </td>
-            <td>{hasCustom ? formatUsd(totalBtc * customPriceNum) : "-"}</td>
+            <td>{hasCustom ? valueAt(customPriceNum) : "-"}</td>
           </tr>
         </tbody>
       </table>

@@ -11,6 +11,7 @@ const PER_ROW = 5;
 const PHONE_ROOM = 287;
 const DESKTOP_ROOM = 520;
 const MAX_HEIGHT = 170;
+const SMALL_MAX_HEIGHT = 70;
 const MAX_SCALE = 7;
 
 /** One path per color, with a line for every run of pixels. */
@@ -66,7 +67,13 @@ function arrange({ art, count, filled }: PilePart) {
 }
 
 /** The amount as coins, and as bags and larger things from 10 BTC on. */
-export const BitcoinPile = memo(function BitcoinPile({ btc }: { btc: number }) {
+export const BitcoinPile = memo(function BitcoinPile({
+  btc,
+  small = false,
+}: {
+  btc: number;
+  small?: boolean;
+}) {
   const parts = pileFor(btc).map(arrange);
   const width = parts.reduce((sum, part) => sum + part.width, 0);
   const height = Math.max(...parts.map((part) => part.height));
@@ -77,7 +84,7 @@ export const BitcoinPile = memo(function BitcoinPile({ btc }: { btc: number }) {
       Math.min(
         MAX_SCALE,
         Math.floor(room / width),
-        Math.floor(MAX_HEIGHT / height),
+        Math.floor((small ? SMALL_MAX_HEIGHT : MAX_HEIGHT) / height),
       ),
     );
   const scales = {

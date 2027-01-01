@@ -14,6 +14,8 @@ What William decided about the site and the fishing game, so that new work fits 
 - Checkboxes for merging entries only show after "Merge entries", so that the amounts have room on a phone.
 - The holdings are drawn as gold pixel art coins at the top of the page. A part of a coin is filled from the left, so half a bitcoin is half a coin. Most people have less than 1 BTC, so that one coin is drawn large and in more detail. Bags, chests and vaults only come in from 10 BTC on.
 - The amount is the headline, as "0.0375 bitcoin". The page never counts it in coins or bags, and there are no bronze or silver coins: William turned both down.
+- An entry can be marked as in a retirement account. Those are a separate tally below the total, with their own smaller coins, and the visitor can add them to the total instead. "Total Holdings" always shows both and the sum. With everything in retirement accounts, the headline is that total, labeled "Retirement", instead of an empty coin.
+- Entries in and outside a retirement account can't be merged, because the result would count in the wrong tally.
 
 ## Art
 

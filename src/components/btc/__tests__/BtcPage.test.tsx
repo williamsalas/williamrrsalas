@@ -482,4 +482,92 @@ describe("BtcPage", () => {
     expect(savedIn(SAVED_BTC)).toEqual([{ amount: "1" }]);
     expect(savedIn(SAVED_FBTC)).toBeNull();
   });
+
+  it("keeps retirement accounts out of the total, in a tally of their own", () => {
+    localStorage.setItem(SAVED_BTC, '["0.5","0.25"]');
+    render(<BtcPage />);
+    expect(screen.queryByTestId("retirement-banner")).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByLabelText("BTC entry 2 is in a retirement account"),
+    );
+    expect(savedIn(SAVED_BTC)).toEqual([
+      { amount: "0.5" },
+      { amount: "0.25", retirement: true },
+    ]);
+    expect(screen.getByTestId("headline-total")).toHaveTextContent(
+      "0.5 bitcoin",
+    );
+    expect(screen.getByTestId("retirement-banner")).toHaveTextContent(
+      "0.25 bitcoin$18,127.11",
+    );
+    expect(
+      screen.getAllByText("$100,000.00")[0].closest("tr"),
+    ).toHaveTextContent("$100,000.00$50,000.00$25,000.00");
+    expect(screen.getByTestId("outside-retirement-btc")).toHaveTextContent(
+      "0.50000000",
+    );
+    expect(screen.getByTestId("retirement-btc")).toHaveTextContent(
+      "0.25000000",
+    );
+    expect(screen.getByTestId("total-btc")).toHaveTextContent("0.75000000");
+  });
+
+  it("adds retirement to the total when asked, and remembers it", () => {
+    localStorage.setItem(
+      SAVED_BTC,
+      '[{"amount":"0.5"},{"amount":"0.25","retirement":true}]',
+    );
+    render(<BtcPage />);
+    fireEvent.click(screen.getByText("Add retirement to total"));
+    cleanup();
+    render(<BtcPage />);
+    expect(screen.getByTestId("headline-total")).toHaveTextContent(
+      "0.75 bitcoin",
+    );
+    expect(screen.queryByTestId("retirement-banner")).not.toBeInTheDocument();
+    expect(screen.getByText("$75,000.00")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Show retirement separately"));
+    expect(screen.getByTestId("headline-total")).toHaveTextContent(
+      "0.5 bitcoin",
+    );
+  });
+
+  it("has one total when everything is in retirement accounts", () => {
+    localStorage.setItem(SAVED_BTC, '[{"amount":"0.5","retirement":true}]');
+    render(<BtcPage />);
+    expect(screen.getByTestId("headline-total")).toHaveTextContent(
+      "Retirement0.5 bitcoin",
+    );
+    expect(screen.queryByTestId("retirement-banner")).not.toBeInTheDocument();
+    expect(screen.queryByText("Add retirement to total")).toBeNull();
+    expect(screen.getByText("$50,000.00")).toBeInTheDocument();
+  });
+
+  it("adds an entry in a retirement account", () => {
+    render(<BtcPage />);
+    fireEvent.click(screen.getByText("Add FBTC"));
+    type("FBTC amount", "10");
+    fireEvent.click(screen.getByLabelText("In a retirement account"));
+    fireEvent.click(screen.getByText("Add"));
+    expect(savedIn(SAVED_FBTC)).toEqual([{ amount: "10", retirement: true }]);
+  });
+
+  it("doesn't merge entries in and outside retirement accounts", () => {
+    localStorage.setItem(
+      SAVED_BTC,
+      '[{"amount":"1"},{"amount":"2","retirement":true},{"amount":"3","retirement":true}]',
+    );
+    render(<BtcPage />);
+    fireEvent.click(screen.getByLabelText("Merge BTC entries"));
+    fireEvent.click(screen.getByLabelText("Select BTC entry 1"));
+    fireEvent.click(screen.getByLabelText("Select BTC entry 2"));
+    expect(screen.getByText("Can't mix in retirement")).toBeDisabled();
+    fireEvent.click(screen.getByLabelText("Select BTC entry 1"));
+    fireEvent.click(screen.getByLabelText("Select BTC entry 3"));
+    fireEvent.click(screen.getByText("Merge 2 entries"));
+    expect(savedIn(SAVED_BTC)).toEqual([
+      { amount: "5", retirement: true },
+      { amount: "1" },
+    ]);
+  });
 });

@@ -15,7 +15,7 @@ describe("serializeEntries", () => {
 describe("backup", () => {
   const holdings = {
     BTC: [{ amount: "1.5", buyPrice: 30_000, description: "Coinbase" }],
-    FBTC: [{ amount: "10" }, { amount: "" }],
+    FBTC: [{ amount: "10", retirement: true as const }, { amount: "" }],
     IBIT: blank,
     GBTC: blank,
   };
@@ -23,7 +23,7 @@ describe("backup", () => {
   it("restores what was backed up", () => {
     expect(parseBackup(createBackup(holdings))).toEqual({
       ...holdings,
-      FBTC: [{ amount: "10" }],
+      FBTC: [{ amount: "10", retirement: true }],
     });
   });
 
