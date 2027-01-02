@@ -26,6 +26,12 @@ const PITCH = 0.2;
 /** Looks over the head of the mascot, at the world behind it. */
 const OVER = 1.2;
 
+function markAsSeen(marker: Mesh) {
+  const material = marker.material as MeshLambertMaterial;
+  material.color.set(0xffffff);
+  material.emissive.set(0x777777);
+}
+
 /** One world with the mascot in it, and the camera that follows. */
 export class Stage {
   readonly scene = new Scene();
@@ -36,7 +42,6 @@ export class Stage {
   private player: Player | null = null;
   private mascot: Mascot;
   private markers: Mesh[] = [];
-  private visited = new Set<number>();
   private yaw = 0;
   private pitch = PITCH;
   private distance = 7.4;
@@ -58,7 +63,13 @@ export class Stage {
     this.scene.add(this.sun, this.sun.target, this.sky, this.mascot.group);
   }
 
-  load(world: World, seed: string, arrive: boolean) {
+  /** The markers of the spots that `seen` names start out white. */
+  load(
+    world: World,
+    seed: string,
+    arrive: boolean,
+    seen: (title: string) => boolean,
+  ) {
     this.leave();
     const built = buildWorld(world, seed);
     const { mood } = world;
@@ -83,12 +94,12 @@ export class Stage {
     this.yaw = turn - Math.PI;
     this.pitch = PITCH;
     this.arriving = arrive ? 0 : 1;
-    this.visited.clear();
     this.markers = world.spots.map((spot) => {
       const marker = new Mesh(
         new OctahedronGeometry(0.22),
         new MeshLambertMaterial({ color: 0xffc23d, emissive: 0xc26a00 }),
       );
+      if (seen(spot.title)) markAsSeen(marker);
       marker.scale.y = 1.5;
       marker.position.set(
         spot.at[0],
@@ -113,6 +124,14 @@ export class Stage {
     this.markers = [];
     this.built = null;
     this.player = null;
+  }
+
+  /** How far the visitor is from where they arrived. */
+  get strayed(): number {
+    const { built, player } = this;
+    if (!built || !player) return 0;
+    const [x, z] = built.world.start.at;
+    return Math.hypot(player.x - x, player.z - z);
   }
 
   setMascot(id: MascotId) {
@@ -168,12 +187,7 @@ export class Stage {
       const marker = this.markers[i];
       if (away < NEAR_SPOT) {
         near = spot;
-        if (!this.visited.has(i)) {
-          this.visited.add(i);
-          const material = marker.material as MeshLambertMaterial;
-          material.color.set(0xffffff);
-          material.emissive.set(0x777777);
-        }
+        markAsSeen(marker);
       }
       marker.rotation.y = seconds * 1.4;
       marker.position.y =

@@ -7,7 +7,7 @@ import { Controls } from "./controls.ts";
 import { EXAMPLE } from "./example.ts";
 import { MASCOT_NAMES, portraits } from "./portraits.ts";
 import { regionById } from "./regions.ts";
-import { MASCOTS, loadSave, storeSave } from "./save.ts";
+import { MASCOTS, hasSeen, loadSave, markSeen, storeSave } from "./save.ts";
 import type { Pick } from "./save.ts";
 import { Setup, groupColor } from "./setup.ts";
 import { Stage } from "./stage.ts";
@@ -26,6 +26,10 @@ const label = $("tile-label");
 const card = $("card");
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 const touch = window.matchMedia("(pointer: coarse)");
+/** Where atlas.less has the compact controls and the card at the top. */
+const small = window.matchMedia("(max-width: 720px), (max-height: 480px)");
+/** How far a visitor walks before the note of a world is out of the way. */
+const GREETING = 7;
 
 /** What the empty board of a new visitor shows. */
 const SHOWCASE: Pick[] = Object.keys(BUILT).map((id) => ({
@@ -61,6 +65,8 @@ function start(renderer: WebGLRenderer) {
   let example = false;
   let here: string | null = null;
   let spot: Spot | null = null;
+  /** Whether the card still shows the note from arriving. */
+  let greeting = false;
   let selected: string | null = null;
   let sharpness = Math.min(window.devicePixelRatio, 2);
   let travelling = false;
@@ -133,6 +139,8 @@ function start(renderer: WebGLRenderer) {
           amount.textContent = `${percent}%`;
           button.append(amount);
         }
+        const { seen, all } = seenIn(id);
+        if (all > 0) button.append(pips(seen, all), readOut(seen, all));
         button.addEventListener("click", () => void enter(id));
         button.addEventListener("pointerenter", () => highlight(id));
         button.addEventListener("pointerleave", () => highlight(null));
@@ -151,7 +159,104 @@ function start(renderer: WebGLRenderer) {
       button.classList.toggle("on", on);
     }
     label.hidden = id === null;
-    if (id) label.textContent = regionById(id)?.name ?? "";
+    if (!id) return;
+    label.textContent = regionById(id)?.name ?? "";
+    const { seen, all } = seenIn(id);
+    if (all === 0) return;
+    const line = document.createElement("small");
+    line.append(pips(seen, all), `${seen} of ${all} seen`);
+    label.append(line);
+  }
+
+  // Which spots the visitor has seen
+
+  const spotsOf = (id: string) => BUILT[id]?.spots ?? [];
+
+  function seenIn(id: string) {
+    const spots = spotsOf(id);
+    const seen = spots.filter(({ title }) => hasSeen(save, id, title));
+    return { seen: seen.length, all: spots.length };
+  }
+
+  /** A small diamond for each spot, solid once it has been seen. */
+  function pips(seen: number, all: number) {
+    const row = document.createElement("span");
+    row.className = "pips";
+    row.ariaHidden = "true";
+    for (let i = 0; i < all; i++) {
+      const pip = document.createElement("span");
+      pip.className = i < seen ? "pip full" : "pip";
+      row.append(pip);
+    }
+    return row;
+  }
+
+  function readOut(seen: number, all: number) {
+    const words = document.createElement("span");
+    words.className = "read-out";
+    words.textContent = ` ${seen} of ${all} spots seen`;
+    return words;
+  }
+
+  function showSeen() {
+    const { seen, all } = seenIn(here!);
+    const button = $("seen");
+    button.hidden = all === 0;
+    $("seen-count").textContent = `${seen}/${all}`;
+    button.setAttribute("aria-label", `${seen} of ${all} spots seen`);
+    button.querySelector(".pip")!.classList.toggle("full", seen === all);
+  }
+
+  /** The spots of this world in the card. The ones seen can be read again. */
+  function listSpots() {
+    const id = here!;
+    const { seen, all } = seenIn(id);
+    showCard({
+      tag: "",
+      title:
+        seen === all
+          ? `You have seen all ${all} spots here`
+          : `${seen} of ${all} spots seen here`,
+      text: "",
+    });
+    $("card-spots").replaceChildren(
+      ...spotsOf(id).map((spot) => {
+        const row = document.createElement("li");
+        const known = hasSeen(save, id, spot.title);
+        const pip = document.createElement("span");
+        pip.className = known ? "pip full" : "pip";
+        if (known) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.append(pip, spot.title);
+          button.addEventListener("click", () => showSpot(spot));
+          row.append(button);
+        } else {
+          const note = document.createElement("small");
+          note.textContent = "not seen yet";
+          row.append(pip, spot.title, note);
+        }
+        return row;
+      }),
+    );
+    $("card-spots").hidden = false;
+    $("seen").setAttribute("aria-expanded", "true");
+  }
+
+  function showSpot({ title, text, source }: Spot) {
+    showCard({ tag: "", title, text, source });
+  }
+
+  /** Puts the label above its tile, but never past the edge of the screen. */
+  function placeLabel(x: number, y: number) {
+    const edge = 8;
+    const half = label.offsetWidth / 2 + edge;
+    const left = Math.min(window.innerWidth - half, Math.max(half, x));
+    const bottom = Math.min(
+      window.innerHeight - $("tiles").offsetHeight,
+      Math.max(label.offsetHeight + edge, y),
+    );
+    label.style.translate = `${left}px ${bottom}px`;
   }
 
   // Travelling
@@ -197,7 +302,8 @@ function start(renderer: WebGLRenderer) {
     const world = worldOf(region);
     here = id;
     spot = null;
-    stage.load(world, id, flown);
+    stage.load(world, id, flown, (title) => hasSeen(save, id, title));
+    showSeen();
     sound.play(world.sounds);
     $("world-name").textContent = region.name;
     const alone = order().length < 2;
@@ -209,6 +315,7 @@ function start(renderer: WebGLRenderer) {
       text: world.note,
       source: world.sources[0],
     });
+    greeting = true;
     show("world");
     canvas.focus({ preventScroll: true });
   }
@@ -238,6 +345,9 @@ function start(renderer: WebGLRenderer) {
     } | null,
   ) {
     card.hidden = content === null;
+    greeting = false;
+    $("card-spots").hidden = true;
+    $("seen").setAttribute("aria-expanded", "false");
     if (!content) return;
     $("card-tag").textContent = content.tag;
     $("card-title").textContent = content.title;
@@ -348,9 +458,8 @@ function start(renderer: WebGLRenderer) {
   showMascot();
 
   function showSound() {
-    const button = $("sound");
-    button.textContent = save.sound ? "Sound on" : "Sound off";
-    button.setAttribute("aria-pressed", String(save.sound));
+    $("sound-word").textContent = save.sound ? "Sound on" : "Sound off";
+    $("sound").setAttribute("aria-pressed", String(save.sound));
   }
   showSound();
 
@@ -369,6 +478,10 @@ function start(renderer: WebGLRenderer) {
   $("card-close").addEventListener("click", () => {
     showCard(null);
     canvas.focus({ preventScroll: true });
+  });
+  $("seen").addEventListener("click", () => {
+    if ($("card-spots").hidden) listSpots();
+    else showCard(null);
   });
   $("sound").addEventListener("click", () => {
     save.sound = !save.sound;
@@ -415,20 +528,26 @@ function start(renderer: WebGLRenderer) {
     if (view === "world") {
       const near = stage.update(seconds, step, controls.read());
       if (near && near !== spot) {
-        showCard({
-          tag: regionById(here!)!.name,
-          title: near.title,
-          text: near.text,
-          source: near.source,
-        });
+        showSpot(near);
+        if (markSeen(save, here!, near.title)) {
+          storeSave(save);
+          showSeen();
+          if (!calm.matches) {
+            $("seen").animate({ scale: [1, 1.25, 1] }, { duration: 450 });
+          }
+        }
       } else if (!near && spot) showCard(null);
+      else if (greeting && small.matches && stage.strayed > GREETING) {
+        // On a small screen the card covers the view
+        showCard(null);
+      }
       spot = near;
       renderer.shadowMap.autoUpdate = true;
       renderer.render(stage.scene, stage.camera);
     } else {
       board.update(step);
       const at = selected ? board.labelSpot(selected) : null;
-      if (at) label.style.translate = `${at.x}px ${at.y}px`;
+      if (at) placeLabel(at.x, at.y);
       renderer.shadowMap.autoUpdate = false;
       renderer.shadowMap.needsUpdate = board.changed;
       board.changed = false;
