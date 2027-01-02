@@ -1,5 +1,201 @@
 [
   {
+    "id": "25729819341",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 123,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/123",
+        "id": 6188529880,
+        "number": 123,
+        "head": {
+          "ref": "claude/monthly-cleanup-2027-01",
+          "sha": "7becf5162980d9009a2d6a6ca4623e9234a52f19",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "c4accc3050f7186a2dd92e66a38344999051fb00",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "chore: monthly cleanup, January 2027",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/123",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2027-01-02T02:01:18Z"
+  },
+  {
+    "id": "25728998746",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 123,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/123",
+        "id": 6188529880,
+        "number": 123,
+        "head": {
+          "ref": "claude/monthly-cleanup-2027-01",
+          "sha": "7becf5162980d9009a2d6a6ca4623e9234a52f19",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "c4accc3050f7186a2dd92e66a38344999051fb00",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "chore: monthly cleanup, January 2027",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/123",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2027-01-02T01:47:46Z"
+  },
+  {
+    "id": "25726843527",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "merged",
+      "number": 122,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/122",
+        "id": 6184940333,
+        "number": 122,
+        "head": {
+          "ref": "claude/serene-lehmann-719d6f",
+          "sha": "f003e2a3185db980913ebea034f153e524b10f1e",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "00fa6a2004ab1e97e514bf07f2c325a1b19cc757",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat(atlas): compact phone controls and remember seen spots",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/122",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2027-01-02T01:13:14Z"
+  },
+  {
+    "id": "25707061651",
+    "type": "PullRequestEvent",
+    "actor": {
+      "id": 67336084,
+      "login": "williamsalas",
+      "display_login": "williamsalas",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/williamsalas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/67336084?"
+    },
+    "repo": {
+      "id": 1041146450,
+      "name": "williamsalas/williamrrsalas",
+      "url": "https://api.github.com/repos/williamsalas/williamrrsalas"
+    },
+    "payload": {
+      "action": "opened",
+      "number": 122,
+      "pull_request": {
+        "url": "https://api.github.com/repos/williamsalas/williamrrsalas/pulls/122",
+        "id": 6184940333,
+        "number": 122,
+        "head": {
+          "ref": "claude/serene-lehmann-719d6f",
+          "sha": "f003e2a3185db980913ebea034f153e524b10f1e",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "00fa6a2004ab1e97e514bf07f2c325a1b19cc757",
+          "repo": {
+            "id": 1041146450,
+            "url": "https://api.github.com/repos/williamsalas/williamrrsalas",
+            "name": "williamrrsalas"
+          }
+        },
+        "title": "feat(atlas): compact phone controls and remember seen spots",
+        "html_url": "https://github.com/williamsalas/williamrrsalas/pull/122",
+        "merged": true
+      }
+    },
+    "public": true,
+    "created_at": "2027-01-01T20:26:21Z"
+  },
+  {
     "id": "25686961121",
     "type": "PullRequestEvent",
     "actor": {
